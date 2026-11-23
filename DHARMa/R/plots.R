@@ -46,7 +46,7 @@ plot.DHARMa <- function(x, title = "DHARMa residual", ...){
 #' @param xlab plot x-axis label.
 #' @param cex.main plot cex.main.
 #' @param ... other arguments to be passed on to hist().
-#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
+#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see [testOutliers]) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R
 #' @export
@@ -61,8 +61,12 @@ hist.DHARMa <- function(x,
   x = ensureDHARMa(x, convert = TRUE)
 
   val = x$scaledResiduals
-  val[isOutlier(val, x$nSim, "lower")] = -0.01
-  val[isOutlier(val, x$nSim, "upper")] = 1.01
+  lower = isOutlier(val, x$nSim, "lower")
+  upper = isOutlier(val, x$nSim, "upper")
+  # residuals between the outer cells are stretched to (0, 1), otherwise the bins next to the outliers are almost empty (#653)
+  if(!is.null(x$nSim)) val = (val * (x$nSim + 1) - 1) / (x$nSim - 1)
+  val[lower] = -0.01
+  val[upper] = 1.01
 
   hist(val, breaks = breaks, col = col, main = main, xlab = xlab, cex.main = cex.main, ...)
 }

@@ -175,4 +175,8 @@ test_that("PIT residuals are exactly uniform, outliers are the outer cells (#653
   expect_equal(length(outliers(simulationOutput)),
                unname(testOutliers(simulationOutput, type = "binomial", plot = FALSE)$statistic))
   expect_equal(length(outliers(simulationOutput)), sum(k[1:500] == 0 | k[1:500] == nSim))
+
+  # failed refits give NA simulations; traditional residuals of continuous data still work
+  sims = matrix(rnorm(500), 50); sims[, 3] = NA
+  expect_false(anyNA(getQuantile(sims, rnorm(50), integerResponse = FALSE, method = "traditional")))
 })

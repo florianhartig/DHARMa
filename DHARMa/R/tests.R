@@ -206,12 +206,12 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 
   # the binomial expectation is exact except for traditional residuals with duplicated
   # non-integer simulated values, which getQuantile() does not randomize (#653)
-  binomialExact = identical(simulationOutput$method, "PIT") || isTRUE(simulationOutput$integerResponse) || {
+  nonIntegerTies = !identical(simulationOutput$method, "PIT") && !isTRUE(simulationOutput$integerResponse) && {
     v = as.vector(simResp)
-    !any(v[duplicated(v)] %% 1 != 0, na.rm = TRUE)
+    any(v[duplicated(v)] %% 1 != 0, na.rm = TRUE)
   }
   if(type == "default"){
-    type = if(!binomialExact && simulationOutput$nObs <= 500) "bootstrap" else "binomial"
+    type = if(nonIntegerTies && simulationOutput$nObs <= 500) "bootstrap" else "binomial"
   }
 
   if(type == "binomial"){
@@ -226,7 +226,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
     out = binom.test(outliers, trials, p = outFreqH0, alternative = alternative)
 
     # overwrite information in binom.test
-    out$method = paste0("DHARMa outlier test based on exact binomial test", if(!binomialExact) " with approximate expectations")
+    out$method = paste0("DHARMa outlier test based on exact binomial test", if(nonIntegerTies) " with approximate expectations")
     out$data.name = data.name
     out$margin = margin
     names(out$statistic) = paste("outliers at", margin, "margin(s)")
