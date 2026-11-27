@@ -4,7 +4,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Major changes
 
-* PIT residuals (default `method = "PIT"`) are exactly uniform under H0 and never exactly 0 or 1, so all PIT residuals change once; outliers in `testOutliers()`, `outliers()` (`lowerQuantile` and `upperQuantile` now default to `NULL`) and the plots are residuals < 1/(nSim + 1) or > nSim/(nSim + 1), see `?getQuantile`. Code that compares PIT residuals with 0 or 1 no longer finds outliers, and objects created with older versions should be recalculated with `simulateResiduals()` (#653).
+* PIT residuals (default `method = "PIT"`) are exactly uniform under H0 and never exactly 0 or 1, so all PIT residuals change once; outliers in `testOutliers()`, `outliers()` (`lowerQuantile` and `upperQuantile` now default to `NULL`) and the plots are residuals < 1/(nSim + 1) or > nSim/(nSim + 1), see `?getQuantile` (same construction as Wang et al. 2026). Code that compares PIT residuals with 0 or 1 no longer finds outliers, and objects created with older versions should be recalculated with `simulateResiduals()` (#653).
 
 * `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653).
 
