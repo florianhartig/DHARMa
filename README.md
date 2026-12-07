@@ -85,5 +85,6 @@ The DHARMa package has been funded by the **Deutsche Forschungsgemeinschaft (DFG
 
 A question by Catalina Gutiérrez Chacón provided Florian with the motivation to write the first version of DHARMa. Thanks for useful suggestions to improve DHARMa by Jochen Fründ, Tomer J. Czaczkes, Luis Cayuela Delgado, Alexandre Courtiol, Jim Thorson, Lukas Lohse, jmniehaus, justintimm and many other people that made comments on GitHub, Cross Validated or via email. 
 
+# Copyright and license
 
-
+Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).
