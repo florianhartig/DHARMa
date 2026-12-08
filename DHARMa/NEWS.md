@@ -4,11 +4,13 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Major changes
 
-* PIT residuals (default `method = "PIT"`) are exactly uniform under H0 and never exactly 0 or 1, so all PIT residuals change once; outliers in `testOutliers()`, `outliers()` (`lowerQuantile` and `upperQuantile` now default to `NULL`) and the plots are residuals < 1/(nSim + 1) or > nSim/(nSim + 1), see `?getQuantile` (same construction as Wang et al. 2026). Code that compares PIT residuals with 0 or 1 no longer finds outliers, and objects created with older versions should be recalculated with `simulateResiduals()`; `testDispersion()`, `testZeroInflation()` and `testGeneric()` use the simulated responses and are not affected (#653).
+* PIT residuals (default `method = "PIT"`) are exactly uniform under H0 and never exactly 0 or 1, so all PIT residuals change once; outliers in `testOutliers()`, `outliers()` (`lowerQuantile` and `upperQuantile` now default to `NULL`) and the plots are residuals < 1/(nSim + 1) or > nSim/(nSim + 1), see `?getQuantile` (same construction as Wang et al. 2026). Code that compares PIT residuals with 0 or 1 no longer finds outliers, and objects created with older versions should be recalculated with `simulateResiduals()`; `testDispersion()`, `testZeroInflation()` and `testGeneric()` use the simulated responses and are not affected; `hist()` shows outliers at the margins and stretches the other residuals so that its bins stay flat under H0 (#653).
 
-* `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653).
+* `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
 
 ## Bugfixes
+
+* `testOutliers(type = "bootstrap")` and `getQuantile(method = "traditional")` no longer stop when some simulations are NA, e.g. after failed refits; `plotResiduals(absoluteDeviation = TRUE)` no longer marks residuals of exactly 0.5 as outliers (#653).
 
 * GLMMadaptive beta-binomial models with more than one trial stop with an update message for GLMMadaptive < 0.9-9, whose simulations ignore the trial totals (@algoria-contributions, #565).
 

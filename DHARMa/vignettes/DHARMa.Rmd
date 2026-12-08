@@ -163,7 +163,7 @@ The calculated (scaled) residuals can be plotted and tested via a number of DHAR
 residuals(simulationOutput)
 ```
 
-To interpret the residuals, remember that a scaled residual value of 0.5 means that half of the simulated data are higher than the observed value, and half of them lower. A value of 0.99 would mean that nearly all simulated data are lower than the observed value. The minimum/maximum values for the residuals are 0 and 1. For a correctly specified model we would expect asymptotically
+To interpret the residuals, remember that a scaled residual value of 0.5 means that half of the simulated data are higher than the observed value, and half of them lower. A value of 0.99 would mean that nearly all simulated data are lower than the observed value. The residuals lie between 0 and 1 (exactly 0 or 1 only for method = "traditional" or refit = TRUE). For a correctly specified model we would expect asymptotically
 
 -   a uniform (flat) distribution of the scaled residuals
 
