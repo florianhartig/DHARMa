@@ -179,4 +179,5 @@ test_that("PIT residuals are exactly uniform, outliers are the outer cells (#653
   # failed refits give NA simulations; traditional residuals of continuous data still work
   sims = matrix(rnorm(500), 50); sims[, 3] = NA
   expect_false(anyNA(getQuantile(sims, rnorm(50), integerResponse = FALSE, method = "traditional")))
+  expect_error(getQuantile(sims, rnorm(50), integerResponse = FALSE, method = "PIT"), "NA values")
 })
