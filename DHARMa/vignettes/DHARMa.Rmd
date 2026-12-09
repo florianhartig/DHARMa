@@ -88,7 +88,7 @@ These steps are visualized in the following figure
 
 The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the model that is fit, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
 
-Precisely, if k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as (k + U (t + 1)) / (nSim + 1), with U drawn from a uniform distribution between 0 and 1. If the model is correct, the observation is one more draw from the same distribution, so its rank among the nSim + 1 values, with ties broken at random, is uniform on 0, ..., nSim (shown for continuous values by Talts et al., 2018). Spreading each rank uniformly over its cell of width 1/(nSim + 1), as in randomized PIT residuals (Smith, 1985; Dunn & Smyth, 1996) and randomized rank histograms (Heinrich, 2021), makes the residuals exactly uniform for continuous and discrete responses and any number of simulations. The same formula is the rank-cell randomized PIT of Wang et al. (2026). Breaking ties at random, as in Monte Carlo tests (Dufour, 2006), makes it exact also for discrete responses, and the denominator nSim + 1 instead of nSim corresponds to the exact Monte Carlo p-value (cf. Phipson & Smyth, 2010). Before DHARMa 0.5.2, residuals were calculated as k / nSim (with a randomization between k / nSim and (k + t) / nSim for ties), which lies on a grid and is not exactly uniform; for large data sets and few simulations, this can be detected by tests ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)).
+Precisely, if k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as (k + U (t + 1)) / (nSim + 1), with U drawn from a uniform distribution between 0 and 1. If the model is correct, the observation is one more draw from the same distribution, so its rank among the nSim + 1 values, with ties broken at random, is uniform on 0, ..., nSim (shown for continuous values by Talts et al., 2018). Spreading each rank uniformly over its cell of width 1/(nSim + 1), as in randomized PIT residuals (Smith, 1985; Dunn & Smyth, 1996) and randomized rank histograms (Heinrich, 2021), makes the residuals exactly uniform for continuous and discrete responses and any number of simulations (for fitted models, the estimation of the parameters makes this approximate). The same formula is the rank-cell randomized PIT of Wang et al. (2026). Breaking ties at random corresponds to Monte Carlo tests (Dufour, 2006), and the denominator nSim + 1 instead of nSim corresponds to the exact Monte Carlo p-value (cf. Phipson & Smyth, 2010). Before DHARMa 0.5.2, residuals were calculated as k / nSim (with a randomization between k / nSim and (k + t) / nSim for ties), which lies on a grid and is not exactly uniform; for large data sets and few simulations, this can be detected by tests ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)).
 
 References for this paragraph:
 
@@ -103,6 +103,58 @@ References for this paragraph:
 -   Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be zero: calculating exact p-values when permutations are randomly drawn. Statistical Applications in Genetics and Molecular Biology 9(1). doi:10.2202/1544-6115.1585
 
 -   Wang, W.-T., Tzeng, S., Fan, Y.-T., & Huang, H.-C. (2026). Calibrated predictive distributions from sample-based generators. arXiv:2609.19035.
+
+The following figure shows these calculations for one observation and nSim = 9 simulations. (a) For a continuous response, k = 6 simulations are smaller than the observed value, and the residual is drawn uniformly within the 7th of the 10 cells, i.e. (6 + U) / 10. (b) For a discrete response, k = 5 simulations are smaller than and t = 3 equal to the observed value, and the residual is drawn uniformly over t + 1 = 4 cells (the observation counts as one of the tied values). Residuals in the outer cells (red) are simulation outliers (see `?testOutliers`), so an observation equal to the smallest or largest simulated value is an outlier only with probability 1 / (t + 1). (c) With `method = "traditional"`, the residual is the value of the linearly interpolated empirical cumulative distribution of the simulations at the observed value, which is exactly 0 or 1 outside the simulations; for integer responses, the observed and each simulated value are first shifted by an independent U(-0.5, 0.5) (red bar: possible values of the shifted observation). (d) With `refit = TRUE`, the model is refitted to each simulated data set, and the (response) residual of the fitted model is compared in the same way with the residuals of the refitted models.
+
+```{r residualCalculation, echo = FALSE, fig.width = 8, fig.height = 7.2}
+# fixed values instead of random draws, so that later chunks keep their random numbers
+nSim = 9
+cells = (0:(nSim + 1)) / (nSim + 1)
+outCol = adjustcolor("red", 0.12)
+emptyPanel = function(xlim, main, xlab){
+  plot(NA, xlim = xlim, ylim = c(-0.03, 1), xlab = xlab, ylab = "Scaled residual",
+       main = main, las = 1, cex.main = 1, font.main = 1)
+}
+pitPanel = function(sims, obs, xlim, main, label){
+  emptyPanel(xlim, main, "Simulated values (triangles), observed value (red)")
+  rect(xlim[1] - 10, c(0, nSim / (nSim + 1)), xlim[2] + 10, c(1 / (nSim + 1), 1), col = outCol, border = NA)
+  text(xlim[1], c(0.07, 0.95), "outlier cell", adj = 0, cex = 0.8, col = "red3")
+  abline(h = cells, col = "grey80")
+  tab = table(sims)
+  plot(stepfun(as.numeric(names(tab)), c(0, cumsum(tab)) / (nSim + 1), right = TRUE),
+       add = TRUE, do.points = FALSE, lwd = 2, xlim = xlim)
+  points(as.numeric(names(tab)), rep(0, length(tab)), pch = 17, cex = 0.6 + 0.4 * tab)
+  abline(v = obs, col = "red", lwd = 2)
+  k = sum(sims < obs); t = sum(sims == obs); w = diff(xlim) * 0.03
+  rect(obs - w, k / (nSim + 1), obs + w, (k + t + 1) / (nSim + 1), col = adjustcolor("dodgerblue", 0.35), border = "dodgerblue4")
+  text(obs - 2 * w, (k + (t + 1) / 2) / (nSim + 1) + 0.13, label, adj = 1, cex = 0.8)
+}
+ecdfPanel = function(sims, obs, xlim, main, xlab, label){
+  emptyPanel(xlim, main, xlab)
+  ecdfSims = approxfun(sort(sims), (1:nSim) / (nSim + 1), yleft = 0, yright = 1) # as DHARMa.ecdf() for untied values
+  curve(ecdfSims(x), from = xlim[1], to = xlim[2], n = 1000, add = TRUE, lwd = 2)
+  points(sims, rep(0, nSim), pch = 17)
+  abline(v = obs, col = "red", lwd = 2)
+  segments(xlim[1] - 10, ecdfSims(obs), obs, ecdfSims(obs), lty = 2, lwd = 2, col = "dodgerblue4")
+  text(obs + diff(xlim) * 0.04, 0.3, sprintf(label, ecdfSims(obs)), adj = 0, cex = 0.8)
+}
+oldPar = par(mfrow = c(2, 2), mar = c(4.2, 4.2, 2.5, 1))
+continuousSims = c(-1.7, -1.2, -0.8, -0.4, -0.1, 0.2, 0.7, 1.1, 1.7)
+pitPanel(continuousSims, 0.45, c(-2.2, 2.2), "(a) PIT, continuous response",
+         "k = 6 smaller:\nresidual = (6 + U) / 10")
+discreteSims = c(0, 1, 1, 2, 2, 3, 3, 3, 5)
+pitPanel(discreteSims, 3, c(-0.5, 6), "(b) PIT, discrete response",
+         "k = 5 smaller, t = 3 equal:\nresidual = (5 + 4 U) / 10")
+shiftedSims = discreteSims + c(0.3, -0.2, 0.4, -0.3, 0.1, -0.4, 0.2, 0.45, -0.1)
+ecdfPanel(shiftedSims, 2.8, c(-0.5, 6), "(c) traditional, integer response",
+          "Simulated and observed values + U(-0.5, 0.5)",
+          "residual = %.2f\n(0 or 1 outside\nthe simulations)")
+rect(2.5, -0.03, 3.5, -0.01, col = "red", border = NA)
+ecdfPanel(c(-1.5, -1, -0.7, -0.4, -0.2, 0.1, 0.5, 1.2, 1.6), 0.8, c(-2.2, 2.2), "(d) refit = TRUE",
+          "Residuals: refitted (triangles), fitted model (red)",
+          "residual = %.2f")
+par(oldPar)
+```
 
 I currently prepare a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing
 
