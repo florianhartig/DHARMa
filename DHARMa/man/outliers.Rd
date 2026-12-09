@@ -5,7 +5,7 @@
 \title{Return outliers}
 \usage{
 outliers(object, lowerQuantile = NULL, upperQuantile = NULL,
-  return = c("index", "logical"))
+  return = c("index", "logical"), strict = FALSE)
 }
 \arguments{
 \item{object}{an object with simulated residuals created by \link{simulateResiduals}.}
@@ -15,12 +15,14 @@ outliers(object, lowerQuantile = NULL, upperQuantile = NULL,
 \item{upperQuantile}{upper threshold for outliers (residuals >= upperQuantile). Default NULL = residuals > nSim/(nSim + 1), as in \link{testOutliers}.}
 
 \item{return}{whether to return indices of outliers or a logical vector.}
+
+\item{strict}{if TRUE, only observations strictly below or above all simulations are returned (for refit = TRUE: residuals of the fitted model strictly below or above those of all refitted models; rotation is not taken into account). Unlike the default, this set does not depend on the randomization of ties, but for discrete responses it contains fewer observations than expected under H0 (for refit = TRUE, it can also differ from the default set); use it to identify observations, not for testing (see \link{testOutliers}). Cannot be combined with lowerQuantile or upperQuantile.}
 }
 \description{
 Returns the outliers of a DHARMa object.
 }
 \details{
-First of all, note that the standard definition of outlier in the DHARMa plots and outlier tests is an observation that is outside the simulation envelope (for discrete responses, also a randomly chosen share of the observations tied with the most extreme simulations, so the returned set depends on the seed; to identify individual observations, use those strictly outside the simulation range, see \link{testOutliers}). How far outside that is depends a lot on how many simulations you do. If you have 100 data points and do 100 simulations, you would expect to have about two "outliers" on average (one at each margin), even with a perfectly fitting model. This is in fact what the outlier test tests.
+First of all, note that the standard definition of outlier in the DHARMa plots and outlier tests is an observation that is outside the simulation envelope (for discrete responses, also a randomly chosen share of the observations tied with the most extreme simulations, so the returned set depends on the seed; to identify individual observations, use strict = TRUE, see \link{testOutliers}). How far outside that is depends a lot on how many simulations you do. If you have 100 data points and do 100 simulations, you would expect to have about two "outliers" on average (one at each margin), even with a perfectly fitting model. This is in fact what the outlier test tests.
 
 Thus, keep in mind that for a small number of simulations, outliers are mostly a technical term: these are points that are outside our simulations, but we don't know how far away they are.
 

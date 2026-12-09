@@ -183,6 +183,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   out$integerResponse = integerResponse
   out$time = proc.time() - ptm
   out$randomState = randomState
+  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.5.2 (#653), see ensureDHARMa()
 
   class(out) = "DHARMa"
 
@@ -319,6 +320,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     if(length(out$scaledResiduals) == sum(!is.na(group[sel])) && is.unsorted(match(out$groupLevels, as.character(group[sel]))))
       message("DHARMa: each group has one observation, and the grouped residuals are in the order of simulationOutput$groupLevels, not of the observations. Vectors with one value per grouped residual are used as given and must be in this order; formulas are reordered automatically.")
     out$nObs = out$nGroups = length(out$scaledResiduals) # fixes #603, #605 (nObs, nGroups after grouping and sel)
+    out$DHARMaVersion = utils::packageVersion("DHARMa")
     out = c(out, simulationOutput)
     out$randomState = randomState
     class(out) = "DHARMa"

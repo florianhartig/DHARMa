@@ -4,7 +4,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Major changes
 
-* PIT residuals (default `method = "PIT"`) are exactly uniform under H0 and never exactly 0 or 1, so all PIT residuals change once; outliers in `testOutliers()`, `outliers()` (`lowerQuantile` and `upperQuantile` now default to `NULL`) and the plots are residuals < 1/(nSim + 1) or > nSim/(nSim + 1), see `?getQuantile` (same construction as Wang et al. 2026). Code that compares PIT residuals with 0 or 1 no longer finds outliers, and objects created with older versions should be recalculated with `simulateResiduals()`; `testDispersion()`, `testZeroInflation()` and `testGeneric()` use the simulated responses and are not affected; `hist()` shows outliers at the margins and stretches the other residuals so that its bins stay flat under H0. Residuals of continuous responses are now also randomized within their cell and therefore depend on the seed, as those of discrete responses already did (#653).
+* PIT residuals (default `method = "PIT"`) are exactly uniform under H0 and never exactly 0 or 1, so all PIT residuals change once; outliers in `testOutliers()`, `outliers()` (`lowerQuantile` and `upperQuantile` now default to `NULL`) and the plots are residuals < 1/(nSim + 1) or > nSim/(nSim + 1), see `?getQuantile` (same construction as Wang et al. 2026). Code that compares PIT residuals with 0 or 1 no longer finds outliers (use `outliers()` instead), and objects created with earlier versions give a warning and should be recalculated with `simulateResiduals()`; results of earlier versions can be reproduced with DHARMa 0.5.1, e.g. `remotes::install_version("DHARMa", "0.5.1")`. `testDispersion()`, `testZeroInflation()` and `testGeneric()` use the simulated responses and are not affected; `hist()` shows outliers at the margins and stretches the other residuals so that its bins stay flat under H0. Residuals of continuous responses are now also randomized within their cell and therefore depend on the seed, as those of discrete responses already did. (#653).
 
 * `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
 
@@ -61,6 +61,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * `simulateResiduals(refit = TRUE)` works for `GLMMadaptive` models with a `cbind()` response (binomial and beta-binomial); `getResiduals()` returns residuals on the proportion scale (observed minus fitted proportion) for these models instead of an n x 2 matrix (#655).
 
 ## Minor changes
+
+* `outliers(strict = TRUE)` returns only observations strictly outside the simulation range, independent of the randomization of ties (#653).
 
 * `recalculateResiduals()` returns `groupLevels`, the group of each grouped residual (#359).
 
