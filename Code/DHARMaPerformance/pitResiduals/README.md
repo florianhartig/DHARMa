@@ -24,3 +24,16 @@
 With the old residuals, the KS test detects the grid for continuous responses with nSim = 50, and the binomial outlier test is far too liberal for count data, where the old residuals fall below 1/(nSim + 1) or above nSim/(nSim + 1) more often than 1/(nSim + 1) per margin. With the new residuals, both tests hold their level. The consequences for `testOutliers()` are in `../outlierTests/`.
 
 **Not changed here.** Residuals with `method = "traditional"` (also used for refit = TRUE) still compare the observation with the empirical distribution of the simulations and can be exactly 0 or 1 (#660).
+
+## Review of the justification (December 2026, PR #658)
+
+**Question.** Is the change justified, given that the k / nSim residuals are the usual simulation-based approximation of randomized quantile residuals?
+
+**Findings** (three independent reviews and the simulation study for the accompanying manuscript; numbers from that study, repository SimulationStudies, folder `pit-residuals/results/`, commit 45d038a, and from the table above):
+
+- The new formula is established: it is the randomized rank of Monte Carlo tests (Dufour 2006, Lemma 2.3), whose rank equals the randomized conformal p-value of Bates et al. (2023, Appendix A.3), and the rank-cell randomized PIT of Wang et al. (2026, Eq. 8).
+- The uniformity (KS) problem of the old residuals matters only with few simulations or very large data sets: with fitted Poisson GLMs and nSim = 250, the KS test on the old residuals rejected in 0-0.3% for n = 200 to 20000 (`B_fittedModels.csv`). The main practical effect is the outlier test for count data: observations tied with the most extreme simulations fell into the outer cells with probability about 1/t instead of 1/(t + 1); with fitted GLMs and nSim = 250, the old binomial test rejected a correct model in 3.3 / 7.0 / 16.7 / 49% for n = 200 / 1000 / 5000 / 20000, the new one in 0.7 / 5.7 / 3.7 / 6.0%.
+- At equal size, neither residual is more powerful in general (`E_equalSize.csv`, KS test, n = 1000): wrong variance, nSim = 10: 95% (old) vs 58% (new); heavy tails, nSim = 10: 0% vs 51%; at nSim = 250, differences up to about 6 percentage points. Against 20% extra zeros, the old outlier test detected more at n = 200 and 500 (22% and 42% vs 12% and 24%), less at n = 100 (11% vs 15%), because it flags large counts tied with their highest simulations too often (`H_bootstrapOutliers.csv`).
+- With few expected outliers (e.g. n = 200, nSim = 250: 1.6), the two-sided binomial test is conservative for any residual (2.5% with known parameters).
+
+**Decisions.** Keep the new residuals and justify them by the outlier effect for count data and by the fact that all tests and plots use the residuals, instead of correcting each test. Plots mark only observations outside the range of all simulations (`outliers(strict = TRUE)`), because the outer cells contain a random share of tied observations; the outlier test still counts the outer cells. Documentation states that uniformity is exact only for known parameters and that tests on the new residuals are not always more powerful.

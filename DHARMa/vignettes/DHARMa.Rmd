@@ -88,23 +88,23 @@ These steps are visualized in the following figure
 
 The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the model that is fit, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
 
-Precisely, if k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as (k + U (t + 1)) / (nSim + 1), with U drawn from a uniform distribution between 0 and 1. If the model is correct, the observation is one more draw from the same distribution, so its rank among the nSim + 1 values, with ties broken at random, is uniform on 0, ..., nSim (shown for continuous values by Talts et al., 2018). Spreading each rank uniformly over its cell of width 1/(nSim + 1), as in randomized PIT residuals (Smith, 1985; Dunn & Smyth, 1996) and randomized rank histograms (Heinrich, 2021), makes the residuals exactly uniform for continuous and discrete responses and any number of simulations (for fitted models, the estimation of the parameters makes this approximate). The same formula is the rank-cell randomized PIT of Wang et al. (2026). Breaking ties at random corresponds to Monte Carlo tests (Dufour, 2006), and the denominator nSim + 1 instead of nSim corresponds to the exact Monte Carlo p-value (cf. Phipson & Smyth, 2010). Before DHARMa 0.5.2, residuals were calculated as k / nSim (with a randomization between k / nSim and (k + t) / nSim for ties), which lies on a grid and is not exactly uniform; for large data sets and few simulations, this can be detected by tests ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)).
+Precisely, if k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as (k + U (t + 1)) / (nSim + 1), with U a uniform random number between 0 and 1. The reasoning is simple: if the model is correct, the observed value is just one more draw from the same distribution as the simulations, so among the nSim + 1 values it is equally likely to be the smallest, the second smallest, ..., or the largest. DHARMa therefore divides the interval from 0 to 1 into nSim + 1 cells of equal width, one for each possible rank, and places the residual at a random position within the cell of the observation's rank (panel a of the figure below). For discrete responses, the observed value can be equal to t simulated values; as one cannot tell which of these t + 1 equal values is "the observation", the residual is placed at random within their t + 1 cells (panel b). Cells that are equally likely, each filled evenly, give exactly flat residuals for any model and any number of simulations, if the parameters of the model are known; for fitted models, the estimation of the parameters makes this approximate, as for all residuals. The same construction is used for Monte Carlo tests (Dufour, 2006) and for outlier tests with conformal p-values (Bates et al., 2023); details and further references are given in `?getQuantile`.
 
-References for this paragraph:
+Until DHARMa 0.5.1, the residual was k / nSim (spread between k / nSim and (k + t) / nSim for ties), i.e. the observation was not counted as one of the values. This is the usual simulation-based approximation of randomized quantile residuals (Dunn & Smyth, 1996), and for most checks, the difference is small. For count data, however, an observation equal to the largest or smallest simulated value fell into the outermost cell too often (second figure below), so that `testOutliers()` reported too many outliers for a correct model, increasingly so for large data sets. With few simulations and very many observations, the uniformity test could also detect that the old residuals lie on a grid. The new definition removes these errors for all tests and plots that use the residuals, instead of correcting each test separately. It does not make every test more powerful: at the same rate of false positives, tests on the old residuals can have more power against some alternatives and less against others, in particular with few simulations or small data sets. In practice, the change means that
 
--   Smith, J. Q. (1985). Diagnostic checks of non-standard time series models. Journal of Forecasting 4, 283-291.
+-   all residuals, and the p-values of tests based on them, change once;
+-   outlier tests for count data flag fewer observations;
+-   residuals of continuous responses now also contain a random number, so they depend on the seed (fixed by default, see the section on reproducibility below);
+-   DHARMa objects created with earlier versions give a warning and should be recalculated with `simulateResiduals()`;
+-   code that compared residuals with 0 or 1 to find outliers should use `outliers()` ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)).
 
--   Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. arXiv:1804.06788.
+References for these paragraphs (for Dunn & Smyth, 1996, see below):
 
--   Heinrich, C. (2021). On the number of bins in a rank histogram. Quarterly Journal of the Royal Meteorological Society 147, 544-556. doi:10.1002/qj.3932
+-   Bates, S., Candès, E., Lei, L., Romano, Y., & Sesia, M. (2023). Testing for outliers with conformal p-values. The Annals of Statistics 51, 149-178. doi:10.1214/22-AOS2244
 
 -   Dufour, J.-M. (2006). Monte Carlo tests with nuisance parameters: A general approach to finite-sample inference and nonstandard asymptotics. Journal of Econometrics 133, 443-477. doi:10.1016/j.jeconom.2005.06.007
 
--   Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be zero: calculating exact p-values when permutations are randomly drawn. Statistical Applications in Genetics and Molecular Biology 9(1). doi:10.2202/1544-6115.1585
-
--   Wang, W.-T., Tzeng, S., Fan, Y.-T., & Huang, H.-C. (2026). Calibrated predictive distributions from sample-based generators. arXiv:2609.19035.
-
-The following figure shows these calculations for one observation and nSim = 9 simulations. (a) For a continuous response, k = 6 simulations are smaller than the observed value, and the residual is drawn uniformly within the 7th of the 10 cells, i.e. (6 + U) / 10. (b) For a discrete response, k = 5 simulations are smaller than and t = 3 equal to the observed value, and the residual is drawn uniformly over t + 1 = 4 cells (the observation counts as one of the tied values). Residuals in the outer cells (red) are simulation outliers (see `?testOutliers`), so an observation equal to the smallest or largest simulated value is an outlier only with probability 1 / (t + 1). (c) With `method = "traditional"`, the residual is the value of the linearly interpolated empirical cumulative distribution of the simulations at the observed value, which is exactly 0 or 1 outside the simulations; for integer responses, the observed and each simulated value are first shifted by an independent U(-0.5, 0.5) (red bar: possible values of the shifted observation). (d) With `refit = TRUE`, the model is refitted to each simulated data set, and the (response) residual of the fitted model is compared in the same way with the residuals of the refitted models.
+The following figure shows these calculations for one observation and nSim = 9 simulations. The black steps show the number of simulations below each value, divided by nSim + 1. (a) For a continuous response, k = 6 simulations are smaller than the observed value, and the residual is drawn uniformly within the 7th of the 10 cells, i.e. (6 + U) / 10. (b) For a discrete response, k = 5 simulations are smaller than and t = 3 equal to the observed value, and the residual is drawn uniformly over t + 1 = 4 cells (the observation counts as one of the tied values). Residuals in the outer cells (red) are simulation outliers (see `?testOutliers`), so an observation equal to the smallest or largest simulated value is an outlier only with probability 1 / (t + 1); therefore, plots mark only observations outside the range of all simulations as outliers (`outliers(strict = TRUE)`). (c) With `method = "traditional"`, the residual is the value of the linearly interpolated empirical cumulative distribution of the simulations at the observed value, which is exactly 0 or 1 outside the simulations; for integer responses, the observed and each simulated value are first shifted by an independent U(-0.5, 0.5) (red bar: possible values of the shifted observation). (d) With `refit = TRUE`, the model is refitted to each simulated data set, and the (response) residual of the fitted model is compared in the same way with the residuals of the refitted models.
 
 ```{r residualCalculation, echo = FALSE, fig.width = 8, fig.height = 7.2}
 # fixed values instead of random draws, so that later chunks keep their random numbers
@@ -154,6 +154,36 @@ ecdfPanel(c(-1.5, -1, -0.7, -0.4, -0.2, 0.1, 0.5, 1.2, 1.6), 0.8, c(-2.2, 2.2), 
           "Residuals: refitted (triangles), fitted model (red)",
           "residual = %.2f")
 par(oldPar)
+```
+
+The following figure shows the effect of the change for 50,000 Poisson observations, each compared with 20 simulations from the correct distribution (few simulations make the effect easier to see): the old residuals fall too often into the two outlier cells, the new ones are flat.
+
+```{r residualOldNew, echo = FALSE, fig.width = 8, fig.height = 3.8}
+# residuals of 50,000 Poisson observations (mean 3) compared with nSim = 20
+# simulations from the same distribution, i.e. a correct model with known
+# parameters; local seed, random state restored for later chunks
+local({
+  oldSeed = if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
+  set.seed(1)
+  nObs = 50000; nSim = 20
+  obs = rpois(nObs, 3)
+  sims = matrix(rpois(nObs * nSim, 3), nObs)
+  k = rowSums(sims < obs); t = rowSums(sims == obs)
+  oldRes = (k + runif(nObs) * t) / nSim             # DHARMa <= 0.5.1
+  newRes = (k + runif(nObs) * (t + 1)) / (nSim + 1) # DHARMa >= 0.5.2
+  if (is.null(oldSeed)) rm(.Random.seed, envir = globalenv()) else assign(".Random.seed", oldSeed, envir = globalenv())
+  cellCounts = function(r) tabulate(pmin(floor(r * (nSim + 1)), nSim) + 1, nSim + 1) / nObs * (nSim + 1)
+  cols = c("grey60", "dodgerblue3")
+  oldPar = par(mar = c(4.2, 4.2, 1, 1))
+  barplot(rbind(cellCounts(oldRes), cellCounts(newRes)), beside = TRUE, col = cols, border = NA,
+          names.arg = c("outlier", rep("", nSim - 1), "outlier"), ylim = c(0, 1.6), las = 1,
+          xlab = paste0("The ", nSim + 1, " cells of the scaled residual, from 0 to 1"),
+          ylab = "Frequency relative to a uniform distribution")
+  abline(h = 1, lty = 2)
+  legend("top", c("until DHARMa 0.5.1: (k + U t) / nSim", "since DHARMa 0.5.2: (k + U (t + 1)) / (nSim + 1)"),
+         fill = cols, border = NA, bty = "n", ncol = 2, cex = 0.85)
+  par(oldPar)
+})
 ```
 
 I currently prepare a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing
@@ -246,7 +276,7 @@ plotResiduals(simulationOutput) # right plot in plot.DHARMa()
 
 -   `plotQQunif` (left panel) creates a qq-plot to detect overall deviations from the expected distribution, by default with added tests for correct distribution (KS test), dispersion and outliers. Note that outliers in DHARMa are values that are by default defined as values outside the simulation envelope, not in terms of a particular quantile. Thus, which values will appear as outliers will depend on the number of simulations. If you want outliers in terms of a particular quantile, you can use the `outliers()` function.
 
--   `plotResiduals` (right panel) produces a plot of the residuals against the predicted value (or alternatively, other variable). Simulation outliers (data points that are outside the range of simulated values; for discrete responses, also some observations tied with the most extreme simulations, see `?testOutliers`; `outliers(strict = TRUE)` returns only those strictly outside the simulations) are highlighted as red stars. These points should be carefully interpreted, because we actually don't know "how much" these values deviate from the model expectation. Note also that the probability of an outlier depends on the number of simulations, so whether the existence of outliers is a reason for concern depends also on the number of simulations.
+-   `plotResiduals` (right panel) produces a plot of the residuals against the predicted value (or alternatively, other variable). Simulation outliers (data points that are outside the range of all simulated values, `outliers(strict = TRUE)`) are highlighted as red stars; for discrete responses, the outlier test also counts a random share of the observations tied with the most extreme simulations, see `?testOutliers`. These points should be carefully interpreted, because we actually don't know "how much" these values deviate from the model expectation. Note also that the probability of an outlier depends on the number of simulations, so whether the existence of outliers is a reason for concern depends also on the number of simulations.
 
 To provide a visual aid in detecting deviations from uniformity in y-direction, the plot function calculates an (optional default) quantile regression, which compares the empirical 0.25, 0.5 and 0.75 quantiles in y direction (red solid lines) with the theoretical 0.25, 0.5 and 0.75 quantiles (dashed black line), and provides a p-value for the deviation from the expected quantile. The significance of the deviation to the expected quantiles is tested and displayed visually, and can be additionally extracted with the testQuantiles function.
 

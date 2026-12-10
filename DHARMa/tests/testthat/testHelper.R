@@ -191,6 +191,9 @@ test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.5.2 (
   expect_equal(outliers(res, strict = TRUE, return = "logical"), c(TRUE, FALSE, FALSE, FALSE, TRUE, NA))
   expect_true(all(outliers(res, strict = TRUE) %in% outliers(res)))
   expect_error(outliers(res, lowerQuantile = 0.1, strict = TRUE), "cannot be combined")
+  # plots mark only strict outliers; residual vectors without simulations (and nSim) use 0 and 1
+  expect_identical(plotOutlier(res), c(TRUE, FALSE, FALSE, FALSE, TRUE, FALSE))
+  expect_identical(plotOutlier(ensureDHARMa(c(0, 0.5, 1), convert = TRUE)), c(TRUE, FALSE, TRUE))
 
   expect_silent(ensureDHARMa(res))
   old = res; old$DHARMaVersion = NULL
