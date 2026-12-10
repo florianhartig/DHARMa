@@ -1,0 +1,99 @@
+#' Covariance of the response implied by a fitted model
+#'
+#' Calculates the covariance matrix of the response that a fitted model implies if all random effects are re-simulated, i.e. the covariance of unconditional simulations. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via `simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")`, which calls this function, or by passing the matrix to the `rotation` argument of [simulateResiduals], [recalculateResiduals] or [createDHARMa].
+#'
+#' @param fittedModel a fitted model. Currently supported: `glmmTMB` models (see details).
+#' @param ... further arguments, currently not used.
+#'
+#' @details The function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an `ar1()`, `ou()`, `exp()`, `gau()`, `mat()` or `propto()` term together with random intercepts. The random effects are taken with their fitted (co)variances (`VarCorr()`), the fixed effects with their estimates.
+#'
+#' Let \eqn{\Sigma = Z G Z'} be the covariance of the random effects on the link scale, and \eqn{\eta} the linear predictor without random effects (including offsets). The covariance of the response is
+#'
+#' * Gaussian family with identity link: \eqn{\Sigma + \mathrm{diag}(\sigma_i^2)}, where \eqn{\sigma_i} is the residual standard deviation (which can vary with `dispformula`). This is exact.
+#' * Poisson, negative binomial (`nbinom1`, `nbinom2`) and Gaussian families with log link: the moments of the log-normal distribution give \eqn{\mathrm{Cov}(y_i, y_j) = m_i m_j (e^{\Sigma_{ij}} - 1) + \delta_{ij} E[\mathrm{Var}(y_i | \eta_i + b_i)]} with \eqn{m_i = e^{\eta_i + \Sigma_{ii}/2}}. This is exact as well.
+#'
+#' Other families and links, zero-inflation and prior weights are not supported. Use `rotation = "estimated"` instead (see [getQuantile]), which estimates the covariance from the simulations.
+#'
+#' Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with `VarCorr()`) is not a substitute for the covariance of the response in non-Gaussian models: it is too large relative to the response-scale variance, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
+#'
+#' Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the residuals, but they do not become independent; tests that assume independence are then only approximately valid.
+#'
+#' @return a dense covariance matrix with one row and column per observation.
+#'
+#' @seealso [getQuantile] for the rotation, [simulateResiduals]
+#' @example inst/examples/getResponseCovarianceHelp.R
+#' @export
+getResponseCovariance <- function(fittedModel, ...){
+  UseMethod("getResponseCovariance")
+}
+
+#' @rdname getResponseCovariance
+#' @export
+getResponseCovariance.default <- function(fittedModel, ...){
+  stop("DHARMa::getResponseCovariance: not implemented for models of class ", class(fittedModel)[1], ". Use rotation = \"estimated\" instead.")
+}
+
+#' @rdname getResponseCovariance
+#' @export
+getResponseCovariance.glmmTMB <- function(fittedModel, ...){
+
+  fam = family(fittedModel)
+  famName = fam$family
+  link = fam$link
+
+  if(!identical(deparse(fittedModel$modelInfo$allForm$ziformula), "~0")) stop("DHARMa::getResponseCovariance: models with zero-inflation are not supported. Use rotation = \"estimated\" instead.")
+  if(hasWeights(fittedModel)) stop("DHARMa::getResponseCovariance: models with prior weights are not supported. Use rotation = \"estimated\" instead.")
+
+  supported = (famName == "gaussian" && link %in% c("identity", "log")) ||
+    (famName %in% c("poisson", "nbinom1", "nbinom2") && link == "log")
+  if(!supported) stop("DHARMa::getResponseCovariance: family ", famName, " with link ", link, " is not supported. Use rotation = \"estimated\" instead.")
+
+  # covariance of the random effects on the link scale: Sigma = Z G Z'
+  eta = as.vector(predict(fittedModel, re.form = NA, type = "link"))
+  n = length(eta)
+  Sigma = latentCovarianceGlmmTMB(fittedModel)
+  if(is.null(Sigma)) Sigma = matrix(0, n, n)
+  if(nrow(Sigma) != n) securityAssertion("getResponseCovariance: dimensions of the random-effect covariance and the data differ.", stop = TRUE)
+
+  disp = as.vector(predict(fittedModel, type = "disp"))
+
+  if(famName == "gaussian" && link == "identity"){
+    out = Sigma + diag(disp^2, n)
+  } else {
+    # log link: moments of the log-normal distribution
+    v = diag(Sigma)
+    m = exp(eta + v / 2)
+    condVar = switch(famName,
+                     gaussian = disp^2,                         # Var(y | b) = sigma^2
+                     poisson = m,                               # E[mu]
+                     nbinom1 = m * (1 + disp),                  # E[mu (1 + phi)]
+                     nbinom2 = m + m^2 * exp(v) / disp)         # E[mu + mu^2 / theta]
+    out = outer(m, m) * (exp(Sigma) - 1) + diag(condVar, n)
+  }
+  out = (out + t(out)) / 2
+  dimnames(out) = NULL
+  return(out)
+}
+
+
+#' Covariance of the conditional-model random effects of a glmmTMB model
+#'
+#' @param fittedModel a glmmTMB model.
+#' @return the matrix Z G Z' (link scale), or NULL if the model has no random effects.
+#' @keywords internal
+latentCovarianceGlmmTMB <- function(fittedModel){
+  reStruc = fittedModel$modelInfo$reStruc$condReStruc
+  if(length(reStruc) == 0) return(NULL)
+  vc = glmmTMB::VarCorr(fittedModel)$cond
+  if(length(vc) != length(reStruc)) securityAssertion("getResponseCovariance: number of random-effect terms and VarCorr() entries differ.", stop = TRUE)
+  # Z has one block of columns per term; within a term, columns are ordered by level, and within a level by component
+  blocks = lapply(seq_along(reStruc), function(i){
+    C = matrix(as.numeric(vc[[i]]), nrow = nrow(vc[[i]]))
+    if(nrow(C) != reStruc[[i]]$blockSize) stop("DHARMa::getResponseCovariance: covariance structure of the term ", names(reStruc)[i], " is not supported. Use rotation = \"estimated\" instead.")
+    Matrix::kronecker(Matrix::Diagonal(reStruc[[i]]$blockReps), C)
+  })
+  G = Matrix::bdiag(blocks)
+  Z = glmmTMB::getME(fittedModel, "Z")
+  if(ncol(Z) != ncol(G)) securityAssertion("getResponseCovariance: dimensions of Z and of the random-effect covariance differ.", stop = TRUE)
+  as.matrix(Z %*% G %*% Matrix::t(Z))
+}

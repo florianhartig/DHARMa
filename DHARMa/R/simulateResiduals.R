@@ -11,7 +11,7 @@
 #' @param ... further parameters to pass on to the simulate and update function of the model object (via DHARMa::getSimulations and DHARMa::getRefit). If simulateREs = "user-specified", an important use of this is to specify whether simulations should be conditional on all, some or none of the current random effect estimates, e.g. via re.form. Note that not all models support syntax to specify conditional or unconditional simulations. See details and [getSimulations].
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value of 123. This means that you will always get the same randomization and thus the same result when running the same code. If NULL, no new seed is set, but previous random state will be restored after simulation. If FALSE, no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method for refit = FALSE, the quantile randomization method is used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0. refit = T will always use "traditional", regardless of the value of method, and rotation is then not available. For details, see [getQuantile].
-#' @param rotation optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. See details below, section *residual autocorrelation* as well as the help of [getQuantile] and, for a practical example, [testTemporalAutocorrelation].
+#' @param rotation optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. Options are "fitted" (covariance of the response implied by the fitted model, see [getResponseCovariance]; use with `simulateREs = "unconditional"`), "estimated" (covariance estimated from observed and simulated data), or a covariance matrix. Tests on rotated residuals are typically conservative, because the covariance was estimated from the same data (see [getQuantile]). See details below, section *residual autocorrelation* as well as the help of [getQuantile] and, for a practical example, [testTemporalAutocorrelation].
 #'
 #' @details There are a number of important considerations when simulating from a more complex (hierarchical) model:
 #'
@@ -94,6 +94,11 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
     checkSimulations(out$simulatedResponse, out$nObs, out$nSim)
     if(is.null(integerResponse)) integerResponse = isIntegerValued(out$simulatedResponse)
+
+    if(is.character(rotation) && identical(rotation, "fitted")){
+      if(out$simulateREs != "unconditional") warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
+      rotation = getResponseCovariance(fittedModel)
+    }
 
     quantileState = getRandomState(randomizationSeed)
     on.exit(quantileState$restoreCurrent(), add = TRUE, after = FALSE)
@@ -227,7 +232,7 @@ checkSimulations <- function(simulatedResponse, nObs, nSim){
 #' @param sel an optional vector for selecting the data to be aggregated.
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value of 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0. For residuals simulated with refit = TRUE, "traditional" is always used, as in [simulateResiduals]; rotation is then not available. For details, see [getQuantile].
-#' @param rotation optional rotation of the residual space to remove residual autocorrelation. See details in [simulateResiduals], section *residual auto-correlation* for an extended explanation, and [getQuantile] for syntax.
+#' @param rotation optional rotation of the residual space to remove residual autocorrelation. See details in [simulateResiduals], section *residual auto-correlation* for an extended explanation, and [getQuantile] for syntax. With "fitted", the covariance of the group sums is calculated from [getResponseCovariance] (only for aggregateBy = sum).
 #' @return an object of class DHARMa, similar to what is returned by [simulateResiduals], but with additional outputs for the new grouped calculations. Note that the relevant outputs are 2x in the object, the first is the grouped calculations (which is returned by $name access), and later another time, under identical name, the original output. Moreover, there is a function 'aggregateByGroup', which aggregates a variable in the same way as the response (with aggregateBy), and 'groupLevels' gives the group of each grouped residual (residuals are in the order of levels(factor(group))). Predictors provided to plots and tests as formula or as vector with one value per observation are aggregated per group automatically (mean for numeric predictors that vary within groups); vectors with one value per group (also if there is only one observation per group) must be in the order of groupLevels.
 #'
 #' @details The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see [getQuantile] for details). The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
@@ -288,6 +293,17 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
                                   aggregateByGroup) # fixes #610 (also for refit = TRUE)
 
     if (simulationOutput$refit == FALSE){
+
+      if(is.character(rotation) && identical(rotation, "fitted")){
+        if(!identical(aggregateBy, sum)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires aggregateBy = sum.")
+        if(simulationOutput$simulateREs != "unconditional") warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
+        # covariance of the group sums: A V A', with A the aggregation matrix (rows in the order of the grouped residuals)
+        keep = seq_len(simulationOutput$nObs)[sel]
+        keep = keep[!is.na(keep) & !is.na(group[keep])]
+        A = t(stats::model.matrix(~ g - 1, data = data.frame(g = droplevels(group[keep]))))
+        V = getResponseCovariance(simulationOutput$fittedModel)[keep, keep, drop = FALSE]
+        rotation = A %*% V %*% t(A)
+      }
 
       out$scaledResiduals = getQuantile(simulations = out$simulatedResponse ,
                                         observed = out$observedResponse,
