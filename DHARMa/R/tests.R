@@ -666,19 +666,13 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #'
 #' Testing for temporal autocorrelation requires unique time values - if you have several observations per time value, either use [recalculateResiduals] function to aggregate residuals per time step (time given as formula, e.g. time = ~time, or as vector with one value per observation is then aggregated automatically; a vector with one value per time step must be in the order of the grouped residuals, see groupLevels in the output of [recalculateResiduals]), or extract the residuals from the fitted object, and plot / test each of them independently for temporally repeated subgroups (typical choices would be location / subject etc.). Note that the latter must be done by hand, outside testTemporalAutocorrelation.
 #'
-#' @note Standard DHARMa simulations from models with (temporal / spatial / phylogenetic) conditional autoregressive terms will still have the respective temporal / spatial / phylogenetic correlation in the DHARMa residuals, unless the package you are using is modelling the autoregressive terms as explicit REs and is able to simulate conditional on the fitted REs. This has two consequences:
+#' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. an AR1, spatial or phylogenetic random effect), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
-#' 1. If you check the residuals for such a model, they will still show significant autocorrelation, even if the model fully accounts for this structure.
+#' 1. Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model.
 #'
-#' 2. Because the DHARMa residuals for such a model are not statistically independent anymore, other tests (e.g. dispersion, uniformity) may have inflated type I error, i.e. you will have a higher likelihood of spurious residual problems.
+#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 #'
-#' There are three (non-exclusive) routes to address these issues when working with spatial / temporal / other autoregressive models:
-#'
-#' 1. Simulate conditional on the fitted CAR structures (see conditional simulations in the help of [simulateResiduals]).
-#'
-#' 2. Rotate simulations prior to residual calculations (see parameter rotation in [simulateResiduals]).
-#'
-#' 3. Use custom tests / plots that explicitly compare the correlation structure in the simulated data to the correlation structure in the observed data.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. Tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE) or with a Ljung-Box test on the rotated residuals ([stats::Box.test] with type = "Ljung-Box" and fitdf = number of correlation parameters of the model). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @author Florian Hartig
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]
@@ -743,19 +737,13 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #'
 #' Testing for spatial autocorrelation requires unique x,y values - if you have several observations per location, either use the [recalculateResiduals] function to aggregate residuals per location (x and y given as formula, e.g. x = ~x, or as vectors with one value per observation are then aggregated automatically), or extract the residuals from the fitted object, and plot / test each of them independently for spatially repeated subgroups (a typical scenario would be repeated spatial observation, in which case one could plot / test each time step separately for temporal autocorrelation). Note that the latter must be done by hand, outside [testSpatialAutocorrelation].
 #'
-#' @note Standard DHARMa simulations from models with (temporal / spatial / phylogenetic) conditional autoregressive terms will still have the respective temporal / spatial / phylogenetic correlation in the DHARMa residuals, unless the package you are using is modelling the autoregressive terms as explicit REs and is able to simulate conditional on the fitted REs. This has two consequences:
+#' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. an AR1, spatial or phylogenetic random effect), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
-#' 1. If you check the residuals for such a model, they will still show significant autocorrelation, even if the model fully accounts for this structure.
+#' 1. Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model. Note that for some covariance structures (e.g. the spatial structures in glmmTMB), conditional simulations are not available, and DHARMa falls back to unconditional simulations.
 #'
-#' 2. Because the DHARMa residuals for such a model are not statistically independent anymore, other tests (e.g. dispersion, uniformity) may have inflated type I error, i.e. you will have a higher likelihood of spurious residual problems.
+#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 #'
-#' There are three (non-exclusive) routes to address these issues when working with spatial / temporal / phylogenetic / other autoregressive models:
-#'
-#' 1. Simulate conditional on the fitted CAR structures (see conditional simulations in the help of [simulateResiduals]).
-#'
-#' 2. Rotate simulations prior to residual calculations (see parameter rotation in [simulateResiduals]).
-#'
-#' 3. Use custom tests / plots that explicitly compare the correlation structure in the simulated data to the correlation structure in the observed data.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals. Tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal test and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @author Florian Hartig
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]
@@ -857,19 +845,13 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 #'
 #' @details The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. For custom distance matrices, you can use [testSpatialAutocorrelation].
 #'
-#' @note Standard DHARMa simulations from models with (temporal / spatial / phylogenetic) conditional autoregressive terms will still have the respective temporal / spatial / phylogenetic correlation in the DHARMa residuals, unless the package you are using is modelling the autoregressive terms as explicit REs and is able to simulate conditional on the fitted REs. This has two consequences:
+#' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. a phylogenetic random effect, or models from phylolm), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
-#' 1. If you check the residuals for such a model, they will still show significant autocorrelation, even if the model fully accounts for this structure.
+#' 1. Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model.
 #'
-#' 2. Because the DHARMa residuals for such a model are not statistically independent anymore, other tests (e.g. dispersion, uniformity) may have inflated type I error, i.e. you will have a higher likelihood of spurious residual problems.
+#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. For phylolm models, simulateREs has no effect; their simulations contain the phylogenetic covariance, as unconditional simulations do.
 #'
-#' There are three (non-exclusive) routes to address these issues when working with spatial / temporal / phylogenetic autoregressive models:
-#'
-#' 1. Simulate conditional on the fitted CAR structures (see conditional simulations in the help of [simulateResiduals]).
-#'
-#' 2. Rotate simulations prior to residual calculations (see parameter rotation in [simulateResiduals]).
-#'
-#' 3. Use custom tests / plots that explicitly compare the correlation structure in the simulated data to the correlation structure in the observed data.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals (here the order of tree$tip.label). Tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal test and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @author Florian Hartig
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]

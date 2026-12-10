@@ -21,7 +21,7 @@ createDHARMa(simulatedResponse, observedResponse,
 
 \item{method}{the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0. For details, see \link{getQuantile}.}
 
-\item{rotation}{optional rotation of the residual space to remove residual autocorrelation. See details in \link{simulateResiduals}, section \emph{residual auto-correlation} for an extended explanation, and \link{getQuantile} for syntax.}
+\item{rotation}{optional rotation of the residual space to remove residual autocorrelation: a covariance matrix of the response (rows and columns in the order of the observations, e.g. from \link{getResponseCovariance}), or "estimated" (covariance estimated from the observed and simulated data). See details in \link{simulateResiduals}, section \emph{Residual autocorrelation} for an extended explanation, and \link{getQuantile} for details.}
 }
 \description{
 Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations.
