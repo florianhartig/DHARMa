@@ -440,8 +440,8 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
 
       for(i in 1:length(quantiles)){
 
-        # red only if the combined test is significant, to keep the error rate of the plot at 5 % (#185)
-        lineCol = interpretTest(if(isTRUE(out$p.value < 0.05)) out$pvals[i] else NA, testTexts$quantiles)$col
+        # red only if the combined test is significant as well, to keep the error rate of the plot at 5 % (#185)
+        lineCol = interpretTest(max(out$p.value, out$pvals[i]), testTexts$quantiles)$col
 
         abline(h = quantiles[i], col = lineCol, lwd = 0.5, lty = 2)
         polygon(c(out$predictions$pred, rev(out$predictions$pred)),

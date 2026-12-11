@@ -70,7 +70,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #' @param plot if TRUE, the function will create an additional plot.
 #' @details The function tests whether the quantiles of the residuals deviate from their expected location (because of the uniform distribution, the expected location is 0.5 for the 0.5 quantile), either overall or as a function of the predictor.
 #'
-#' Under H0, the residuals are uniformly distributed, so that each quantile curve should lie on the horizontal line at q. The test combines two parts: the level part tests whether the share of residuals <= q equals q (per quantile an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals). The shape part tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE): their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is used as test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, from the asymptotic normal distribution of the scores. Both parts are combined by Bonferroni (twice the smaller p-value); if the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used. The simulations of the test use 1000 replicates with a fixed random seed (the qgam fits can change the random state of the session), so the smallest possible p-value of the shape part is 1/1001, and p-values are calibrated also for small data sets. The p-value of each quantile (`pvals`) is calculated in the same way for this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets (see <https://github.com/florianhartig/DHARMa/issues/185>).
+#' Under H0, the residuals are uniformly distributed, so that each quantile curve should lie on the horizontal line at q. The test combines two parts: the level part tests whether the share of residuals <= q equals q (per quantile an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals). The shape part tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE): their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is used as test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, from the asymptotic normal distribution of the scores. Both parts are combined by Bonferroni (twice the smaller p-value); if the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used. The simulations of the test use 1000 replicates with a fixed random seed, so that the results are reproducible, and the random state of the session is restored afterwards. The smallest possible overall p-value (`p.value`) is therefore 2/1001 (1/1001 if only the level part is used), and p-values are calibrated also for small data sets. The p-value of each quantile (`pvals`) is calculated in the same way for this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. NA or non-finite residuals, and NA or non-finite predictor values if rank = FALSE, are omitted from the test (with rank = TRUE, NA predictor values get the highest rank). Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets (see <https://github.com/florianhartig/DHARMa/issues/185>).
 #'
 #' Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for [testUniformity].
 #'
@@ -114,7 +114,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
     quantileFits <- list()
     predictions = data.frame(pred = sort(dat$pred))
     predictions = cbind(predictions, matrix(ncol = 2 * length(quantiles),
-                                            nrow = nrow(dat)))
+                                            nrow = nrow(predictions))) # sort() drops NA predictor values
     for(i in 1:length(quantiles)){
       datTemp = dat
       datTemp$res = datTemp$res - quantiles[i]
@@ -171,24 +171,29 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
 #' @keywords internal
 quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000){
 
-  force(res); force(pred) # evaluate before the seed is set
+  # omit NA / non-finite values (binom.test would stop, the shape part would be dropped); also evaluates res and pred before the seed is set
+  ok = is.finite(res) & is.finite(pred)
+  res = res[ok]
+  pred = pred[ok]
   randomState <- getRandomState(123)
   on.exit({randomState$restoreCurrent()})
 
   n = length(res)
   m = length(quantiles)
-  pValue = function(observed, simulated) (rowSums(matrix(simulated, nrow = length(observed)) <= observed) + 1) / (nRep + 1)
-  # inverse and rank of a covariance matrix that can be singular, e.g. if no residual lies between two quantiles
+  # simulated values equal to the observed one count as at least as extreme; the tolerance avoids that rounding decides about ties (few predictor values)
+  pValue = function(observed, simulated) (rowSums(matrix(simulated, nrow = length(observed)) <= observed + 1e-8 * abs(observed)) + 1) / (nRep + 1)
+  # inverse, rank and eigendecomposition of a covariance matrix that can be singular, e.g. if no residual lies between two quantiles
   pseudoInverse = function(covariance){
     e = eigen(covariance, symmetric = TRUE)
     keep = e$values > 1e-10 * max(e$values, 0)
-    list(inverse = e$vectors[, keep, drop = FALSE] %*% (t(e$vectors[, keep, drop = FALSE]) / e$values[keep]), rank = sum(keep))
+    list(inverse = e$vectors[, keep, drop = FALSE] %*% (t(e$vectors[, keep, drop = FALSE]) / e$values[keep]), rank = sum(keep), e = e)
   }
 
   # level: share of residuals <= q equals q
   indicators = outer(res, quantiles, "<=")
   counts = colSums(indicators)
   levelInverse = solve(outer(quantiles, quantiles, pmin) - outer(quantiles, quantiles))
+  # negative, so that smaller values are more extreme, as for minP
   levelStat = function(cnt) -sum(((cnt - n * quantiles) %*% levelInverse) * (cnt - n * quantiles)) / n
   qOrder = order(quantiles) # counts of uniform residuals below the sorted quantiles are cumulated multinomial counts
   simulatedCounts = apply(stats::rmultinom(nRep, n, diff(c(0, quantiles[qOrder], 1))), 2, function(x) cumsum(x)[seq_len(m)][order(qOrder)])
@@ -210,12 +215,11 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
     c(min(stats::pchisq(joint, (1:k) * covInverse$rank, lower.tail = FALSE)),
       apply(matrix(stats::pchisq(single, 1:k, lower.tail = FALSE), nrow = k), 2, min))
   }
-  centred = indicators - rep(counts / n, each = n)
-  observed = minP(crossprod(basis, centred))
-  if(n <= 10000) simulated = replicate(nRep, minP(crossprod(basis, centred[sample.int(n), , drop = FALSE])))
+  observed = minP(crossprod(basis, indicators)) # the basis is orthogonal to the constant, so the indicators need no centring
+  if(n <= 10000) simulated = replicate(nRep, minP(crossprod(basis, indicators[sample.int(n), , drop = FALSE])))
   else {
     # asymptotic normal distribution of the scores under permutation
-    e = eigen(covariance, symmetric = TRUE)
+    e = covInverse$e
     rootCovariance = t(e$vectors %*% (t(e$vectors) * sqrt(pmax(e$values, 0))))
     simulated = replicate(nRep, minP(matrix(stats::rnorm(k * m), nrow = k) %*% rootCovariance))
   }
