@@ -145,3 +145,62 @@ test_that("runBenchmarks", {
   expect_equal(colnames(out$summaries$propSignificant), c("controlValues", "p"))
 
 })
+
+test_that("PIT residuals are exactly uniform, outliers are the outer cells (#653)", {
+
+  set.seed(123)
+  n = 20000; nSim = 20
+
+  # continuous: previously on the grid k/nSim
+  sims = matrix(rnorm(n * nSim), n)
+  obs = rnorm(n)
+  res = getQuantile(sims, obs, integerResponse = FALSE)
+  expect_false(any(res == 0 | res == 1))
+  expect_gt(ks.test(res, punif)$p.value, 0.01)
+  k = rowSums(sims < obs)
+  expect_identical(isOutlier(res, nSim), k == 0 | k == nSim) # outside the envelope
+  expect_identical(isOutlier(c(0, 0.01, 0.99, 1), NULL), c(TRUE, FALSE, FALSE, TRUE)) # vector without nSim
+
+  # traditional residuals: outliers are exactly 0 / 1
+  resTrad = getQuantile(sims, obs, integerResponse = FALSE, method = "traditional")
+  expect_identical(isOutlier(resTrad, nSim), resTrad == 0 | resTrad == 1)
+
+  # discrete: ties randomized within the cell
+  resPois = getQuantile(matrix(rpois(n * nSim, 3), n), rpois(n, 3), integerResponse = TRUE)
+  expect_gt(ks.test(resPois, punif)$p.value, 0.01)
+  expect_gt(binom.test(sum(isOutlier(resPois, nSim)), n, 2/(nSim + 1))$p.value, 0.01)
+
+  # outliers(), testOutliers() and hist use the same definition
+  simulationOutput = createDHARMa(sims[1:500, ], obs[1:500], fittedPredictedResponse = rep(0, 500))
+  expect_equal(length(outliers(simulationOutput)),
+               unname(testOutliers(simulationOutput, type = "binomial", plot = FALSE)$statistic))
+  expect_equal(length(outliers(simulationOutput)), sum(k[1:500] == 0 | k[1:500] == nSim))
+
+  # failed refits give NA simulations; traditional residuals of continuous data still work
+  sims = matrix(rnorm(500), 50); sims[, 3] = NA
+  expect_false(anyNA(getQuantile(sims, rnorm(50), integerResponse = FALSE, method = "traditional")))
+  expect_error(getQuantile(sims, rnorm(50), integerResponse = FALSE, method = "PIT"), "NA values")
+})
+
+test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.5.2 (#653)", {
+  # rows: strictly below, tied with minimum, inside, tied with maximum, strictly above, NA
+  sims = matrix(rep(c(1, 2, 3, 4, 4, 3, 2, 1, 2, 3), each = 6), nrow = 6)
+  obs = c(0, 1, 2.5, 4, 5, NA)
+  res = createDHARMa(sims, obs, integerResponse = TRUE)
+  expect_equal(outliers(res, strict = TRUE), c(1, 5))
+  expect_equal(outliers(res, strict = TRUE, return = "logical"), c(TRUE, FALSE, FALSE, FALSE, TRUE, NA))
+  expect_true(all(outliers(res, strict = TRUE) %in% outliers(res)))
+  expect_error(outliers(res, lowerQuantile = 0.1, strict = TRUE), "cannot be combined")
+  # plots mark only strict outliers; residual vectors without simulations (and nSim) use 0 and 1
+  expect_identical(plotOutlier(res), c(TRUE, FALSE, FALSE, FALSE, TRUE, FALSE))
+  expect_identical(plotOutlier(ensureDHARMa(c(0, 0.5, 1), convert = TRUE)), c(TRUE, FALSE, TRUE))
+
+  expect_silent(ensureDHARMa(res))
+  old = res; old$DHARMaVersion = NULL
+  DHARMaState$oldObjectWarned = FALSE
+  expect_warning(ensureDHARMa(old), "DHARMa < 0.5.2")
+  expect_silent(ensureDHARMa(old)) # once per session
+  DHARMaState$oldObjectWarned = FALSE
+  old$method = "traditional"
+  expect_silent(ensureDHARMa(old))
+})

@@ -28,7 +28,7 @@ This function tests if there are problems in a res ~ group structure. It perform
 \details{
 The function tests for two common problems: are residuals within each group distributed according to model assumptions, and is the variance between groups heterogeneous.
 
-The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red, and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant. For information on definition and interpretation of outliers, see \link{testOutliers}.
+The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red, and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant; as in \link{plotResiduals}, only observations strictly outside the range of all simulations are marked. For information on definition and interpretation of outliers, see \link{testOutliers}.
 
 The test for homogeneity of variances is done with a Levene test. A significant p-value means that group variances are not constant. In this case, you should consider modelling variances, e.g. via ~dispformula in glmmTMB.
 }
@@ -60,8 +60,8 @@ testCategorical(simulationOutput, testData$group)
 testDispersion(simulationOutput) # tests under and overdispersion
 
 # Outlier test (number of observations outside simulation envelope)
-# Use type = "bootstrap" for exact values, see ?testOutliers
-testOutliers(simulationOutput, type = "binomial")
+# for the type of test, see ?testOutliers
+testOutliers(simulationOutput)
 
 # testing zero inflation
 testZeroInflation(simulationOutput)

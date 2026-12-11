@@ -6,7 +6,7 @@
 #' @param ... further options for [plotResiduals]. Consider in particular parameters quantreg, rank and asFactor. xlab, ylab and main passed here only change the right panel (the residual plot); use [plotResiduals] and [plotQQunif] to fully control the labels of the individual plots.
 #' @param title the title for both panels (plotted via mtext, outer = TRUE).
 #'
-#' @details The function creates a plot with two panels. The left panel is a uniform qq plot (calling [plotQQunif]), and the right panel shows residuals against predicted values (calling [plotResiduals]), with outliers as a star/asterisk and highlighted in red if outlier test is significant (default color but see Note).
+#' @details The function creates a plot with two panels. The left panel is a uniform qq plot (calling [plotQQunif]), and the right panel shows residuals against predicted values (calling [plotResiduals]), with outliers (observations outside the range of all simulations) as a star/asterisk and highlighted in red if outlier test is significant (default color but see Note).
 #'
 #' Very briefly, we would expect that a correctly specified model shows:
 #'
@@ -46,7 +46,7 @@ plot.DHARMa <- function(x, title = "DHARMa residual", ...){
 #' @param xlab plot x-axis label.
 #' @param cex.main plot cex.main.
 #' @param ... other arguments to be passed on to hist().
-#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
+#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see [testOutliers]) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R
 #' @export
@@ -61,8 +61,12 @@ hist.DHARMa <- function(x,
   x = ensureDHARMa(x, convert = TRUE)
 
   val = x$scaledResiduals
-  val[val == 0] = -0.01
-  val[val == 1] = 1.01
+  lower = isOutlier(val, x$nSim, "lower")
+  upper = isOutlier(val, x$nSim, "upper")
+  # residuals between the outer cells are stretched to (0, 1), otherwise the bins next to the outliers are almost empty (#653)
+  if(!is.null(x$nSim)) val = (val * (x$nSim + 1) - 1) / (x$nSim - 1)
+  val[lower] = -0.01
+  val[upper] = 1.01
 
   hist(val, breaks = breaks, col = col, main = main, xlab = xlab, cex.main = cex.main, ...)
 }
@@ -161,7 +165,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #' @param ... additional arguments to plot / boxplot. Ignored if several panels are plotted.
 #' @details The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate 95% confidence intervals of the quantile estimates (1.96 * standard error).
 #'
-#' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). See the note below to change the highlighting color of the outliers.
+#' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). Only observations strictly outside the range of all simulations are marked ([outliers] with strict = TRUE); the outlier test also counts a random share of the observations tied with the most extreme simulations. See the note below to change the highlighting color of the outliers.
 #'
 #' To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the deviation of the fitted quantile regression from the expectation is significant, using [testQuantiles]. If so, the significant quantile regression is highlighted in red (as default). The plot title shows the result of the combined test for all quantiles. See the note below to change the color of significant quantile lines.
 #'
@@ -206,6 +210,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   simOut <- simulationOutput
   simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
   res = simulationOutput$scaledResiduals
+  outlier = plotOutlier(simulationOutput) # before the transformation to absolute deviations
 
   if(absoluteDeviation == TRUE){
     res = 2 * abs(res - 0.5)
@@ -317,6 +322,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
 
     pred = pred[group == groupLevel]
     res = res[group == groupLevel]
+    outlier = outlier[group == groupLevel]
   }
 
 
@@ -358,6 +364,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   # categorical plot
   if(is.factor(pred)){
     a$p.outliers = if(is.vector(simOut)) NA else testOutliers(simOut, plot = FALSE)$p.value
+    a$outlier = outlier
     simulationOutput$scaledResiduals = res
     do.call(testCategorical,
             append(list(simulationOutput = simulationOutput, catPred = pred,
@@ -367,7 +374,6 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   } else{
 
     # color/shape outliers according to significance of outlier test, related to issue #453
-    outlier <- res == 0 | res == 1
     if(is.vector(simOut)) {
       message("Outliers will not be displayed in the plot when simulationOutput is not a DHARMa object.")
       defaultCol = blackcol
