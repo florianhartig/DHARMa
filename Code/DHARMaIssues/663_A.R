@@ -12,13 +12,16 @@
 # mgcv (smoothing parameters fixed; coefficients of fixed effects re-estimated, unconditional
 # simulations written here because DHARMa has none for gam).
 #
-# Usage: Rscript 663_A.R <reps> <workers> <nSim> [smoke]  (working directory: Code/DHARMaIssues)
-# Output: 663_A.rds (ignored by git). Seed 663 (parallel L'Ecuyer streams).
+# Mode B (4th argument "B"): only the current test and candidate B (conditional simulations,
+# spread around (f0 + mean of the conditional simulations) / 2), no refits.
+#
+# Usage: Rscript 663_A.R <reps> <workers> <nSim> [smoke | B]  (working directory: Code/DHARMaIssues)
+# Output: 663_A.rds or 663_B.rds (ignored by git). Seed 663 (parallel L'Ecuyer streams).
 # Versions: R 4.6.2, DHARMa master (cde6790), lme4 2.1.0, glmmTMB 1.1.15.2, spaMM 4.7.17, mgcv 1.9.4.
 
 args = commandArgs(TRUE)
 reps = as.integer(args[1]); workers = as.integer(args[2]); nSim = as.integer(args[3])
-smoke = isTRUE(args[4] == "smoke")
+smoke = isTRUE(args[4] == "smoke"); modeB = isTRUE(args[4] == "B")
 Sys.setenv(OMP_NUM_THREADS = 1, OPENBLAS_NUM_THREADS = 1)
 
 noOpt = function(par, fn, lower, upper, control = list(), ...)
@@ -130,6 +133,11 @@ one = function(cell){
   so = simulateResiduals(fit0, n = nSim, seed = FALSE)
   tCur = testDispersion(so, plot = FALSE)
   timeCur = proc.time()[3] - t0
+  fh = (so$fittedPredictedResponse + rowMeans(so$simulatedResponse)) / 2
+  tB = testGeneric(so, summary = function(z) var(z - fh), alternative = "two.sided", plot = FALSE)
+  singular = tryCatch(isSingular(fit0), error = function(e) NA)
+  if(modeB) return(c(statCur = unname(tCur$statistic), pCur = tCur$p.value, statB = unname(tB$statistic),
+                     pB = tB$p.value, singular = singular, timeCur = timeCur))
   t0 = proc.time()[3]
   Ysim = if(is.null(sc$usim)) simulateResiduals(fit0, n = nSim, seed = FALSE, simulateREs = "unconditional")$simulatedResponse
          else sc$usim(fit0, d, nSim)
@@ -143,7 +151,6 @@ one = function(cell){
   timeA = proc.time()[3] - t0
   # check: refit of the observed data with fixed parameters reproduces the original fit
   dd = d; check = max(abs(as.vector(fitted(sc$fit(dd, fix = fit0))) - as.vector(fitted(fit0))))
-  singular = tryCatch(isSingular(fit0), error = function(e) NA)
   c(statCur = unname(tCur$statistic), pCur = tCur$p.value,
     statA = obs / mean(sim, na.rm = TRUE), pA = getP(sim[!is.na(sim)], obs, alternative = "two.sided"),
     failA = mean(is.na(sim)), check = check, singular = singular, timeCur = timeCur, timeA = timeA)
@@ -155,7 +162,7 @@ jobs = expand.grid(rep = seq_len(reps), cell = seq_len(nrow(cells)))
 jobs = jobs[cells$G[jobs$cell] < 1000 | jobs$rep <= ceiling(reps / 2), ] # half the data sets for 1000 groups
 jobs = jobs[order(-cells$G[jobs$cell]), ] # large cells first (load balancing)
 cl = makeCluster(workers)
-clusterExport(cl, c("one", "nSim", "cells", "pkgPath", "jobs", "S", "noOpt", "mkBase", "ar1RE", "glmerFix", "lmerFix",
+clusterExport(cl, c("one", "modeB", "nSim", "cells", "pkgPath", "jobs", "S", "noOpt", "mkBase", "ar1RE", "glmerFix", "lmerFix",
                     "tmbFix", "spammFix", "gamFix", "gamUsim", "Vpois", "Vgauss", "Vbin", "Vnb2"))
 invisible(clusterEvalQ(cl, {
   Sys.setenv(OMP_NUM_THREADS = 1, OPENBLAS_NUM_THREADS = 1)
@@ -174,7 +181,13 @@ stopCluster(cl)
 err = sapply(res, is.character)
 cat(sum(err), "failed data sets\n"); if(any(err)) print(table(unlist(res[err])))
 res = as.data.frame(do.call(rbind, res[!err]))
-if(!smoke) saveRDS(list(cells = cells, res = res, nSim = nSim), "663_A.rds")
+if(!smoke) saveRDS(list(cells = cells, res = res, nSim = nSim), if(modeB) "663_B.rds" else "663_A.rds")
+if(modeB){
+  fmt = function(s, p) sprintf("%.3f %3.0f/%2.0f", mean(s), 100 * mean(p < .05 & s > 1), 100 * mean(p < .05 & s < 1))
+  out = do.call(rbind, lapply(split(res, res$cell), function(r) cbind(cells[r$cell[1], ], nData = nrow(r),
+    singular = round(mean(r$singular), 2), cur = fmt(r$statCur, r$pCur), B = fmt(r$statB, r$pB))))
+  options(width = 250); print(out, row.names = FALSE); quit(save = "no")
+}
 
 # mean statistic, % flagged as overdispersed / % flagged as underdispersed
 fmt = function(s, p) sprintf("%.3f %3.0f/%2.0f", mean(s), 100 * mean(p < .05 & s > 1), 100 * mean(p < .05 & s < 1))
