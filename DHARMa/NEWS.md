@@ -8,7 +8,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `testDispersion()` (default `type = "DHARMa"`, `refit = FALSE`): raw residuals are now calculated relative to the mean of the fitted values and the simulated values, because fitted values of mixed models exclude the random effects that conditional simulations contain, so correctly specified mixed models were flagged as overdispersed, in particular with small groups or observation-level random effects. Dispersion statistics and p-values change, also in `plotQQunif()`, substantially for such mixed models and slightly for other models (#663).
 
-* New `testDispersion(type = "partialRefit")` for lme4, glmmTMB and spaMM (`fitme`) models, which refits the model to unconditional simulations with fixed parameters (new function `getPartialRefit()`); slower, but more accurate for rare events and many groups (#663).
+* New `testDispersion(type = "partialRefit")` for lme4, glmmTMB and spaMM (`fitme`) models, which refits the model to unconditional simulations with fixed parameters (new function `getPartialRefit()`); slower, but more accurate than the default for rare events and many groups, except for binary data with very few observations per group (#663).
 
 * `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
 
