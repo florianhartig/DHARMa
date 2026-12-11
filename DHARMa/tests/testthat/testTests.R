@@ -340,6 +340,49 @@ test_that("testDispersion with refit = TRUE after grouping (#575)", {
 })
 
 
+test_that("testDispersion is not biased by shrunk random effects (#663)", {
+  set.seed(123)
+  g = factor(rep(1:1000, each = 2))
+  x = runif(2000, -1, 1)
+  testData = data.frame(y = x + rnorm(1000)[g] + rnorm(2000), x = x, g = g)
+  fittedModel = lme4::lmer(y ~ x + (1|g), data = testData)
+  simulationOutput = simulateResiduals(fittedModel, n = 100)
+  x = testDispersion(simulationOutput, plot = FALSE)
+  # spread around the fitted values alone gives about 1.2 for this correct model
+  expect_lt(abs(x$statistic - 1), 0.1)
+  # simulations are not centred at a mean that includes them (would give about 1 + 1/nSim)
+  testData = createData(sampleSize = 20000, family = poisson(), randomEffectVariance = 0)
+  fittedModel = glm(observedResponse ~ Environment1, family = poisson, data = testData)
+  x = testDispersion(simulateResiduals(fittedModel, n = 10), plot = FALSE)
+  expect_lt(abs(x$statistic - 1), 0.05)
+})
+
+
+test_that("testDispersion(type = \"partialRefit\") (#663)", {
+  set.seed(123)
+  testData = createData(sampleSize = 200, numGroups = 50, family = poisson())
+  testData$k = rbinom(200, 5, 0.3)
+  models = list(lme4::glmer(observedResponse ~ Environment1 + (1|group), family = poisson, data = testData),
+                lme4::lmer(observedResponse ~ Environment1 + (1|group), data = testData),
+                lme4::glmer(cbind(k, 5 - k) ~ Environment1 + (1|group), family = binomial, data = testData))
+  if(requireNamespace("glmmTMB", quietly = TRUE)) models$tmb = glmmTMB::glmmTMB(observedResponse ~ Environment1 + (1|group), family = glmmTMB::nbinom2, data = testData)
+  if(requireNamespace("spaMM", quietly = TRUE)) models$spaMM = spaMM::fitme(observedResponse ~ Environment1 + (1|group), family = poisson(), data = testData)
+  for(fittedModel in models){
+    # refit to the observed response with fixed parameters reproduces the fitted model
+    newresp = model.frame(fittedModel)[[1]]
+    if(inherits(fittedModel, "HLfit")) newresp = testData$observedResponse
+    expect_equal(as.vector(residuals(getPartialRefit(fittedModel, newresp), type = "pearson")),
+                 as.vector(residuals(fittedModel, type = "pearson")), tolerance = 1e-5)
+    x = testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit", plot = FALSE)
+    expect_true(is.finite(x$statistic) && x$p.value >= 0 && x$p.value <= 1)
+  }
+  grouped = recalculateResiduals(simulateResiduals(models[[1]], n = 20), group = testData$group)
+  expect_true(is.finite(testDispersion(grouped, type = "partialRefit", plot = FALSE)$statistic))
+  fittedModel = glm(observedResponse ~ Environment1, family = poisson, data = testData)
+  expect_error(testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit"), "not available for models of class glm")
+})
+
+
 test_that("testQuantiles with categorical, formula and few-valued predictors (#576)", {
   set.seed(123)
   testData = createData(sampleSize = 100, family = poisson(), randomEffectVariance = 0)
