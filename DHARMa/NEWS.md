@@ -2,7 +2,15 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 # DHARMa 0.5.2
 
+## Major changes
+
+* PIT residuals (default `method = "PIT"`) are now (k + U (t + 1)) / (nSim + 1), the rank of the observation among the nSim + 1 values spread within its cell, so all PIT residuals change once. They are exactly uniform if the model is correct with known parameters (approximately for fitted models) and never exactly 0 or 1. Before, residuals k / nSim placed observations tied with the most extreme simulated values too often in the outer cells, so that `testOutliers()` found too many outliers for count data from a correct model, increasingly so for large data sets; outliers in `testOutliers()` and `outliers()` (`lowerQuantile` and `upperQuantile` now default to `NULL`) are residuals < 1/(nSim + 1) or > nSim/(nSim + 1), see `?getQuantile` (cf. randomized conformal p-values, Bates et al. 2023); plots mark only observations outside the range of all simulations. Code that compares PIT residuals with 0 or 1 no longer finds outliers (use `outliers()` instead), and objects created with earlier versions give a warning and should be recalculated with `simulateResiduals()`; results of earlier versions can be reproduced with DHARMa 0.5.1, e.g. `remotes::install_version("DHARMa", "0.5.1")`. `testDispersion()`, `testZeroInflation()` and `testGeneric()` use the simulated responses and are not affected; `hist()` shows outliers at the margins and stretches the other residuals so that its bins stay flat under H0. Residuals of continuous responses are now also randomized within their cell and therefore depend on the seed, as those of discrete responses already did. (#653).
+
+* `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
+
 ## Bugfixes
+
+* `testOutliers(type = "bootstrap")` and `getQuantile(method = "traditional")` no longer stop when some simulations are NA, e.g. after failed refits; `getQuantile(method = "PIT")` stops with a clear message if simulations are NA (before: "missing value where TRUE/FALSE needed"); `plotResiduals(absoluteDeviation = TRUE)` no longer marks residuals of exactly 0.5 as outliers (#653).
 
 * GLMMadaptive beta-binomial models with more than one trial stop with an update message for GLMMadaptive < 0.9-9, whose simulations ignore the trial totals (@algoria-contributions, #565).
 
@@ -61,6 +69,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * New function `getResponseCovariance()`: covariance of the response implied by a fitted `glmmTMB` model with all random effects re-simulated (e.g. `ar1()`, `ou()`, `exp()`, `gau()`, `mat()`, `propto()`; Gaussian, and Poisson / negative binomial with log link). `simulateResiduals()` and `recalculateResiduals()` accept `rotation = "fitted"`, which uses this covariance; the message about the fallback to unconditional simulations for `glmmTMB` spatial structures points to this option (#664).
 
 * `getQuantile()` (and thus `simulateResiduals()`, `recalculateResiduals()`, `createDHARMa()`) checks the dimensions of a rotation matrix and accepts matrices of class `Matrix` (#664).
+
+* `outliers(strict = TRUE)` returns only observations strictly outside the simulation range, independent of the randomization of ties (#653).
 
 * `recalculateResiduals()` returns `groupLevels`, the group of each grouped residual (#359).
 

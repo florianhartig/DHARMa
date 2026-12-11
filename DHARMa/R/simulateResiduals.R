@@ -3,7 +3,7 @@
 #' The function creates scaled residuals by simulating from the fitted model. Residuals can be extracted with [residuals.DHARMa]. See [testResiduals] for an overview of residual tests, [plot.DHARMa] for an overview of available plots.
 #'
 #' @param fittedModel a fitted model of a class supported by DHARMa.
-#' @param n number of simulations. The smaller the number, the higher the stochastic error on the residuals. Also, for very small n, discretization artefacts can influence the tests. Default is 250, which is a relatively safe value. You can consider increasing to 1000 to stabilize the simulated values.
+#' @param n number of simulations. The smaller the number, the higher the stochastic error on the residuals. Also, for very small n, discretization artefacts can influence the tests (for method = "traditional" or refit = TRUE, see [getQuantile]). Default is 250, which is a relatively safe value. You can consider increasing to 1000 to stabilize the simulated values.
 #' @param simulateREs decides which REs / hierarchical levels should be re-simulated. If \code{conditional}, simulations are done conditional on all fitted random effects (default). If \code{unconditional}, all REs or hierarchical levels are re-simulated. Setting \code{user-specified} allows supplying package-specific arguments to decide which REs are to be re-simulated. If none are supplied, the defaults of the respective fitted model object is used. See details and further comments in [getSimulations].
 #' @param refit if FALSE, new data will be simulated and scaled residuals will be created by comparing observed data with new data. If TRUE, the model will be refitted on the simulated data (parametric bootstrap), and scaled residuals will be created by comparing observed with refitted residuals.
 #' @param integerResponse if TRUE, noise will be added to the residuals to maintain uniform expectations for integer responses (such as Poisson or Binomial). If NULL (default), it is TRUE if all simulated values are whole numbers.
@@ -188,6 +188,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   out$integerResponse = integerResponse
   out$time = proc.time() - ptm
   out$randomState = randomState
+  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.5.2 (#653), see ensureDHARMa()
 
   class(out) = "DHARMa"
 
@@ -335,6 +336,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     if(length(out$scaledResiduals) == sum(!is.na(group[sel])) && is.unsorted(match(out$groupLevels, as.character(group[sel]))))
       message("DHARMa: each group has one observation, and the grouped residuals are in the order of simulationOutput$groupLevels, not of the observations. Vectors with one value per grouped residual are used as given and must be in this order; formulas are reordered automatically.")
     out$nObs = out$nGroups = length(out$scaledResiduals) # fixes #603, #605 (nObs, nGroups after grouping and sel)
+    out$DHARMaVersion = utils::packageVersion("DHARMa")
     out = c(out, simulationOutput)
     out$randomState = randomState
     class(out) = "DHARMa"

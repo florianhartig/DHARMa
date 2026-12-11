@@ -260,8 +260,8 @@ test_that("rotation = \"estimated\": residuals uniform also with few simulations
     sims = L %*% matrix(rnorm(n * 40), n)
     suppressMessages(getQuantile(sims, as.vector(L %*% rnorm(n)), integerResponse = FALSE, rotation = "estimated"))
   })
-  # residuals are uniform on 0, 1/40, ..., 1 (variance 42 / (12 * 40) = 0.0875); covariance estimated from the simulations only gave 0.16 here
-  expect_equal(var(as.vector(res)), 42 / 480, tolerance = 0.05)
+  # residuals are uniform on (0, 1) (variance 1 / 12); covariance estimated from the simulations only gave 0.13 here
+  expect_equal(var(as.vector(res)), 1 / 12, tolerance = 0.05)
   expect_equal(mean(res), 0.5, tolerance = 0.02)
   expect_message(getQuantile(L %*% matrix(rnorm(n * 40), n), rnorm(n), integerResponse = FALSE, rotation = "estimated"), "fewer than 5 simulations per residual")
   expect_no_message(getQuantile(L %*% matrix(rnorm(n * 150), n), rnorm(n), integerResponse = FALSE, rotation = "estimated"))
