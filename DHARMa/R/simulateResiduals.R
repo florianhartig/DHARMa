@@ -114,7 +114,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
     if(is.null(integerResponse)) integerResponse = isIntegerValued(out$simulatedResponse)
 
     if(is.character(rotation) && identical(rotation, "fitted")){
-      if(out$simulateREs != "unconditional") warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
+      if(out$simulateREs != "unconditional" && !inherits(fittedModel, "phylolm")) warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
       rotation = getResponseCovariance(fittedModel)
     }
 
@@ -326,7 +326,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
       if(is.character(rotation) && identical(rotation, "fitted")){
         if(!identical(aggregateBy, sum)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires aggregateBy = sum.")
         if(is.null(simulationOutput$fittedModel)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires a fitted model. For residuals created with createDHARMa(), provide the covariance matrix of the response instead.")
-        if(!identical(simulationOutput$simulateREs, "unconditional")) warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
+        if(!identical(simulationOutput$simulateREs, "unconditional") && !inherits(simulationOutput$fittedModel, "phylolm")) warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
         # covariance of the group sums: A V A', with A the aggregation matrix (rows in the order of the grouped residuals)
         keep = seq_len(simulationOutput$nObs)[sel]
         keep = keep[!is.na(keep) & !is.na(group[keep])]

@@ -1,5 +1,11 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
+# DHARMa 0.6.1 (in development)
+
+## New features
+
+* `getResponseCovariance()` and `rotation = "fitted"` now also support `lme4` models (`lmer()`, `glmer()`, `glmer.nb()`, e.g. with `ar1()` in lme4 >= 2.0), `spaMM` models (e.g. `AR1()`, `Matern()`, `corrMatrix()`; Gaussian and Poisson) and `phylolm` models (BM, OU, lambda, kappa, delta, EB). Before, they stopped with "not implemented" for these classes (#664).
+
 # DHARMa 0.6.0
 
 ## Major changes

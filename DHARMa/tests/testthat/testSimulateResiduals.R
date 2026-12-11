@@ -382,3 +382,53 @@ test_that("refit = TRUE: failed refits are not counted as duplicate parameter es
   expect_true(any(grepl("produced an error", warnings)))
   expect_false(any(grepl("duplicate", warnings)))
 })
+
+
+test_that("getResponseCovariance for lme4, spaMM and phylolm (#664)", {
+  set.seed(2)
+  testData = data.frame(g = factor(rep(1:3, each = 8)), timeF = factor(rep(1:8, 3)), time = rep(1:8, 3), x = runif(24),
+                        site = factor(sample(1:4, 24, replace = TRUE)))
+  latent = as.vector(unlist(lapply(1:3, function(i) arima.sim(list(ar = 0.7), 8, sd = sqrt(1 - 0.49)))))
+  testData$y = testData$x + latent + rnorm(24, sd = 0.5)
+  testData$count = rpois(24, exp(1 + testData$x + 0.7 * latent))
+
+  if(requireNamespace("lme4") && packageVersion("lme4") >= "2.0"){
+    # Gaussian: VarCorr blocks + sigma^2 I
+    fit = suppressWarnings(lme4::lmer(y ~ x + ar1(0 + timeF | g) + (1 | site), data = testData))
+    vc = lme4::VarCorr(fit)
+    Zsite = model.matrix(~ site - 1, testData)
+    expected = kronecker(diag(3), unname(as.matrix(vc$g))) + vc$site[1, 1] * Zsite %*% t(Zsite) + sigma(fit)^2 * diag(24)
+    expect_equal(getResponseCovariance(fit), unname(expected), tolerance = 1e-6)
+    res = simulateResiduals(fit, n = 50, simulateREs = "unconditional", rotation = "fitted")
+    expect_equal(residuals(res), residuals(simulateResiduals(fit, n = 50, simulateREs = "unconditional", rotation = getResponseCovariance(fit))))
+    # Poisson: agreement with unconditional simulations
+    fit = lme4::glmer(count ~ x + ar1(0 + timeF | g), family = poisson, data = testData)
+    V = getResponseCovariance(fit)
+    expect_lt(max(abs(cov(t(getSimulations(fit, nsim = 20000, simulateREs = "unconditional"))) - V)) / max(V), 0.15)
+  }
+
+  skip_if_not_installed("spaMM")
+  fit = spaMM::fitme(y ~ x + AR1(1 | time %in% g), data = testData)
+  V = getResponseCovariance(fit)
+  expect_lt(max(abs(cov(t(getSimulations(fit, nsim = 20000, simulateREs = "unconditional"))) - V)) / max(V), 0.1)
+  fit = spaMM::fitme(count ~ x + AR1(1 | time %in% g), family = poisson, data = testData)
+  V = getResponseCovariance(fit)
+  expect_lt(max(abs(cov(t(getSimulations(fit, nsim = 20000, simulateREs = "unconditional"))) - V)) / max(V), 0.15)
+
+  skip_if_not_installed("phylolm")
+  # phylolm: covariance gives the log-likelihood of the fit; the tree is found if the model was fitted inside a function
+  fitInside = function(model){
+    phyTree = ape::rcoal(24)
+    phyData = data.frame(x = rnorm(24), row.names = phyTree$tip.label)
+    phyData$y = phyData$x + phylolm::rTrait(1, phyTree)[rownames(phyData)]
+    phylolm::phylolm(y ~ x, data = phyData[sample(24), ], phy = phyTree, model = model)
+  }
+  for(model in c("BM", "OUfixedRoot", "OUrandomRoot", "lambda", "EB")){
+    fit = fitInside(model)
+    V = getResponseCovariance(fit)
+    r = fit$y - fit$fitted.values
+    ll = -0.5 * (24 * log(2 * pi) + as.numeric(determinant(V)$modulus) + sum(r * solve(V, r)))
+    expect_equal(ll, as.numeric(logLik(fit)), tolerance = 1e-6)
+  }
+  expect_no_warning(simulateResiduals(fitInside("lambda"), n = 50, rotation = "fitted"))
+})

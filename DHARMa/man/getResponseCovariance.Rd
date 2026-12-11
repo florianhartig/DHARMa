@@ -4,6 +4,9 @@
 \alias{getResponseCovariance}
 \alias{getResponseCovariance.default}
 \alias{getResponseCovariance.glmmTMB}
+\alias{getResponseCovariance.merMod}
+\alias{getResponseCovariance.HLfit}
+\alias{getResponseCovariance.phylolm}
 \title{Covariance of the response implied by a fitted model}
 \usage{
 getResponseCovariance(fittedModel, ...)
@@ -11,9 +14,15 @@ getResponseCovariance(fittedModel, ...)
 \method{getResponseCovariance}{default}(fittedModel, ...)
 
 \method{getResponseCovariance}{glmmTMB}(fittedModel, ...)
+
+\method{getResponseCovariance}{merMod}(fittedModel, ...)
+
+\method{getResponseCovariance}{HLfit}(fittedModel, ...)
+
+\method{getResponseCovariance}{phylolm}(fittedModel, ...)
 }
 \arguments{
-\item{fittedModel}{a fitted model. Currently supported: \code{glmmTMB} models (see details).}
+\item{fittedModel}{a fitted model. Currently supported: \code{glmmTMB}, \code{lme4} (\code{lmer}, \code{glmer}, \code{glmer.nb}), \code{spaMM} (\code{HLfit}) and \code{phylolm} models (see details).}
 
 \item{...}{further arguments, currently not used.}
 }
@@ -24,15 +33,17 @@ a dense covariance matrix with one row and column per observation.
 Calculates the covariance matrix of the response that a fitted model implies if all random effects are re-simulated, i.e. the covariance of unconditional simulations. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via \code{simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")}, which calls this function, or by passing the matrix to the \code{rotation} argument of \link{simulateResiduals}, \link{recalculateResiduals} or \link{createDHARMa}.
 }
 \details{
-The function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an \code{ar1()}, \code{ou()}, \code{exp()}, \code{gau()}, \code{mat()} or \code{propto()} term together with random intercepts. The random effects are taken with their fitted (co)variances (\code{VarCorr()}), the fixed effects with their estimates.
+The function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects, e.g. an \code{ar1()}, \code{ou()}, \code{exp()}, \code{gau()}, \code{mat()} or \code{propto()} term (\code{glmmTMB}), an \code{ar1()} term (\code{lme4} >= 2.0), an \code{AR1()}, \code{Matern()}, \code{corrMatrix()} or other correlated random effect (\code{spaMM}), together with random intercepts. The random effects are taken with their fitted (co)variances, the fixed effects with their estimates.
 
 Let \eqn{\Sigma = Z G Z'} be the covariance of the random effects on the link scale, and \eqn{\eta} the linear predictor without random effects (including offsets). The covariance of the response is
 \itemize{
-\item Gaussian family with identity link: \eqn{\Sigma + \mathrm{diag}(\sigma_i^2)}{Sigma + diag(sigma_i^2)}, where \eqn{\sigma_i} is the residual standard deviation (which can vary with \code{dispformula}). This is exact.
-\item Poisson, negative binomial (\code{nbinom1}, \code{nbinom2}) and Gaussian families with log link: the moments of the log-normal distribution give \eqn{\mathrm{Cov}(y_i, y_j) = m_i m_j (e^{\Sigma_{ij}} - 1) + \delta_{ij} E[\mathrm{Var}(y_i | \eta_i + b_i)]}{Cov(y_i, y_j) = m_i m_j (exp(Sigma_ij) - 1) + delta_ij E[Var(y_i | eta_i + b_i)]} with \eqn{m_i = e^{\eta_i + \Sigma_{ii}/2}}{m_i = exp(eta_i + Sigma_ii / 2)}. This is exact as well.
+\item Gaussian family with identity link: \eqn{\Sigma + \mathrm{diag}(\sigma_i^2)}{Sigma + diag(sigma_i^2)}, where \eqn{\sigma_i^2} is the residual variance (which can vary between observations, e.g. with \code{dispformula} in \code{glmmTMB}). This is exact.
+\item Poisson, negative binomial (\code{glmmTMB}: \code{nbinom1}, \code{nbinom2}; \code{lme4}: \code{glmer.nb}) and Gaussian families with log link: the moments of the log-normal distribution give \eqn{\mathrm{Cov}(y_i, y_j) = m_i m_j (e^{\Sigma_{ij}} - 1) + \delta_{ij} E[\mathrm{Var}(y_i | \eta_i + b_i)]}{Cov(y_i, y_j) = m_i m_j (exp(Sigma_ij) - 1) + delta_ij E[Var(y_i | eta_i + b_i)]} with \eqn{m_i = e^{\eta_i + \Sigma_{ii}/2}}{m_i = exp(eta_i + Sigma_ii / 2)}. This is exact as well.
 }
 
-Other families and links, zero-inflation and prior weights are not supported. Use \code{rotation = "estimated"} instead (see \link{getQuantile}), which estimates the covariance from the observed and simulated data.
+For \code{phylolm} models, the covariance is \eqn{\sigma^2 V} plus the measurement-error variance, where \eqn{V} is the phylogenetic covariance under the evolutionary model with the fitted parameters: for BM, lambda, kappa, delta and EB the covariance of the transformed tree (see \link[phylolm:transf.branch.lengths]{phylolm::transf.branch.lengths}), for OU \eqn{e^{-\alpha(d_i + d_j - 2 t_{ij})} / (2\alpha)} (random root), minus \eqn{e^{-\alpha(d_i + d_j)} / (2\alpha)} for a fixed root, with root-to-tip distances \eqn{d_i} and shared path lengths \eqn{t_{ij}}. Note that \code{phylolm} simulates both OU models with a fixed root, so for \code{OUrandomRoot} the simulations used for the residuals have a smaller variance than this covariance. The tree is located as for the simulations of the model.
+
+Other families and links, zero-inflation, prior weights, \code{spaMM} random-coefficient terms and the \code{phylolm} model "trend" are not supported. Use \code{rotation = "estimated"} instead (see \link{getQuantile}), which estimates the covariance from the simulations.
 
 Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with \code{VarCorr()}) is not a substitute for the covariance of the response in non-Gaussian models: it implies too strong correlations, because the observation-level variance is missing, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
 
