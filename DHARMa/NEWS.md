@@ -60,7 +60,15 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `simulateResiduals(refit = TRUE)` works for `GLMMadaptive` models with a `cbind()` response (binomial and beta-binomial); `getResiduals()` returns residuals on the proportion scale (observed minus fitted proportion) for these models instead of an n x 2 matrix (#655).
 
+* `rotation = "estimated"` estimates the covariance from the observed and simulated data together instead of from the simulations only; previously, rotated residuals were too wide (too many values near 0 and 1) unless the number of simulations was much larger than the number of observations. Residuals with `rotation = "estimated"` therefore differ from earlier versions. A message recommends more simulations if there are fewer than 5 per residual (#664).
+
+* `glmmTMB` models with `propto()` terms: `simulateREs = "conditional"` gave unconditional simulations without notice; DHARMa now falls back to unconditional simulations with a message, as for spatial structures (#664).
+
 ## Minor changes
+
+* New function `getResponseCovariance()`: covariance of the response implied by a fitted `glmmTMB` model with all random effects re-simulated (e.g. `ar1()`, `ou()`, `exp()`, `gau()`, `mat()`, `propto()`; Gaussian, and Poisson / negative binomial with log link). `simulateResiduals()` and `recalculateResiduals()` accept `rotation = "fitted"`, which uses this covariance; the message about the fallback to unconditional simulations for `glmmTMB` spatial structures points to this option (#664).
+
+* `getQuantile()` (and thus `simulateResiduals()`, `recalculateResiduals()`, `createDHARMa()`) checks the dimensions of a rotation matrix and accepts matrices of class `Matrix` (#664).
 
 * `outliers(strict = TRUE)` returns only observations strictly outside the simulation range, independent of the randomization of ties (#653).
 

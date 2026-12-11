@@ -25,18 +25,13 @@ The function performs a Durbin-Watson test on the uniformly scaled residuals, an
 Testing for temporal autocorrelation requires unique time values - if you have several observations per time value, either use \link{recalculateResiduals} function to aggregate residuals per time step (time given as formula, e.g. time = ~time, or as vector with one value per observation is then aggregated automatically; a vector with one value per time step must be in the order of the grouped residuals, see groupLevels in the output of \link{recalculateResiduals}), or extract the residuals from the fitted object, and plot / test each of them independently for temporally repeated subgroups (typical choices would be location / subject etc.). Note that the latter must be done by hand, outside testTemporalAutocorrelation.
 }
 \note{
-Standard DHARMa simulations from models with (temporal / spatial / phylogenetic) conditional autoregressive terms will still have the respective temporal / spatial / phylogenetic correlation in the DHARMa residuals, unless the package you are using is modelling the autoregressive terms as explicit REs and is able to simulate conditional on the fitted REs. This has two consequences:
+For models with a temporal, spatial or phylogenetic covariance structure (e.g. an AR1, spatial or phylogenetic random effect), the standard DHARMa residuals are misleading, even if the model is correct:
 \enumerate{
-\item If you check the residuals for such a model, they will still show significant autocorrelation, even if the model fully accounts for this structure.
-\item Because the DHARMa residuals for such a model are not statistically independent anymore, other tests (e.g. dispersion, uniformity) may have inflated type I error, i.e. you will have a higher likelihood of spurious residual problems.
+\item Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model.
+\item Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 }
 
-There are three (non-exclusive) routes to address these issues when working with spatial / temporal / other autoregressive models:
-\enumerate{
-\item Simulate conditional on the fitted CAR structures (see conditional simulations in the help of \link{simulateResiduals}).
-\item Rotate simulations prior to residual calculations (see parameter rotation in \link{simulateResiduals}).
-\item Use custom tests / plots that explicitly compare the correlation structure in the simulated data to the correlation structure in the observed data.
-}
+To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in \link{simulateResiduals} and \link{recalculateResiduals}, see \link{getQuantile}): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see \link{getResponseCovariance}); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. Tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE) or with a Ljung-Box test on the rotated residuals (\link[stats:Box.test]{stats::Box.test} with type = "Ljung-Box" and fitdf = number of correlation parameters of the model). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 }
 \examples{
 testData = createData(sampleSize = 40, family = gaussian(),
@@ -78,126 +73,58 @@ testTemporalAutocorrelation(res, time = ~time)
 res = recalculateResiduals(res, sel = testData$location == 1)
 testTemporalAutocorrelation(res, time = testData$time[testData$location == 1])
 
-# example to demonstrate problems with strong temporal correlations and
-# how to possibly remove them by rotating residuals
-# note that if your model allows to condition on estimated REs, this may
-# be preferable!
+# Checking a model with a temporal covariance structure (here AR1): the
+# conditional (default) and unconditional residuals both reject the correct
+# model; rotated unconditional residuals do not. See
+# vignette("DHARMaForCovarianceStructures", package = "DHARMa")
 
 \dontrun{
 
+  library(glmmTMB)
   set.seed(123)
 
-  # Gaussian error
+  # AR1 data with 5 observations per time point
+  n = 100
+  x = MASS::mvrnorm(mu = rep(0, n), Sigma = 0.9^as.matrix(dist(1:n)))
+  y = rep(x, each = 5) + 0.2 * rnorm(5 * n)
+  times = factor(rep(1:n, each = 5), levels = 1:n)
+  group = factor(rep(1, n * 5))
+  dat0 = data.frame(y, times, group)
 
-  # Create AR data with 5 observations per time point
-  n <- 100
-  x <- MASS::mvrnorm(mu = rep(0,n),
-                     Sigma = .9 ^ as.matrix(dist(1:n)) )
-  y <- rep(x, each = 5) + 0.2 * rnorm(5*n)
-  times <- factor(rep(1:n, each = 5), levels=1:n)
-  levels(times)
-  group <- factor(rep(1,n*5))
-  dat0 <- data.frame(y,times,group)
+  # correct model with AR1 structure
+  model = glmmTMB(y ~ ar1(times + 0 | group), data = dat0)
 
-  # fit model / would be similar for nlme::gls and similar models
-  model = glmmTMB(y ~ ar1(times + 0 | group), data=dat0)
+  # conditional residuals (default) are negatively autocorrelated and too
+  # narrow, even though the model is correct
+  res = simulateResiduals(model, simulateREs = "conditional")
+  res2 = recalculateResiduals(res, group = dat0$times)
+  testTemporalAutocorrelation(res2, time = 1:n)
 
-  # Note that standard residuals still show problems because of autocorrelation
-  res <- simulateResiduals(model)
-  plot(res)
+  # unconditional residuals still contain the fitted autocorrelation
+  res = simulateResiduals(model, simulateREs = "unconditional")
+  res2 = recalculateResiduals(res, group = dat0$times)
+  testTemporalAutocorrelation(res2, time = 1:n)
 
-  # The reason is that most (if not all) autoregressive models treat the
-  # autocorrelated error as random, i.e. the autocorrelated error structure
-  # is not used for making predictions. If you then make predictions based
-  # on the fixed effects and calculate residuals, the autocorrelation in the
-  # residuals remains. We can see this if we again calculate the auto-
-  # correlation test
+  # recommended: rotate unconditional residuals with the covariance of the
+  # response implied by the fitted model (here: of the sums per time point)
+  res3 = recalculateResiduals(res, group = dat0$times, rotation = "fitted")
+  testTemporalAutocorrelation(res3, time = 1:n)
 
-  res2 <- recalculateResiduals(res, group=dat0$times)
-  testTemporalAutocorrelation(res2, time = 1:length(res2$scaledResiduals))
+  # alternatively, estimate the covariance from the observed and simulated
+  # data; this needs at least 5 simulations per residual
+  res = simulateResiduals(model, n = 1000, simulateREs = "unconditional")
+  res4 = recalculateResiduals(res, group = dat0$times, rotation = "estimated")
+  testTemporalAutocorrelation(res4, time = 1:n)
 
-  # so, how can we check then if the current model correctly removed the
-  # autocorrelation?
-
-  # Option 1: rotate the residuals in the direction of the autocorrelation
-  # to make the independent. Note that this only works perfectly for gls
-  # type models as nonlinear link function make the residuals covariance
-  # different from a multivariate normal distribution
-
-  # this can be either done by extracting estimated AR1 covariance
-  cov <- VarCorr(model)
-  cov <- cov$cond$group # extract covariance matrix of REs
-
-  # grouped according to times, rotated with estimated Cov - how all fine!
-  res3 <- recalculateResiduals(res, group=dat0$times, rotation=cov)
-  plot(res3)
-  testTemporalAutocorrelation(res3, time = 1:length(res2$scaledResiduals))
-
-  # alternatively, you can let DHARMa estimate the covariance from the
-  # simulations
-
-  res4 <- recalculateResiduals(res, group=dat0$times, rotation="estimated")
-  plot(res4)
-  testTemporalAutocorrelation(res4, time = 1:length(res2$scaledResiduals))
-
-  # Alternatively, in glmmTMB, we can condition on the estimated correlated
-  # residuals. Unfortunately, in this case, we will have to do simulations by
-  # hand as glmmTMB does not allow to simulate conditional on a fitted
-  # correlation structure
-
-  # re.form = NULL creates predictions conditional on the fitted temporally
-  # autocorreated REs
-  pred = predict(model, re.form = NULL)
-
-  # now we simulate data, conditional on the autocorrelation part, with the
-  # uncorrelated residual error
-  simulations = sapply(1:250, function(i) rnorm(length(pred),
-                                                pred,
-                                                summary(model)$sigma))
-  res5 = createDHARMa(simulations, dat0$y, pred)
-  plot(res5)
-
-  res5b <- recalculateResiduals(res5, group=dat0$times)
-  testTemporalAutocorrelation(res5b, time = 1:length(res5b$scaledResiduals))
-
-  # Poisson error
-  # note that for GLMMs, covariances will be estimated at the scale of the
-  # linear predictor, while residual covariance will be at the responses scale
-  # and thus further distorted by the link. Thus, for GLMMs with a nonlinear
-  # link, there will be no exact rotation for a given covariance structure
-
-  set.seed(123)
-
-  # Create AR data with 5 observations per time point
-  n <- 100
-  x <- MASS::mvrnorm(mu = rep(0,n),
-                     Sigma = .9 ^ as.matrix(dist(1:n)) )
-  y <- rpois(n = n*5, lambda = exp(rep(x, each = 5)))
-  times <- factor(rep(1:n, each = 5), levels=1:n)
-  levels(times)
-  group <- factor(rep(1,n*5))
-  dat0 <- data.frame(y,times,group)
-
-  # fit model
-  model = glmmTMB(y ~ ar1(times + 0 | group), data=dat0, family = poisson)
-
-  res <- simulateResiduals(model)
-
-  # grouped according to times, unrotated
-  res2 <- recalculateResiduals(res, group=dat0$times)
-  testTemporalAutocorrelation(res2, time = 1:length(res2$scaledResiduals))
-
-  # grouped according to times, rotated with estimated Cov - problems remain
-  cov <- VarCorr(model)
-  cov <- cov$cond$group # extract covariance matrix of REs
-  res3 <- recalculateResiduals(res, group=dat0$times, rotation=cov)
-  testTemporalAutocorrelation(res3, time = 1:length(res2$scaledResiduals))
-
-  # grouped according to times, rotated with covariance estimated from residual
-  # simulations at the response scale
-  res4 <- recalculateResiduals(res, group=dat0$times, rotation="estimated")
-  testTemporalAutocorrelation(res4, time = 1:length(res2$scaledResiduals))
-
+  # Poisson: VarCorr() gives the covariance on the scale of the linear
+  # predictor, not of the data, so rotating with it over-corrects.
+  # rotation = "fitted" uses the covariance of the response instead
+  # (the rotated residuals are uncorrelated, but not independent)
+  datP = data.frame(y = rpois(n * 5, lambda = exp(rep(x, each = 5))), times, group)
+  modelP = glmmTMB(y ~ ar1(times + 0 | group), data = datP, family = poisson)
+  resP = simulateResiduals(modelP, simulateREs = "unconditional")
+  resP2 = recalculateResiduals(resP, group = datP$times, rotation = "fitted")
+  testTemporalAutocorrelation(resP2, time = 1:n)
 }
 }
 \seealso{

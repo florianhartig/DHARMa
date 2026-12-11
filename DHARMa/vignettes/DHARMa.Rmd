@@ -357,13 +357,7 @@ The second option is the treatment of the stochastic hierarchy. In a hierarchica
 |✓ implicitly test the normal distribution of REs |✗ do not test the normal distribution of REs | 
 |✗ re-simulating lower-level REs creates more variability, which can reduce power for detecting problems in upper-level stochastic processes (especially overdispersion, see below)         |✓ more sensitive for dispersion tests |
 
-_For models with residual covariance structures (temporal, spatial, phylogenetic):_
-
-|                                             |                                                         |
-|:---------------------------------------------------|:---------------------------------------------------|
-|✗ residuals will still show autocorrelation, even if the model has accounted for it correctly (solution: rotation, but this may take a long time and needs a high number of simulations for estimated rotation; see [here](https://github.com/florianhartig/DHARMa/issues/489)) |✓ allow to check directly whether residual autocorrelation structures have correctly been accounted for by the model; faster to compute  |
-|✓ models with pure AR1 / OU processes do not produce patterns in unconditional residuals | ✗ for pure AR1 / OU processes, models may estimate very low residual variance, which can result in extreme patterns of the conditional residuals (see [here](https://github.com/florianhartig/DHARMa/issues/527)) | 
-|                                             |                                                         | 
+_For models with covariance structures (temporal, spatial, phylogenetic)_, neither type is suitable as is: unconditional residuals still contain the fitted autocorrelation, and conditional residuals are too narrow and negatively autocorrelated, even if the model is correct. Use unconditional simulations with rotation instead, see section "Residual correlation structures" and the vignette "DHARMa for models with covariance structures".
 
 If the model is correctly specified and the fitting procedure is unbiased (disclaimer: GLMM estimators are not always unbiased), the simulated residuals should be flat regardless of how many hierarchical levels we re-simulate. The most thorough procedure would therefore be to test all possible options. In particular, we recommend dispersion tests to be used only for conditional simulations.
 
@@ -648,15 +642,15 @@ plotResiduals(simulationOutput, form = ~ Environment2)
 
 ## Residual correlation structures (temporal, spatial, phylogenetic)
 
-If a distance between residuals can be defined (temporal, spatial, phylogenetic), you should check if there is a distance-dependence in the residuals, which would suggest to move to a GLS (generalized least squares) structure for analysis.
+If a distance between residuals can be defined (temporal, spatial, phylogenetic), you should check if there is a distance-dependence in the residuals, which would suggest to add a covariance structure (e.g. an AR1, spatial or phylogenetic random effect) to the model.
 
 The three functions to test for this in DHARMa are:
 
--   testTemporalAutocorrelation based on the Durbin-Watson test.
--   testSpatialAutocorrelation, based on Moran's I, can also be used for generic distance functions.
--   testPhylogeneticAutocorrelation, based on Moran's I test from `Moran.I` function on package `ape`.
+-   `testTemporalAutocorrelation()`, based on the Durbin-Watson test.
+-   `testSpatialAutocorrelation()`, based on Moran's I; can also be used for generic distance functions.
+-   `testPhylogeneticAutocorrelation()`, based on Moran's I test from the `Moran.I` function in package `ape`.
 
-Here a short example for the spatial case, see help of the functions for extended examples.
+Here a short example for the spatial case, see the help of the functions for extended examples.
 
 ```{r, fig.width=4, fig.height=4}
 testData = createData(sampleSize = 100, family = poisson(), 
@@ -672,33 +666,12 @@ testSpatialAutocorrelation(simulationOutput = simulationOutput, x = ~x,
 
 Note that all these tests are most sensitive against homogeneous residual structure, and might miss local and heterogeneous (non-stationary) residual structures. Additional visual checks can be useful.
 
-However, standard DHARMa simulations from models with temporal / spatial / phylogenetic conditional autoregressive terms will still have the respective correlation in the `DHARMa` residuals, unless the package you are using is modelling the autoregressive terms as explicit REs and is able to simulate conditional on the fitted REs. It means that the residuals will still show significant autocorrelation, even if the model fully accounts for this structure, and other tests, such as dispersion, uniformity, may have inflated type I error. See the example below with a `glmmTMB` model with a spatial autocorrelation structure:
+**Models with a covariance structure.** If the model already contains a temporal, spatial or phylogenetic covariance structure, the standard DHARMa residuals are misleading, even if the model is correct:
 
-```{r, fig.width=4, fig.height=4, eval = hasGlmmTMB}
-library(glmmTMB)
-testData$pos <- numFactor(testData$x, testData$y)
-fittedModel2 <- glmmTMB(observedResponse ~ Environment1 + exp(pos + 0|group), 
-                        data = testData, family = poisson())
-simulationOutput2 <- simulateResiduals(fittedModel = fittedModel2, 
-                                       simulateREs = "unconditional")
-testSpatialAutocorrelation(simulationOutput = simulationOutput2, x = ~x, 
-                           y= ~y)
-# plot(simulationOutput2)
-```
+-   Conditional residuals (the default, `simulateREs = "conditional"`) are too narrow and negatively autocorrelated, because the fitted field absorbs part of the observation noise.
+-   Unconditional residuals (`simulateREs = "unconditional"`) still contain the dependence described by the model, so the autocorrelation tests reject a correct model about as often as a model without the covariance structure. Other tests, e.g. uniformity, may also be affected.
 
-Note that while glmmTMB supports conditional simulations in general, this is not yet supported for certain (spatial) covariance structures. Thus, we use `simulateREs = "unconditional"` here. Otherwise DHARMa will give a message and automatically fall back to unconditional simulations. For further details please refer to the help of `glmmTMB`.
-
-One of the options to solve it and get correct tests and no residual pattern (if the model is correct) is to rotate the residual space according to the covariance structure of the fitted model, such that the rotated residuals are conditionally independent. The argument rotation in `simulateResiduals` does it (see also `?getQuantile` for details about the rotation options):
-
-```{r, fig.width=4, fig.height=4, eval = hasGlmmTMB}
-# rotation of the residuals 
-simulationOutput3 <- simulateResiduals(fittedModel = fittedModel2, 
-                                       simulateREs = "unconditional",
-                                       rotation = "estimated")
-testSpatialAutocorrelation(simulationOutput = simulationOutput3, x = ~x, 
-                           y= ~y)
-# plot(simulationOutput3)
-```
+The current recommendation is to use unconditional simulations and to rotate the residuals with the covariance of the fitted model, e.g. `simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")` (see `?getQuantile` and `?getResponseCovariance`). Tests on rotated residuals are conservative, so a non-significant result is only weak evidence that the covariance structure is adequate. Worked examples for temporal, spatial and phylogenetic models, and the current limitations of this approach, are in the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
 
 # Case studies and examples
 

@@ -736,13 +736,18 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
 
   # conditional
   if(simulateREs == "conditional") {
-    out = tryCatch(
+    # fixes #664 (propto terms are re-simulated even with simCode "fix", without an error)
+    blockNames = vapply(object$modelInfo$reStruc$condReStruc, function(x) x$blockName, character(1))
+    if("propto" %in% blockNames) {
+      message("Conditional simulations are not yet implemented for glmmTMB models with propto() terms. DHARMa will fall back to unconditional simulations for your model. Unconditional residuals contain the fitted phylogenetic correlation; to remove it, use simulateResiduals(..., simulateREs = \"unconditional\", rotation = \"fitted\"), see ?getResponseCovariance.")
+      simulateREs = "unconditional"
+    } else out = tryCatch(
       {
         glmmTMB::set_simcodes(object$obj, val = "fix", terms = "ALL")
         simulate(object, nsim = nsim, ...)
       },
       error = function(e){
-        message("Conditional simulations are not yet implemented for glmmTMB models with certain (spatial) covariance structures. DHARMa will fall back to unconditional simulations for your model.")
+        message("Conditional simulations are not yet implemented for glmmTMB models with certain (spatial) covariance structures. DHARMa will fall back to unconditional simulations for your model. Unconditional residuals contain the fitted spatial correlation; to remove it, use simulateResiduals(..., simulateREs = \"unconditional\", rotation = \"fitted\"), see ?getResponseCovariance.")
         glmmTMB::set_simcodes(object$obj, val = "random", terms = "ALL")
         out = simulate(object, nsim = nsim, ...)
       }

@@ -1,0 +1,360 @@
+---
+title: "DHARMa for models with covariance structures"
+author: "Florian Hartig, Theoretical Ecology, University of Regensburg [website](https://www.uni-regensburg.de/biologie-vorklinische-medizin/forschen/arbeitsgruppen/ag-hartig/team/prof-dr-florian-hartig)"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{DHARMa for models with covariance structures}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+abstract: "Temporal, spatial and phylogenetic dependence is common in ecological data and is often modelled with a covariance structure, e.g. an AR1, spatial or phylogenetic random effect. This vignette explains how to check such models with DHARMa. In short: the default (conditional) residuals and unconditional residuals without rotation are both misleading for these models, even if the model is correct. The current recommendation is to use unconditional simulations and rotate the residuals with the covariance of the fitted model. Tests on rotated residuals are conservative, so a non-significant result is only weak evidence that the covariance structure is adequate. It is recommended to read this AFTER the general DHARMa vignette. \n \n \n"
+editor_options:
+  chunk_output_type: console
+---
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(fig.width=7, fig.height=4, fig.align='center',
+                      warning=FALSE, message=FALSE)
+hasGlmmTMB = requireNamespace("glmmTMB", quietly = TRUE) # chunks that need glmmTMB (#594)
+```
+
+```{r, echo = FALSE, message = FALSE}
+library(DHARMa)
+set.seed(123)
+```
+
+*Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).*
+
+<!-- Draft for #664. Open points are marked with "PIN" in HTML comments. -->
+
+
+
+# Motivation
+
+Observations that are close in time, space or phylogeny are often more similar than observations that are far apart. If the model does not account for this, the residuals are autocorrelated, which leads to pseudo-replication: too narrow confidence intervals and inflated type I error. The standard solution is to add a covariance structure to the model, i.e. a random effect whose covariance matrix decays with temporal, spatial or phylogenetic distance. Temporal, spatial and phylogenetic models differ only in how this covariance matrix is parameterized; the model structure and the diagnostic problem are the same.
+
+For such models, there are two different diagnostic questions:
+
+1. **Is there residual autocorrelation in a model without covariance structure?** This is the standard situation of the main DHARMa vignette, and the tests `testTemporalAutocorrelation()`, `testSpatialAutocorrelation()` and `testPhylogeneticAutocorrelation()` can be used directly.
+2. **Does a fitted covariance structure account for the dependence in the data?** Here, the standard residuals are misleading, because they either still contain the fitted covariance or are distorted by it. This vignette explains why, and what to do instead.
+
+The examples use 'glmmTMB', which supports temporal (`ar1()`, `ou()`), spatial (`exp()`, `gau()`, `mat()`) and phylogenetic (`propto()` with a covariance matrix from the tree) structures, see `vignette("covstruct", package = "glmmTMB")`. The principles apply to other packages as well (see [Other packages](#other-packages)).
+
+# Three types of residuals
+
+For a model with a covariance structure, DHARMa can calculate three types of residuals, which behave very differently. Which one is used is set by the arguments `simulateREs` and `rotation` in `simulateResiduals()`.
+
+| Type | DHARMa syntax | Contains the fitted covariance? | Behavior for a correct model |
+|:-----|:--------------|:--------------------------------|:-----------------------------|
+| **Conditional** | `simulateREs = "conditional"` (default) | partly removed, but distorted | too narrow (underdispersed) and **negatively** autocorrelated |
+| **Unconditional** (also called marginal) | `simulateREs = "unconditional"` | yes | positively autocorrelated, like a model without the covariance structure |
+| **Unconditional, rotated** | `simulateREs = "unconditional"`, `rotation = ...` | removed | approximately independent and uniform (exact for linear Gaussian models) |
+
+* **Conditional residuals** are calculated from simulations conditional on the fitted random effects, i.e. the fitted temporal / spatial / phylogenetic field is kept fixed, and only the observation-level noise is simulated. This sounds as if the dependence should be removed, but the fitted field was estimated from the same data that are checked. It therefore absorbs part of the observation noise, in particular its smooth part. As a result, the conditional residuals are too narrow, and neighboring residuals are negatively correlated (for a linear Gaussian model with known parameters, the covariance of the observed minus the conditionally fitted values is $\sigma^4 V^{-1}$ instead of $\sigma^2 I$, where $V$ is the total covariance of the data and $\sigma^2$ the residual variance). Tests on these residuals therefore often reject correct models, see [issue #527](https://github.com/florianhartig/DHARMa/issues/527).
+* **Unconditional residuals** are calculated from simulations that re-simulate the random effects, including the temporal / spatial / phylogenetic field. Each residual is then correctly distributed, but the residuals keep the dependence that the model describes. The autocorrelation tests will reject a correct model about as often as a model without covariance structure, so they cannot tell the two apart. Other tests (e.g. uniformity) can also be affected, because the residuals are not independent.
+* **Rotated residuals** remove the fitted dependence: before the quantile residuals are calculated, the observed and simulated data are transformed with the inverse Cholesky factor of the covariance matrix of the fitted model. If the model is correct, the rotated residuals are uncorrelated and, for linear Gaussian models, independent. The same transformation is known as "normalized" residuals in 'nlme' (see `?nlme::residuals.lme`).
+
+Each type thus answers a different question, and only the rotated residuals check whether the fitted covariance structure accounts for the dependence in the data. Whichever type you use, state it explicitly (`simulateREs = "conditional"` or `"unconditional"`), because the default of `simulateResiduals()` is conditional since DHARMa 0.5.0.
+
+# Temporal autocorrelation
+
+## Example data
+
+We simulate a time series with 150 observations, a predictor `x`, a latent AR1 process with correlation 0.8 between consecutive time steps, and independent observation noise.
+
+```{r}
+set.seed(1)
+n = 150
+dat = data.frame(time = 1:n, x = runif(n, -1, 1))
+dat$ar = as.numeric(arima.sim(list(ar = 0.8), n, sd = sqrt(1 - 0.8^2)))
+dat$y = 1 + dat$x + dat$ar + rnorm(n, sd = 0.7)
+dat$timeF = factor(dat$time) # ar1() requires a factor
+dat$group = factor(1)        # a single time series
+```
+
+## Step 1: checking a model without covariance structure
+
+A model that ignores the temporal dependence shows clear residual autocorrelation:
+
+```{r, fig.height=3.5, eval = hasGlmmTMB}
+library(glmmTMB)
+fit0 = glmmTMB(y ~ x, data = dat)
+res0 = simulateResiduals(fit0)
+testTemporalAutocorrelation(res0, time = ~time)
+```
+
+For a model without random effects, conditional and unconditional simulations are identical, so the default can be used here. If there are several observations per time step, aggregate the residuals per time step with `recalculateResiduals()` before testing (see `?testTemporalAutocorrelation`).
+
+## Step 2: checking a model with covariance structure
+
+We now fit the correct model with an AR1 random effect:
+
+```{r, eval = hasGlmmTMB}
+fit = glmmTMB(y ~ x + ar1(timeF + 0 | group), data = dat)
+```
+
+**Conditional residuals (default).** The autocorrelation test rejects the correct model. Note that the Durbin-Watson statistic is above 2, i.e. the residuals are negatively autocorrelated, and that the residuals are narrower than uniform residuals (standard deviation 0.29); how much narrower depends on how strongly the fitted field can follow the observations:
+
+```{r, fig.height=3.5, eval = hasGlmmTMB}
+resCond = simulateResiduals(fit, simulateREs = "conditional")
+testTemporalAutocorrelation(resCond, time = ~time)
+sd(residuals(resCond))
+```
+
+A further problem occurs if the model has one latent AR1 value per observation, as here: the AR1 variance and the residual variance are then only weakly identifiable, and the residual variance can be estimated close to zero (check `sigma(fit)`). Conditional simulations then contain almost no noise, and the conditional residuals become meaningless (see [issue #527](https://github.com/florianhartig/DHARMa/issues/527)).
+
+<!-- PIN (identifiability): frequency of sigma-hat = 0 only from a 6-data-set check (n = 60, phi = 0.7, nugget sd 0.5, glmmTMB 1.1.15.2); does it also affect rotated residuals? -->
+
+**Unconditional residuals.** The residuals keep the positive autocorrelation that the model describes, and the test rejects the correct model as it did for `fit0`:
+
+```{r, fig.height=3.5, eval = hasGlmmTMB}
+resUncond = simulateResiduals(fit, simulateREs = "unconditional")
+testTemporalAutocorrelation(resUncond, time = ~time)
+```
+
+**Rotated residuals with the fitted covariance.** With `rotation = "fitted"`, DHARMa calculates the covariance of the response implied by the fitted model with `getResponseCovariance()` and rotates the unconditional residuals with it. For a Gaussian model, this is the covariance of the AR1 random effect plus the residual variance:
+
+```{r, fig.height=3.5, eval = hasGlmmTMB}
+resRot = simulateResiduals(fit, simulateREs = "unconditional",
+                           rotation = "fitted")
+testTemporalAutocorrelation(resRot, time = ~time)
+```
+
+`rotation = "fitted"` is currently available for glmmTMB models with Gaussian (identity or log link), Poisson and negative binomial (log link) families, without zero-inflation and prior weights; see `?getResponseCovariance`. For other models, you can pass a covariance matrix to `rotation` (see [Supplying a covariance matrix](#supplying-a-covariance-matrix)) or use `rotation = "estimated"` (below).
+
+The rotated residuals can be used for the other DHARMa tests and plots as well:
+
+```{r, fig.height=4.5, eval = hasGlmmTMB}
+plot(resRot)
+```
+
+Two remarks on interpreting rotated residuals:
+
+* A rotated residual is a combination of the observation and all observations before it in the data, i.e. it is the part of the observation that is not predictable from the previous ones. For an AR1 model, the rotation corresponds to the standardized one-step-ahead prediction error. Patterns against predictors are therefore slightly smeared compared to unrotated residuals.
+* `testDispersion()` (default `type = "DHARMa"`) uses the simulations and observations before the rotation. Its result is therefore the same for rotated and unrotated unconditional residuals. For Gaussian models, it is not informative with unconditional simulations, because its test statistic is nearly fixed by the fitted variances.
+
+**Rotation with an estimated covariance.** If the covariance of the response cannot be calculated from the fitted model, it can be estimated from the observed and simulated data with `rotation = "estimated"`. The rotated residuals are then uniform for any number of simulations, but how well the rotation removes the correlation depends on the precision of the estimated covariance, i.e. on the number of simulations relative to the number of observations. Use at least 5 simulations per observation (DHARMa shows a message otherwise); more simulations are better:
+
+<!-- PIN (estimated rotation): recommended number of simulations per observation for rotation = "estimated" after the fix (code session uses a message below 5 per observation); power as a function of this number not yet studied. -->
+
+```{r, fig.height=3.5, eval = hasGlmmTMB}
+resEst = simulateResiduals(fit, n = 10 * n, simulateREs = "unconditional",
+                           rotation = "estimated")
+testTemporalAutocorrelation(resEst, time = ~time)
+```
+
+## Rotated tests are conservative
+
+Rotation removes the false alarms, but the tests on rotated residuals are strongly conservative, i.e. they reject a correct model much less often than the nominal 5%, which also reduces their power to detect a misspecified covariance structure. The reason is that the covariance used for the rotation is estimated from the same data: the fitted correlation parameter absorbs the lag-1 correlation of the residuals, and the fitted variances fix the scale of the rotated residuals. This is the same effect as for residuals of a fitted time series model. It applies to rotation with the fitted and with the estimated covariance, and affects the Durbin-Watson test (`testTemporalAutocorrelation()`) and the uniformity test (`testUniformity()`); we checked this in simulations for Gaussian models with an AR1 structure. Moran's I in `testSpatialAutocorrelation()` and `testPhylogeneticAutocorrelation()` is likely affected in the same way.
+
+<!-- PIN (conservative tests): checked for Gaussian AR1 models only (SimulationStudy/rotation_check/FINDINGS.md). Poisson / other families and the spatial / phylogenetic Moran's I tests are unchecked; the sentence on Moran's I is an inference from the mechanism. -->
+
+A non-significant test on rotated residuals is therefore weak evidence that the covariance structure is adequate. Two things help:
+
+**Look beyond lag 1.** The fitted model matches the correlation at lag 1, but a wrong covariance structure (e.g. the wrong shape of the decay) can show at larger lags. The right panel of `testTemporalAutocorrelation()` shows the autocorrelation function (ACF) of the residuals over several lags. A formal multi-lag test is the Ljung-Box test, applied to the rotated residuals transformed to a normal distribution, with `fitdf` set to the number of correlation parameters of the model (1 for `ar1()`; see `?stats::Box.test`):
+
+```{r, fig.height=3.5, eval = hasGlmmTMB}
+rNorm = residuals(resRot, quantileFunction = qnorm, outlierValues = c(-7, 7))
+acf(rNorm, main = "ACF of rotated residuals")
+Box.test(rNorm, lag = 10, type = "Ljung-Box", fitdf = 1)
+```
+
+The residuals must be in time order (as here) for the ACF and the Ljung-Box test.
+
+<!-- PIN (Ljung-Box): the choice lag = 10 and the calibration of Ljung-Box on rotated residuals are only roughly checked (Gaussian AR1, FINDINGS.md); no spatial / phylogenetic multi-distance equivalent offered yet (e.g. correlogram of rotated residuals). -->
+
+**Calibrate the test by a parametric bootstrap.** A correctly calibrated test can be obtained by simulating new data from the fitted model, refitting the model to each simulated data set, rotating with the refitted covariance and comparing the observed test statistic with the bootstrap distribution. This is computationally expensive and not yet available in DHARMa.
+
+<!-- PIN (bootstrap): the code session may add support for refit + rotation (currently simulateResiduals stops for refit = TRUE with rotation). Add a worked example here once available. -->
+
+## Non-Gaussian responses
+
+For non-Gaussian models (e.g. Poisson or binomial), the covariance structure is defined on the scale of the linear predictor, while the residuals are calculated on the response scale. The covariance from `VarCorr()` is therefore not the covariance of the data, and rotating with it over-corrects (the rotated residuals are then negatively autocorrelated). For Poisson and negative binomial models with log link, `rotation = "fitted"` calculates the covariance of the response from the fitted model; for other families, use `rotation = "estimated"`:
+
+```{r, eval = hasGlmmTMB}
+dat$count = rpois(n, exp(0.5 + 0.5 * dat$x + 0.7 * dat$ar))
+fitPois = glmmTMB(count ~ x + ar1(timeF + 0 | group), data = dat,
+                  family = poisson)
+```
+
+```{r, fig.height=3.5, eval = hasGlmmTMB}
+resPois = simulateResiduals(fitPois, simulateREs = "unconditional",
+                            rotation = "fitted")
+testTemporalAutocorrelation(resPois, time = ~time)
+```
+
+For non-Gaussian models, the rotation removes the correlation, but the rotated residuals are not independent. Treat the results as approximate. In a first check with Poisson AR1 models (one parameter setting; glmmTMB, lme4 and spaMM), the autocorrelation tests on rotated residuals rejected correct models at about the nominal rate, i.e. they were not clearly conservative as for Gaussian models (see [above](#rotated-tests-are-conservative)). This still needs confirmation for other settings and families.
+
+<!-- PIN (non-Gaussian): Poisson AR1 check = SimulationStudy/package_check/FINDINGS.md (one setting, 100 reps; rotated / "estimated" near 5 %). Other settings, families (binomial, negative binomial) and power open (simulation study). -->
+
+## Irregular time steps
+
+`ar1()` assumes equally spaced time steps. For irregular time steps, `ou()` (Ornstein-Uhlenbeck) uses the actual time differences, with time converted by `numFactor()`, e.g. `dat$pos = numFactor(dat$time)` and `ou(pos + 0 | group)`. The residual checks work as for `ar1()`.
+
+## Several time series, several observations per time step
+
+With several time series (e.g. one per site, as levels of `group`), `rotation = "fitted"` accounts for all of them. The Durbin-Watson test, however, needs one residual per time value: test each series separately, or aggregate the residuals per time step with `recalculateResiduals(..., group = ...)`. For aggregated residuals, `rotation = "fitted"` can also be given to `recalculateResiduals()`, which then calculates the covariance of the aggregated residuals (see `?recalculateResiduals` and the examples in `?testTemporalAutocorrelation`).
+
+<!-- PIN (several series): no worked example for several series yet (per-series testing with rotation, or a test over concatenated series). -->
+
+## Supplying a covariance matrix
+
+Instead of `"fitted"`, `rotation` also accepts a covariance matrix of the response, e.g. for model classes not covered by `getResponseCovariance()`. For a Gaussian glmmTMB model with a single AR1 term, the matrix is the covariance of the random effect plus the residual variance, which is what `rotation = "fitted"` uses:
+
+```{r, eval = hasGlmmTMB}
+Sigma = matrix(VarCorr(fit)$cond$group, n, n) + sigma(fit)^2 * diag(n)
+resRot2 = simulateResiduals(fit, simulateREs = "unconditional", rotation = Sigma)
+```
+
+```{r, eval = hasGlmmTMB}
+all.equal(Sigma, getResponseCovariance(fit))
+```
+
+The rows and columns of the matrix must be in the order of the observations in the data. `VarCorr()` returns the matrix in the order of the factor levels, which need not be the order of the data (e.g. for `numFactor()` coordinates). A wrong order does not give an error, but the rotation is then wrong. For non-Gaussian models, `VarCorr()` gives the covariance on the link scale, which is not the covariance of the response (see above).
+
+# Spatial autocorrelation
+
+We simulate 100 locations with an exponentially decaying spatial correlation and fit the correct model with `exp()`:
+
+```{r, eval = hasGlmmTMB}
+set.seed(2)
+nS = 100
+datS = data.frame(cx = runif(nS), cy = runif(nS), x = runif(nS, -1, 1))
+C = exp(-5 * as.matrix(dist(datS[, c("cx", "cy")])))
+datS$y = datS$x + as.numeric(t(chol(C)) %*% rnorm(nS)) + rnorm(nS, sd = 0.5)
+datS$pos = numFactor(datS$cx, datS$cy)
+datS$group = factor(1)
+
+fitS = glmmTMB(y ~ x + exp(pos + 0 | group), data = datS)
+```
+
+For the spatial structures `exp()`, `gau()` and `mat()`, glmmTMB currently does not support conditional simulations; with `simulateREs = "conditional"`, DHARMa gives a message and falls back to unconditional simulations. The unconditional residuals keep the spatial dependence, the rotated residuals do not:
+
+```{r, eval = hasGlmmTMB}
+resS = simulateResiduals(fitS, simulateREs = "unconditional")
+testSpatialAutocorrelation(resS, x = ~cx, y = ~cy, plot = FALSE)
+```
+
+```{r, fig.height=4, eval = hasGlmmTMB}
+resSRot = simulateResiduals(fitS, simulateREs = "unconditional",
+                            rotation = "fitted")
+testSpatialAutocorrelation(resSRot, x = ~cx, y = ~cy)
+```
+
+Note that `VarCorr(fitS)$cond$group` is ordered by the levels of `pos`, which are not in the order of the data; if you build the covariance matrix by hand, reorder it, e.g. with `idx = match(datS$pos, levels(datS$pos))` and `[idx, idx]`.
+
+Unlike time, space has no natural ordering. Because the rotation uses a triangular (Cholesky) factor, each rotated residual depends on the observations before it in the data, so the individual rotated residuals depend on the row order of the data (they are uncorrelated for any order). If you want to plot rotated residuals in space, keep this in mind; the tests are not affected systematically.
+
+<!-- PIN (ordering): whether the row order affects the power of the tests on rotated spatial / phylogenetic residuals is unknown (CONTEXT.md §5.1: hypothesis, unexamined). -->
+
+If there are several observations per location (e.g. repeated surveys), aggregate the residuals per location with `recalculateResiduals()` before `testSpatialAutocorrelation()`, see the help of the function.
+
+# Phylogenetic autocorrelation
+
+In glmmTMB, a phylogenetic random effect under Brownian motion can be fitted with `propto()`, which uses the phylogenetic covariance matrix from `ape::vcv()` up to a scaling factor estimated from the data. We simulate a trait for 60 species:
+
+```{r, eval = hasGlmmTMB}
+library(ape)
+set.seed(3)
+nP = 60
+tree = rcoal(nP)
+V = vcv(tree)
+V = V / max(V)
+datP = data.frame(species = factor(tree$tip.label, levels = tree$tip.label),
+                  x = runif(nP, -1, 1), group = factor(1))
+datP$y = datP$x + as.numeric(t(chol(V)) %*% rnorm(nP)) + rnorm(nP, sd = 0.5)
+
+fitP = glmmTMB(y ~ x + propto(0 + species | group, V), data = datP)
+```
+
+The data must be in the order of `tree$tip.label` for `testPhylogeneticAutocorrelation()`, and the levels of `species` in the same order as the rows and columns of `V`.
+
+Note that glmmTMB does not support conditional simulations for `propto()`; with `simulateREs = "conditional"`, DHARMa gives a message and falls back to unconditional simulations, as for the spatial structures. Set `simulateREs = "unconditional"` explicitly.
+
+As before, unconditional residuals keep the phylogenetic dependence, rotated residuals do not:
+
+```{r, eval = hasGlmmTMB}
+resP = simulateResiduals(fitP, simulateREs = "unconditional")
+testPhylogeneticAutocorrelation(resP, tree = tree)
+```
+
+```{r, eval = hasGlmmTMB}
+resPRot = simulateResiduals(fitP, simulateREs = "unconditional",
+                            rotation = "fitted")
+testPhylogeneticAutocorrelation(resPRot, tree = tree)
+```
+
+The same remark on the row order as for spatial data applies.
+
+# Other packages
+
+Besides glmmTMB, several other packages supported by DHARMa can fit temporal, spatial or phylogenetic covariance structures. The principles above apply to all of them; what differs is whether conditional simulations are available and how to obtain the covariance matrix for the rotation. `rotation = "fitted"` is currently only available for glmmTMB; for the other packages, build the covariance matrix of the response from the fitted parameters and pass it to `rotation`, or use `rotation = "estimated"`.
+
+**lme4** (version 2.0 and later) offers `ar1()` in `lmer()` and `glmer()`; it has no spatial or phylogenetic structures. For a single time series, use a numeric constant as grouping variable: with a one-level factor, conditional simulations fail. For a Gaussian model, the covariance matrix is the AR1 covariance from `VarCorr()` plus the residual variance. Here for the data of the temporal example above:
+
+```{r, fig.height=3.5, eval = packageVersion("lme4") >= "2.0"}
+library(lme4)
+dat$g = 1 # numeric constant; a one-level factor breaks conditional simulations
+fitL = lmer(y ~ x + ar1(0 + timeF | g), data = dat,
+            control = lmerControl(check.nobs.vs.nRE = "ignore",
+                                  check.nlev.gtr.1 = "ignore"))
+# AR1 covariance (in the order of the levels of timeF, which is the order of
+# the data here) plus residual variance
+SigmaL = as.matrix(VarCorr(fitL)$g) + sigma(fitL)^2 * diag(n)
+resL = simulateResiduals(fitL, simulateREs = "unconditional", rotation = SigmaL)
+testTemporalAutocorrelation(resL, time = ~time)
+```
+
+**spaMM** offers temporal (`AR1()`, also `ARp()`, `ARMA()`), spatial (`Matern()`, also `Cauchy()`, `IMRF()`, `adjacency()`) and phylogenetic (`corrMatrix()` with a covariance matrix from the tree) structures. Conditional simulations are available, but conditional residuals have the same problems as for glmmTMB. For a Gaussian model with a single random effect, the covariance matrix of the response is `fit$lambda * tcrossprod(as.matrix(get_ZALMatrix(fit))) + fit$phi * diag(nObs)`, i.e. the variance of the random effect times its correlation matrix (mapped to the observations) plus the residual variance.
+
+**phylolm** fits phylogenetic models (`model = "BM"`, `"OUrandomRoot"`, `"OUfixedRoot"`, `"lambda"`, `"kappa"`, `"delta"`, `"EB"`, `"trend"`). `simulateREs` has no effect: the simulations always contain the phylogenetic covariance, as unconditional simulations do. For `model = "BM"`, the covariance matrix is `fit$sigma2 * ape::vcv(tree)`, with rows and columns in the order of the data. For the other models, the branch lengths of the tree first have to be transformed with the fitted parameters (see `?phylolm::transf.branch.lengths`).
+
+**mgcv**: these models currently cannot be checked for remaining autocorrelation in this way.
+
+* Spatial smooths such as `s(x, y, bs = "gp")` or `bs = "mrf"` in `gam()` are treated like random effects that DHARMa can only simulate conditionally (with `simulateREs = "unconditional"`, DHARMa warns and simulates conditionally). The residuals therefore behave like conditional residuals, and rotation is not meaningful.
+* `bam()` with AR1 errors (`rho = `): the simulations used by DHARMa ignore the AR1 errors. The residuals then look like those of a model without AR1, and rotation does not help.
+
+**GLMMadaptive** has no temporal, spatial or phylogenetic covariance structures.
+
+**brms** offers many structures, e.g. `ar()`, `arma()`, `cosy()`, `unstr()`, `sar()`, `car()`, `fcor()`, `gp()` and phylogenetic random effects `(1 | gr(species, cov = A))`. DHARMa uses posterior predictive simulations for brms models, and its unconditional option is not available for `gr(..., cov = )`. Rotation is possible by passing a covariance matrix to `createDHARMa(..., rotation = )`. Note that posterior predictive simulations are usually conditional on the latent field (drawn from its posterior), so they may show similar problems as conditional residuals. We have not tested brms models.
+
+**nlme** (`gls`, `lme`): DHARMa does not support these model classes directly. 'nlme' itself provides rotated ("normalized") residuals via `residuals(fit, type = "normalized")`; note that `nlme::ACF()` uses Pearson (unrotated) residuals by default (`resType = "pearson"`).
+
+**Overview.** "Rotated residuals as expected" means: in simulations with correct Gaussian models (for the structure named), rotated residuals did not reject more often than the nominal rate, i.e. no false alarms (but conservative tests, see above).
+
+| Package | Structures (syntax) | Type | Conditional simulations | Rotation | Note |
+|:--|:--|:--|:--|:--|:--|
+| glmmTMB | `ar1()`, `ou()` | temporal | available | `"fitted"` | rotated residuals as expected (`ar1()`) |
+| glmmTMB | `exp()`, `gau()`, `mat()` | spatial | not available (falls back to unconditional) | `"fitted"` | rotated residuals as expected (`exp()`) |
+| glmmTMB | `propto()` | phylogenetic | not available (falls back to unconditional) | `"fitted"` | rotated residuals as expected |
+| lme4 (≥ 2.0) | `ar1()` | temporal | available (not with a one-level factor) | matrix: `VarCorr()` + σ² I | rotated residuals as expected |
+| spaMM | `AR1()`, `Matern()`, `corrMatrix()`, ... | temporal, spatial, phylogenetic | available | matrix: λ ZAL ZAL′ + φ I | rotated residuals as expected (`AR1()`, `Matern()`, `corrMatrix()`) |
+| phylolm | `model = "BM"`, `"OU..."`, `"lambda"`, ... | phylogenetic | not available (always unconditional) | matrix: σ² `vcv(tree)` (BM) | rotated residuals as expected (BM); for other models, transform the tree first |
+| mgcv | `s(..., bs = "gp")`, `bs = "mrf"`; `bam(rho = )` | spatial; temporal | only conditional; `bam` simulations ignore the AR1 | not meaningful | cannot currently be checked this way |
+| GLMMadaptive | none | – | – | – | – |
+| brms | `ar()`, `car()`, `gp()`, `gr(cov = )`, ... | all | posterior predictive | matrix via `createDHARMa()` | not tested |
+
+For all packages, `rotation = "estimated"` is an alternative to the matrix (with at least 5 simulations per observation), and for non-Gaussian models the matrix of the response is not the covariance from `VarCorr()` (see [Non-Gaussian responses](#non-gaussian-responses)).
+
+<!-- PIN (other packages): table based on SimulationStudy/package_check/FINDINGS.md (correct models, one setting each, 100 reps; Gaussian, Poisson AR1 for glmmTMB / lme4 / spaMM). Not run: glmmTMB gau / mat / ou / toep, spaMM Cauchy / IMRF / adjacency / ARp, mgcv mrf, phyloglm, brms (from the docs only). The spaMM matrix formula holds for a single Gaussian random effect; the phylolm transf.branch.lengths route for OU / lambda etc. is not checked. -->
+<!-- PIN (phylolm, code issue): getSimulations.phylolm calls update(), so a phylolm model fitted inside a function fails with "object not found" unless data and tree are visible from the global environment. For the code session. -->
+<!-- PIN (mgcv bam): simulations for bam(rho = ) ignore the AR1 errors (mgcViz simulate.gam); DHARMa residuals look like those of a model without AR1. Warn in DHARMa? -->
+<!-- PIN (brms): not tested (not installed); list of terms from the brms 2.24.1 docs. -->
+
+# Summary: current recommendations
+
+1. **Model without covariance structure:** use the autocorrelation tests on standard DHARMa residuals. If they indicate autocorrelation, consider adding a covariance structure (or a missing predictor that varies in time / space).
+2. **Model with covariance structure:** do not interpret the autocorrelation tests on the default conditional residuals or on unconditional residuals without rotation. Both can reject correct models. Conditional residuals become meaningless if the residual variance is estimated close to zero, and for some structures (glmmTMB spatial structures, `propto()`) conditional simulations are not available at all, so always set `simulateREs` explicitly.
+3. Instead, use `simulateREs = "unconditional"` and rotate the residuals:
+    * with the covariance of the response implied by the fitted model, `rotation = "fitted"` (glmmTMB; Gaussian, Poisson and negative binomial families), or a covariance matrix you calculate yourself, in the order of the data;
+    * otherwise with `rotation = "estimated"` and at least 5 (better more) simulations per observation.
+
+    For non-Gaussian models, treat the results as approximate.
+4. Use the rotated residuals for the other tests and plots as well. `testDispersion()` is not affected by the rotation, and for Gaussian models it is not informative with unconditional simulations.
+5. Read non-significant tests on rotated residuals as weak evidence: they are strongly conservative (checked for Gaussian models). Look beyond lag 1, e.g. at the ACF of the rotated residuals or with a Ljung-Box test with `fitdf` = number of correlation parameters. A calibrated test requires a parametric bootstrap with refits, which is not yet available in DHARMa.
+
+<!-- PIN (dispersion): with unconditional simulations, testDispersion never rejected correct Gaussian AR1 / spatial models in Code/DHARMaIssues/527.R and FINDINGS.md (statistic nearly fixed by the fitted variances); with conditional simulations it rejected often. No recommendation for dispersion tests in non-Gaussian models with covariance structures yet. -->
+<!-- PIN (power): the power of rotated residuals to detect a wrong covariance structure (e.g. wrong decay shape) is open (CONTEXT.md §15.3; FINDINGS.md: Ljung-Box power low in one setting). -->
+<!-- PIN (identifiability): frequency of sigma-hat = 0 only from a 6-data-set check; see temporal section. -->

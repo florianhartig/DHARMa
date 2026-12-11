@@ -28,7 +28,7 @@ DHARMa.ecdf <- function (x)
 #' @param observed a vector with the observed data.
 #' @param integerResponse is the response integer-valued? Only has an effect for method = "traditional".
 #' @param method the quantile randomization method used. See details.
-#' @param rotation optional rotation of the residuals. You can either provide as a known or estimated covariance matrix (e.g. when fitting an AR1 model), or use the argument "estimated", in which case the residual covariance will be approximated by simulations. See comments in details.
+#' @param rotation optional rotation of the residuals: either the covariance matrix of the response (e.g. from [getResponseCovariance]), or "estimated", in which case the covariance is estimated from the observed and simulated data. In [simulateResiduals] and [recalculateResiduals], "fitted" calculates the covariance with [getResponseCovariance]. See details.
 #'
 #' @details The function calculates residual quantiles from the simulated data. For continuous distributions and method = "traditional", this will simply be the value of the ecdf.
 #'
@@ -50,13 +50,20 @@ DHARMa.ecdf <- function (x)
 #'
 #' **Rotation (optional)**
 #'
-#' The getQuantile function includes an additional option to rotate residuals prior to calculating the quantile residuals. This option should ONLY be used when the fitted model includes a particular residual covariance structure, such as an AR1 or a spatial or phylogenetic CAR model.
+#' The getQuantile function includes an additional option to rotate residuals prior to calculating the quantile residuals. This option should ONLY be used when the fitted model includes a temporal, spatial or phylogenetic covariance structure, such as an AR1, spatial or phylogenetic random effect.
 #'
-#' For these models, residuals calculated from unconditional simulations will include the specified covariance structure, which will trigger e.g. temporal autocorrelation tests and can inflate type I errors of other tests. The idea of the rotation is to rotate the residual space according to the covariance structure of the fitted model, such that the rotated residuals are conditional independent (provided the fitted model is correct).
+#' For these models, residuals calculated from unconditional simulations will include the specified covariance structure, which will trigger e.g. temporal autocorrelation tests and can inflate type I errors of other tests. The idea of the rotation is to rotate the residual space according to the covariance structure of the fitted model, such that the rotated residuals are uncorrelated, and for linear Gaussian models independent (provided the fitted model is correct).
 #'
-#' If the residual covariance of the fitted model at the response scale can be extracted (e.g. when fitting gls type models), it would be best to extract it and provide this covariance matrix to the rotation option. If that is not the case, providing the argument "estimated" to rotation will estimate the covariance from the data simulated by the model. This is probably without alternative for GLMMs, where the covariance at the response scale is likely not known / provided, but note that this approximation will tend to have considerable error and may be slow to compute for high-dimensional data. If you try to estimate the rotation from simulations, you should set n as high as possible! See [testTemporalAutocorrelation] for a practical example.
+#' The rotation must use the covariance of the simulations, i.e. residuals should be simulated unconditionally (`simulateREs = "unconditional"` in [simulateResiduals]). Observed and simulated data are both multiplied by \eqn{L^{-1}}, where \eqn{L} is the lower Cholesky factor of the covariance matrix, before the quantile residuals are calculated. There are two options for the covariance matrix:
 #'
-#' The rotation of residuals implemented here is similar to the Variogram.lme() and Variongram.gls() functions in nlme package using the argument resType = "normalized".
+#' * The covariance of the response implied by the fitted model. For `glmmTMB` models, it is calculated by [getResponseCovariance] (`rotation = "fitted"` in [simulateResiduals]). Note that for non-Gaussian models, the covariance of the random effects on the link scale (e.g. from `VarCorr()`) is not the covariance of the response and over-corrects.
+#' * `"estimated"`: the covariance is estimated from the observed data together with the simulations. Because observed and simulated data enter the estimate symmetrically, the rotated observation is exchangeable with the rotated simulations if the model is correct, so the residuals are uniform for any number of simulations (in earlier DHARMa versions, the estimate used only the simulations, which made the residuals too wide unless the number of simulations was much larger than the number of observations). The precision of the estimated covariance, and thus how well the rotation removes the correlation, still depends on the number of simulations relative to the number of observations; with fewer than 5 simulations per observation, DHARMa shows a message. Estimating the covariance may be slow for many observations.
+#'
+#' The rows and columns of a covariance matrix must be in the order of the residuals. Because \eqn{L} is triangular, a rotated residual is a combination of its observation and the observations before it in the data. For spatial and phylogenetic data, which have no natural order, the individual rotated residuals therefore depend on the row order of the data (they are uncorrelated for any order). [testDispersion] uses the unrotated simulations and observations and is therefore not affected by the rotation.
+#'
+#' Tests on rotated residuals are typically strongly conservative, because the covariance (fitted, or estimated from simulations with the fitted parameters) was estimated from the same data: the fitted correlation parameters absorb the correlation at short lags (e.g. lag 1 for an AR1 model), and the fitted variances and fixed effects fix the spread and mean of the rotated residuals. For correct Gaussian AR1 models, temporal autocorrelation and uniformity tests rejected almost never at the 5 % level in simulations, so a non-significant result says little; tests that look beyond the fitted lags (e.g. [stats::Box.test] with several lags) are less affected. For non-Gaussian responses, the rotation removes the correlation, but the rotated residuals are not independent, so tests are only approximately valid. See [testTemporalAutocorrelation] for a practical example and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#'
+#' The rotation corresponds to the "normalized" residuals of `nlme::gls()` models (`residuals(fit, type = "normalized")`; see also `nlme::Variogram()` and `nlme::ACF()` with `resType = "normalized"`).
 #'
 #' @references
 #'
@@ -125,11 +132,17 @@ getQuantile <- function(simulations, observed, integerResponse,
 
     # optional rotation before PIT
     if(!is.null(rotation)){
-      if(is.character(rotation) && rotation == "estimated"){
-        covar = Matrix::nearPD(cov(t(simulations)))$mat
+      if(is.character(rotation) && identical(rotation, "estimated")){
+        if(nSim < 5 * n) message("DHARMa: rotation = \"estimated\" with ", nSim, " simulations for ", n, " residuals. With fewer than 5 simulations per residual, the estimated covariance is imprecise, which can reduce the power of residual tests. Consider increasing the number of simulations or using rotation = \"fitted\" (see ?getResponseCovariance).")
+        # fixes #664 (covariance from observation and simulations together, so that the rotated observation is exchangeable with the rotated simulations)
+        covar = Matrix::nearPD(cov(t(cbind(observed, simulations))))$mat
         L = t(as.matrix(Matrix::chol(covar)))
       }
-      else if(is.matrix(rotation)) L <- t(chol(rotation))
+      else if(is.matrix(rotation) || inherits(rotation, "Matrix")) {
+        if(any(dim(rotation) != n)) stop("DHARMa::getQuantile - the rotation matrix must have one row and one column per residual (", n, ").")
+        L <- t(chol(as.matrix(rotation)))
+      }
+      else if(is.character(rotation) && identical(rotation, "fitted")) stop("DHARMa::getQuantile - rotation = \"fitted\" is only available in simulateResiduals() and recalculateResiduals(). Otherwise, provide the covariance matrix, e.g. from getResponseCovariance().")
       else stop("DHARMa::getQuantile - wrong argument to rotation parameter.")
       observed <- forwardsolve(L, observed)
       simulations = forwardsolve(L, simulations)

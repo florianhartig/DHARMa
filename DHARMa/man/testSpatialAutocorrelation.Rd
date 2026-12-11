@@ -32,18 +32,13 @@ If plot = T, a plot will be produced showing each residual at its x,y position, 
 Testing for spatial autocorrelation requires unique x,y values - if you have several observations per location, either use the \link{recalculateResiduals} function to aggregate residuals per location (x and y given as formula, e.g. x = ~x, or as vectors with one value per observation are then aggregated automatically), or extract the residuals from the fitted object, and plot / test each of them independently for spatially repeated subgroups (a typical scenario would be repeated spatial observation, in which case one could plot / test each time step separately for temporal autocorrelation). Note that the latter must be done by hand, outside \link{testSpatialAutocorrelation}.
 }
 \note{
-Standard DHARMa simulations from models with (temporal / spatial / phylogenetic) conditional autoregressive terms will still have the respective temporal / spatial / phylogenetic correlation in the DHARMa residuals, unless the package you are using is modelling the autoregressive terms as explicit REs and is able to simulate conditional on the fitted REs. This has two consequences:
+For models with a temporal, spatial or phylogenetic covariance structure (e.g. an AR1, spatial or phylogenetic random effect), the standard DHARMa residuals are misleading, even if the model is correct:
 \enumerate{
-\item If you check the residuals for such a model, they will still show significant autocorrelation, even if the model fully accounts for this structure.
-\item Because the DHARMa residuals for such a model are not statistically independent anymore, other tests (e.g. dispersion, uniformity) may have inflated type I error, i.e. you will have a higher likelihood of spurious residual problems.
+\item Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model. Note that for some covariance structures (e.g. the spatial structures in glmmTMB), conditional simulations are not available, and DHARMa falls back to unconditional simulations.
+\item Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 }
 
-There are three (non-exclusive) routes to address these issues when working with spatial / temporal / phylogenetic / other autoregressive models:
-\enumerate{
-\item Simulate conditional on the fitted CAR structures (see conditional simulations in the help of \link{simulateResiduals}).
-\item Rotate simulations prior to residual calculations (see parameter rotation in \link{simulateResiduals}).
-\item Use custom tests / plots that explicitly compare the correlation structure in the simulated data to the correlation structure in the observed data.
-}
+To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in \link{simulateResiduals} and \link{recalculateResiduals}, see \link{getQuantile}): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see \link{getResponseCovariance}); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals. Tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal test and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 }
 \examples{
 testData = createData(sampleSize = 40, family = gaussian())
