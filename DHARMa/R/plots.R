@@ -6,7 +6,7 @@
 #' @param ... further options for [plotResiduals]. Consider in particular parameters quantreg, rank and asFactor. xlab, ylab and main passed here only change the right panel (the residual plot); use [plotResiduals] and [plotQQunif] to fully control the labels of the individual plots.
 #' @param title the title for both panels (plotted via mtext, outer = TRUE).
 #'
-#' @details The function creates a plot with two panels. The left panel is a uniform qq plot (calling [plotQQunif]), and the right panel shows residuals against predicted values (calling [plotResiduals]), with outliers as a star/asterisk and highlighted in red if outlier test is significant (default color but see Note).
+#' @details The function creates a plot with two panels. The left panel is a uniform qq plot (calling [plotQQunif]), and the right panel shows residuals against predicted values (calling [plotResiduals]), with outliers (observations outside the range of all simulations) as a star/asterisk and highlighted in red if outlier test is significant (default color but see Note).
 #'
 #' Very briefly, we would expect that a correctly specified model shows:
 #'
@@ -46,7 +46,7 @@ plot.DHARMa <- function(x, title = "DHARMa residual", ...){
 #' @param xlab plot x-axis label.
 #' @param cex.main plot cex.main.
 #' @param ... other arguments to be passed on to hist().
-#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
+#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see [testOutliers]) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R
 #' @export
@@ -54,15 +54,19 @@ hist.DHARMa <- function(x,
                         breaks = seq(-0.02, 1.02, len = 53),
                         col = c(.Options$DHARMaSignalColor,rep("lightgrey",50), .Options$DHARMaSignalColor),
                         main = "Hist of DHARMa residuals",
-                        xlab = "Residuals (outliers are marked red)",
+                        xlab = "Residuals (outliers are highlighted)",
                         cex.main = 1,
                         ...){
 
   x = ensureDHARMa(x, convert = TRUE)
 
   val = x$scaledResiduals
-  val[val == 0] = -0.01
-  val[val == 1] = 1.01
+  lower = isOutlier(val, x$nSim, "lower")
+  upper = isOutlier(val, x$nSim, "upper")
+  # residuals between the outer cells are stretched to (0, 1), otherwise the bins next to the outliers are almost empty (#653)
+  if(!is.null(x$nSim)) val = (val * (x$nSim + 1) - 1) / (x$nSim - 1)
+  val[lower] = -0.01
+  val[upper] = 1.01
 
   hist(val, breaks = breaks, col = col, main = main, xlab = xlab, cex.main = cex.main, ...)
 }
@@ -116,31 +120,28 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
   do.call(gap::qqunif, append(list(simulationOutput$scaledResiduals), a))
 
   # p-value and interpretation after an arrow (#563); plotmath arrow, as Unicode arrows fail in pdf()
-  testLegend = function(position, label, p, problem, noProblem, pad = NULL){
-    significant = isTRUE(p < 0.05)
-    interpretation = if(is.na(p)) "Test not available" else if(significant) problem else noProblem
+  testLegend = function(position, label, p, texts, above = TRUE, pad = NULL){
+    testResult = interpretTest(p, texts, above)
     legend(position,
            as.expression(c(pad, paste0(label, "p=", round(p, digits = 5)),
-                           bquote(symbol("\256") ~ "" ~ .(interpretation)))), # ~ "" ~ keeps a space on cairo devices
-           text.col = if(significant) .Options$DHARMaSignalColor else "black", bty = "n")
+                           bquote(symbol("\256") ~ "" ~ .(testResult$text)))), # ~ "" ~ keeps a space on cairo devices
+           text.col = testResult$col, bty = "n")
   }
 
   if(testUniformity == TRUE){
     temp = testUniformity(simulationOutput, plot = FALSE)
-    testLegend("topleft", "KS test: ", temp$p.value, "Distribution problem", "No distribution problem")
+    testLegend("topleft", "KS test: ", temp$p.value, testTexts$uniformity)
   }
 
   if(testOutliers == TRUE){
     temp = testOutliers(simulationOutput, plot = FALSE)
-    expected = if(is.null(temp$null.value)) mean(temp$conf.int) else temp$null.value # bootstrap: centre of the 95% bootstrap interval
-    testLegend("bottomright", "Outlier test: ", temp$p.value,
-               if(isTRUE(temp$estimate > expected)) "Too many outliers" else "Too few outliers", "No outlier problem")
+    testLegend("bottomright", "Outlier test: ", temp$p.value, testTexts$outliers, moreOutliers(temp))
   }
 
   if(testDispersion == TRUE){
     temp = testDispersion(simulationOutput, plot = FALSE)
     testLegend("topleft", paste0("Dispersion ", round(temp$statistic, digits = 2), ", "), temp$p.value,
-               if(isTRUE(temp$statistic > 1)) "Overdispersion" else "Underdispersion", "No dispersion problem",
+               testTexts$dispersion, temp$statistic > 1,
                pad = if(testUniformity == TRUE) rep("", 3)) # below the KS test legend
   }
 
@@ -162,11 +163,11 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #' @param quantiles for a quantile regression, which quantiles should be plotted. Default is 0.25, 0.5, 0.75.
 #' @param absoluteDeviation if T, switch from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as 2 * abs(res - 0.5)). The purpose of this is to test explicitly for heteroskedasticity, see details.
 #' @param ... additional arguments to plot / boxplot. Ignored if several panels are plotted.
-#' @details The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate 95% confidence intervals of the quantile estimates (1.96 * standard error).
+#' @details The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with [testQuantiles].
 #'
-#' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). See the note below to change the highlighting color of the outliers.
+#' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). Only observations strictly outside the range of all simulations are marked ([outliers] with strict = TRUE); the outlier test also counts a random share of the observations tied with the most extreme simulations. See the note below to change the highlighting color of the outliers.
 #'
-#' To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the quantiles of the residuals deviate significantly from these expectations, using [testQuantiles]. If so, the significant quantile regression is highlighted in red (as default) and a warning is displayed in the plot. See the note below to change the color of significant quantile lines.
+#' To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the quantiles of the residuals deviate from these expectations, in their level or along the predictor, using [testQuantiles] (the test does not use the fitted quantile regressions). The plot title shows the result of the combined test for all quantiles; if it is significant, the quantile regressions whose test is also significant are highlighted in red (as default). See the note below to change the color of significant quantile lines.
 #'
 #' Overdispersion typically manifests itself as Q1 (0.25) deviating towards 0 and Q3 (0.75) deviating towards 1. Heteroskedasticity manifests itself as non-parallel quantile lines. To diagnose heteroskedasticity and overdispersion, it can be helpful to additionally plot the absolute deviation of the residuals from the mean expectation of 0.5, using the option absoluteDeviation = T. In this case, we would again expect Q1-Q3 quantile lines at 0.25, 0.5, 0.75, but greater dispersion (also locally in the case of heteroskedasticity) always manifests itself in deviations towards 1.
 #'
@@ -209,6 +210,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   simOut <- simulationOutput
   simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
   res = simulationOutput$scaledResiduals
+  outlier = plotOutlier(simulationOutput) # before the transformation to absolute deviations
 
   if(absoluteDeviation == TRUE){
     res = 2 * abs(res - 0.5)
@@ -320,6 +322,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
 
     pred = pred[group == groupLevel]
     res = res[group == groupLevel]
+    outlier = outlier[group == groupLevel]
   }
 
 
@@ -361,6 +364,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   # categorical plot
   if(is.factor(pred)){
     a$p.outliers = if(is.vector(simOut)) NA else testOutliers(simOut, plot = FALSE)$p.value
+    a$outlier = outlier
     simulationOutput$scaledResiduals = res
     do.call(testCategorical,
             append(list(simulationOutput = simulationOutput, catPred = pred,
@@ -370,7 +374,6 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   } else{
 
     # color/shape outliers according to significance of outlier test, related to issue #453
-    outlier <- res == 0 | res == 1
     if(is.vector(simOut)) {
       message("Outliers will not be displayed in the plot when simulationOutput is not a DHARMa object.")
       defaultCol = blackcol
@@ -427,25 +430,18 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
       out = testQuantiles(res, pred, quantiles = quantiles, plot = FALSE,
                           rank = rank)
 
-      if(any(out$pvals < 0.05) || out$p.value <= 0.05){
-        main = paste(main, "Quantile deviations detected (red curves)", sep ="\n")
-        if(out$p.value <= 0.05){
-          main = paste(main, "Combined quantile test significant", sep ="\n")
-        } else {
-          main = paste(main, "Combined quantile test n.s.", sep ="\n")
-        }
-        maincol = .Options$DHARMaSignalColor
-      } else {
-        main = paste(main, "No significant problems detected", sep ="\n")
-        maincol = "black"
-      }
+      testResult = interpretTest(out$p.value, testTexts$quantiles)
+      main = paste(main, paste("Combined quantile test:", testResult$text), sep = "\n")
+      maincol = testResult$col
+      if(any(sapply(seq_along(quantiles), function(i) all(is.na(out$predictions[, 2*i]))))) main = paste(main, "Some quantile regressions failed", sep = "\n")
 
       title(main = main, cex.main = 0.8,
             col.main = maincol, line = 1)
 
       for(i in 1:length(quantiles)){
 
-        lineCol = ifelse(out$pvals[i] <= 0.05, .Options$DHARMaSignalColor, "black")
+        # red only if the combined test is significant, to keep the error rate of the plot at 5 % (#185)
+        lineCol = interpretTest(if(isTRUE(out$p.value < 0.05)) out$pvals[i] else NA, testTexts$quantiles)$col
 
         abline(h = quantiles[i], col = lineCol, lwd = 0.5, lty = 2)
         polygon(c(out$predictions$pred, rev(out$predictions$pred)),

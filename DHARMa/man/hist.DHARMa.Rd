@@ -7,7 +7,7 @@
 \method{hist}{DHARMa}(x, breaks = seq(-0.02, 1.02, len = 53),
   col = c(.Options$DHARMaSignalColor, rep("lightgrey", 50),
   .Options$DHARMaSignalColor), main = "Hist of DHARMa residuals",
-  xlab = "Residuals (outliers are marked red)", cex.main = 1, ...)
+  xlab = "Residuals (outliers are highlighted)", cex.main = 1, ...)
 }
 \arguments{
 \item{x}{a DHARMa simulation output (class DHARMa).}
@@ -28,7 +28,7 @@
 The function produces a histogram from a DHARMa output. Outliers are marked in red.
 }
 \details{
-The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
+The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see \link{testOutliers}) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
 }
 \examples{
 testData = createData(sampleSize = 200, family = poisson(),

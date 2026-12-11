@@ -2,7 +2,7 @@
 % Please edit documentation in R/tests.R
 \name{quantileScoreTest}
 \alias{quantileScoreTest}
-\title{Score test for the location of quantiles of the residuals}
+\title{Test for the location of quantiles of the residuals}
 \usage{
 quantileScoreTest(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 }
@@ -15,12 +15,12 @@ quantileScoreTest(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 
 \item{maxDegree}{maximum degree of the polynomials}
 
-\item{nRep}{number of simulations of the null distribution}
+\item{nRep}{number of simulations of the null distributions}
 }
 \value{
 p-values of the joint test for all quantiles, followed by one p-value per quantile
 }
 \description{
-Under H0, the indicators 1(res <= q) are Bernoulli(q) and independent of the predictor. Their deviations from q are projected on orthonormal polynomials of the predictor up to degree maxDegree; the test statistic is the smallest chi-squared p-value over the polynomial degrees, and its null distribution is simulated from uniform residuals.
+Combined level and shape test of the quantiles of the residuals, see the details in \link{testQuantiles}: combined by Bonferroni, or the level part alone if the shape part cannot be calculated.
 }
 \keyword{internal}

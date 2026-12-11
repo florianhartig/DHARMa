@@ -2,7 +2,7 @@ Package: DHARMa
 Title: Residual Diagnostics for Hierarchical (Multi-Level / Mixed) Regression Models
 Version: 0.5.2
 Date: 2026-11-07
-Authors@R: c(person("Florian", "Hartig", email = "florian.hartig@biologie.uni-regensburg.de", role = c("aut", "cre"), comment=c(ORCID="0000-0002-6255-9059")), person("Lukas", "Lohse", role = "ctb"), person("Melina", "de Souza Leite", role = "ctb", comment=c(ORCID="0000-0003-0505-0667")),  person("Cosmina", "Werneke", role = "ctb", comment=c(ORCID="0009-0008-7629-2173")))
+Authors@R: c(person("Florian", "Hartig", email = "florian.hartig@biologie.uni-regensburg.de", role = c("aut", "cre", "cph"), comment=c(ORCID="0000-0002-6255-9059")), person("Lukas", "Lohse", role = "ctb"), person("Melina", "de Souza Leite", role = "ctb", comment=c(ORCID="0000-0003-0505-0667")),  person("Cosmina", "Werneke", role = "ctb", comment=c(ORCID="0009-0008-7629-2173")))
 Description: Uses a simulation-based approach to create readily
   interpretable scaled (quantile) residuals for fitted generalized linear (mixed)
   models. Currently supported are linear and generalized linear (mixed) models from
@@ -40,7 +40,7 @@ Suggests:
     mgcv,
     mgcViz (>= 0.1.9),
     spaMM (>= 3.2.0),
-    GLMMadaptive,
+    GLMMadaptive (>= 0.9-9),
     glmmTMB (>= 1.1.2.3),
     phylolm (>= 2.6.5),
     brms

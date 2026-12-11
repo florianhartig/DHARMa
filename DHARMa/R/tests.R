@@ -66,17 +66,19 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param predictor an optional predictor variable to be used, instead of the predicted response (default). See details.
 #' @param rank if TRUE, the values provided in predictor will be rank transformed. This will usually make patterns easier to spot visually, especially if the distribution of the predictor is skewed.
-#' @param quantiles the quantiles to be tested.
+#' @param quantiles the quantiles to be tested (distinct values strictly between 0 and 1).
 #' @param plot if TRUE, the function will create an additional plot.
 #' @details The function tests whether the quantiles of the residuals deviate from their expected location (because of the uniform distribution, the expected location is 0.5 for the 0.5 quantile), either overall or as a function of the predictor.
 #'
-#' Under H0, the indicators residual <= q are Bernoulli(q) distributed and independent of the predictor. The test projects their deviations from q on orthogonal polynomials of the predictor (up to degree 10), and uses the smallest chi-squared p-value over the polynomial degrees as test statistic. Its distribution under H0 is simulated (1000 simulations with a fixed random seed; the smallest possible p-value is thus 1/1001) from uniform residuals or, for more than 10000 residuals, from the asymptotic normal distribution of the scores, so the p-values are calibrated also for small data sets. The p-value of each quantile (`pvals`) is calculated in the same way for this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets (see <https://github.com/florianhartig/DHARMa/issues/185>).
+#' Under H0, the residuals are uniformly distributed, so that each quantile curve should lie on the horizontal line at q. The test combines two parts: the level part tests whether the share of residuals <= q equals q (per quantile an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals). The shape part tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE): their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is used as test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, from the asymptotic normal distribution of the scores. Both parts are combined by Bonferroni (twice the smaller p-value); if the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used. The simulations of the test use 1000 replicates with a fixed random seed (the qgam fits can change the random state of the session), so the smallest possible p-value of the shape part is 1/1001, and p-values are calibrated also for small data sets. The p-value of each quantile (`pvals`) is calculated in the same way for this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets (see <https://github.com/florianhartig/DHARMa/issues/185>).
+#'
+#' Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for [testUniformity].
 #'
 #' The quantile regressions (via package qgam) are only used for the plot and for the returned `predictions`.
 #'
 #' Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), but then you need to remove rows that were excluded by the model due to NAs by hand. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument `form` in [plotResiduals]. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use [testCategorical].
 #'
-#' When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile is significant. The shaded gray areas indicate 95% confidence intervals of the quantile estimates (1.96 * standard error) of qgam; they are approximate and need not agree with the test.
+#' When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile and the overall test are significant. The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
 #'
 #' @author Florian Hartig
 #' @example inst/examples/testQuantilesHelp.R
@@ -134,7 +136,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
       }
     }
 
-    out$method = "Score test for the location of quantiles"
+    out$method = "Test for the location of quantiles (level and shape)"
     out$alternative = "both"
     out$pvals = pval[-1]
     out$p.value = pval[1]
@@ -156,15 +158,15 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
   return(out)
 }
 
-#' Score test for the location of quantiles of the residuals
+#' Test for the location of quantiles of the residuals
 #'
-#' Under H0, the indicators 1(res <= q) are Bernoulli(q) and independent of the predictor. Their deviations from q are projected on orthonormal polynomials of the predictor up to degree maxDegree; the test statistic is the smallest chi-squared p-value over the polynomial degrees, and its null distribution is simulated from uniform residuals.
+#' Combined level and shape test of the quantiles of the residuals, see the details in [testQuantiles]: combined by Bonferroni, or the level part alone if the shape part cannot be calculated.
 #'
 #' @param res scaled residuals
 #' @param pred predictor
 #' @param quantiles quantiles to test
 #' @param maxDegree maximum degree of the polynomials
-#' @param nRep number of simulations of the null distribution
+#' @param nRep number of simulations of the null distributions
 #' @return p-values of the joint test for all quantiles, followed by one p-value per quantile
 #' @keywords internal
 quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000){
@@ -175,29 +177,52 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 
   n = length(res)
   m = length(quantiles)
-  degree = max(0, min(maxDegree, length(unique(pred)) - 1, n - 2))
-  basis = qr.Q(qr(cbind(rep(1, n), if(degree > 0) stats::poly(pred, degree))))
-  k = ncol(basis)
-  covariance = outer(quantiles, quantiles, pmin) - outer(quantiles, quantiles)
-  covInverse = solve(covariance)
+  pValue = function(observed, simulated) (rowSums(matrix(simulated, nrow = length(observed)) <= observed) + 1) / (nRep + 1)
+  # inverse and rank of a covariance matrix that can be singular, e.g. if no residual lies between two quantiles
+  pseudoInverse = function(covariance){
+    e = eigen(covariance, symmetric = TRUE)
+    keep = e$values > 1e-10 * max(e$values, 0)
+    list(inverse = e$vectors[, keep, drop = FALSE] %*% (t(e$vectors[, keep, drop = FALSE]) / e$values[keep]), rank = sum(keep))
+  }
 
-  scores = function(u) crossprod(basis, outer(u, quantiles, "<=") - rep(quantiles, each = n))
+  # level: share of residuals <= q equals q
+  indicators = outer(res, quantiles, "<=")
+  counts = colSums(indicators)
+  levelInverse = solve(outer(quantiles, quantiles, pmin) - outer(quantiles, quantiles))
+  levelStat = function(cnt) -sum(((cnt - n * quantiles) %*% levelInverse) * (cnt - n * quantiles)) / n
+  qOrder = order(quantiles) # counts of uniform residuals below the sorted quantiles are cumulated multinomial counts
+  simulatedCounts = apply(stats::rmultinom(nRep, n, diff(c(0, quantiles[qOrder], 1))), 2, function(x) cumsum(x)[seq_len(m)][order(qOrder)])
+  level = c(pValue(levelStat(counts), apply(matrix(simulatedCounts, nrow = m), 2, levelStat)),
+            sapply(1:m, function(i) stats::binom.test(counts[i], n, quantiles[i])$p.value))
+
+  # shape: indicators change along the predictor (degrees 1 to maxDegree), permutation null
+  degree = min(maxDegree, length(unique(pred)) - 1, n - 2)
+  while(degree > 0 && inherits(try(stats::poly(pred, degree), silent = TRUE), "try-error")) degree = degree - 1
+  covariance = crossprod(indicators) / n - outer(counts / n, counts / n)
+  if(degree < 1 || all(diag(covariance) <= 0)) return(level)
+  basis = qr.Q(qr(cbind(rep(1, n), stats::poly(pred, degree))))[, -1, drop = FALSE]
+  k = ncol(basis)
+  covInverse = pseudoInverse(covariance)
+  variances = pmax(diag(covariance), .Machine$double.eps) # constant indicators give zero scores
   minP = function(S){
-    joint = cumsum(rowSums((S %*% covInverse) * S))
-    single = matrix(apply(S^2, 2, cumsum), nrow = k) / rep(diag(covariance), each = k)
-    c(min(stats::pchisq(joint, (1:k) * m, lower.tail = FALSE)),
+    joint = cumsum(rowSums((S %*% covInverse$inverse) * S))
+    single = matrix(apply(S^2, 2, cumsum), nrow = k) / rep(variances, each = k)
+    c(min(stats::pchisq(joint, (1:k) * covInverse$rank, lower.tail = FALSE)),
       apply(matrix(stats::pchisq(single, 1:k, lower.tail = FALSE), nrow = k), 2, min))
   }
-
-  observed = minP(scores(res))
-  # exact null distribution; for large n, the asymptotic normal distribution of the scores
-  if(n <= 10000) simulated = replicate(nRep, minP(scores(stats::runif(n))))
+  centred = indicators - rep(counts / n, each = n)
+  observed = minP(crossprod(basis, centred))
+  if(n <= 10000) simulated = replicate(nRep, minP(crossprod(basis, centred[sample.int(n), , drop = FALSE])))
   else {
-    rootCovariance = chol(covariance)
+    # asymptotic normal distribution of the scores under permutation
+    e = eigen(covariance, symmetric = TRUE)
+    rootCovariance = t(e$vectors %*% (t(e$vectors) * sqrt(pmax(e$values, 0))))
     simulated = replicate(nRep, minP(matrix(stats::rnorm(k * m), nrow = k) %*% rootCovariance))
   }
-  simulated = matrix(simulated, nrow = m + 1)
-  return((rowSums(simulated <= observed) + 1) / (nRep + 1))
+  shape = pValue(observed, simulated)
+
+  # combination of both parts by Bonferroni
+  return(pmin(1, 2 * pmin(level, shape)))
 }
 
 
@@ -205,7 +230,7 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 
 #' Test for outliers
 #'
-#' This function tests if the number of observations outside the simulation envelope are larger or smaller than expected
+#' This function tests if the number of observations outside the simulation envelope (for discrete responses, also a random share of those tied with the most extreme simulations, see details) are larger or smaller than expected
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param alternative a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" (default) compared to the simulated null hypothesis.
@@ -215,15 +240,15 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 #' @param plot if TRUE, the function will create an additional plot.
 #' @param plotBootstrap if plot should be produced of outlier frequencies calculated under the bootstrap. Only used at type = "bootstrap".
 #' @param plotBoostrap deprecated, use plotBootstrap instead.
-#' @details DHARMa residuals are created by simulating from the fitted model, and comparing the simulated values to the observed data. It can occur that all simulated values are higher or smaller than the observed data, in which case they get the residual value of 0 and 1, respectively. I refer to these values as simulation outliers, or simply outliers.
+#' @details DHARMa residuals are created by simulating from the fitted model, and comparing the simulated values to the observed data. It can occur that all simulated values are higher or smaller than the observed data, in which case they get a residual < 1/(nSim + 1) or > nSim/(nSim + 1) (exactly 0 or 1 for method = "traditional" or refit = TRUE, see [getQuantile]). I refer to these values as simulation outliers, or simply outliers. For discrete responses, observations that are equal to the smallest or largest simulated values can also fall into these outer cells (with probability 1/(t + 1), with t the number of tied simulations), so that the outlier frequency under H0 is the same as for continuous responses. Which of several tied observations is flagged is random; to identify individual observations, use those strictly outside the simulation range ([outliers] with strict = TRUE).
 #'
 #' Because no data was simulated in the range of the observed values, we don't know "how strongly" these values deviate from the model expectation, so the term "outlier" should be used with a grain of salt. It is not a judgment about the magnitude of the residual deviation, but simply a dichotomous sign that we are outside the simulated range. Moreover, the number of outliers will decrease as we increase the number of simulations.
 #'
-#' To test if the outliers are a concern, testOutliers implements 2 options (bootstrap, binomial), which can be chosen via the parameter "type". The third option (default) chooses bootstrap for integer-valued distributions with nObs <= 500, and else binomial. For residuals recalculated with [recalculateResiduals], nObs is the number of recalculated residuals.
+#' To test if the outliers are a concern, testOutliers implements 2 options (bootstrap, binomial), which can be chosen via the parameter "type". The third option (default) chooses bootstrap for residuals with method = "traditional" (incl. refit = TRUE) with duplicated non-integer simulated values and nObs <= 500, and else binomial. For residuals recalculated with [recalculateResiduals], nObs is the number of recalculated residuals.
 #'
-#' The binomial test considers that under the null hypothesis that the model is correct, and for continuous distributions (i.e. data and the model distribution are identical and continuous), the probability that a given observation is higher than all simulations is 1/(nSim +1), and binomial distributed. The testOutlier function can test this null hypothesis via type = "binomial". In principle, it would be nice if we could extend this idea to integer-valued distributions, which are randomized via the PIT procedure (see [simulateResiduals]); the rate of "true" outliers is more difficult to calculate, and in general not 1/(nSim +1). The testOutlier function implements a small tweak that calculates the rate of residuals that are closer than 1/(nSim+1) to the 0/1 border, which roughly occur at a rate of nData /(nSim +1). This approximate value, however, is generally not exact, and may be particularly off non-bounded integer-valued distributions (such as Poisson or Negative Binomial).
+#' The binomial test considers that under the null hypothesis that the model is correct (i.e. observations and simulations come from the same distribution), the probability that a given observation is higher (lower) than all simulations is 1/(nSim + 1), so that the number of outliers is binomially distributed. This expectation is exact for continuous responses, for PIT residuals (also of discrete responses, because ties are broken at random, see [getQuantile]), and for integer-valued responses with method = "traditional" (because of the randomization of integer values). It does not hold for method = "traditional" with discrete non-integer responses (duplicate non-integer values in the simulations), because observations tied with the smallest or largest simulations are not counted as outliers, so that the binomial test finds too few outliers. For fitted models (and refit = TRUE), the expectation is approximate, and the test is usually slightly conservative. If only few outliers are expected (nObs * 2/(nSim + 1) below about 2, e.g. nObs = 200 with nSim = 250), the two-sided binomial test is conservative and has little power, also for a correct model with known parameters.
 #'
-#' For this reason, the testOutlier function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers. It is recommended to use the bootstrap for integer-valued distributions (and integer-valued only, because it has no advantage for continuous distributions, ideally with reasonably high values of nSim and nBoot (I recommend at least 1000 for both)). Because of the high runtime, however, this option is switched off for type = default when nObs > 500.
+#' For this reason, the testOutlier function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations. Because the null distribution is estimated from the simulations, the bootstrap test rejects slightly too often for small nSim (e.g. in up to 10% instead of 5% of the cases under H0 with nSim = 50 and nBoot = 50), so it should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). Because of the high runtime, type = "default" does not use it when nObs > 500.
 #'
 #' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 #'
@@ -247,21 +272,22 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
   data.name = deparse(substitute(simulationOutput)) # remember: needs to be called before ensureDHARMa
   simulationOutput = ensureDHARMa(simulationOutput, convert = "Model")
 
+  simResp = if(isTRUE(simulationOutput$refit)) simulationOutput$refittedResiduals else simulationOutput$simulatedResponse
+
+  # the binomial expectation is exact except for traditional residuals with duplicated
+  # non-integer simulated values, which getQuantile() does not randomize (#653)
+  nonIntegerTies = !identical(simulationOutput$method, "PIT") && !isTRUE(simulationOutput$integerResponse) && {
+    v = as.vector(simResp)
+    any(v[duplicated(v)] %% 1 != 0, na.rm = TRUE)
+  }
   if(type == "default"){
-    if(simulationOutput$integerResponse == FALSE) type = "binomial"
-    else{
-      if(simulationOutput$nObs > 500) type = "binomial"
-      else type = "bootstrap"
-    }
+    type = if(nonIntegerTies && simulationOutput$nObs <= 500) "bootstrap" else "binomial"
   }
 
-  # using the binomial test, not exact
   if(type == "binomial"){
 
     # calculation of outliers
-    if(margin == "both")  outliers = sum(simulationOutput$scaledResiduals < (1/(simulationOutput$nSim+1))) + sum(simulationOutput$scaledResiduals > (1-1/(simulationOutput$nSim+1)))
-    if(margin == "upper") outliers = sum(simulationOutput$scaledResiduals > (1-1/(simulationOutput$nSim+1)))
-    if(margin == "lower") outliers = sum(simulationOutput$scaledResiduals < (1/(simulationOutput$nSim+1)))
+    outliers = sum(isOutlier(simulationOutput$scaledResiduals, simulationOutput$nSim, margin))
 
     # calculations of trials and H0
     outFreqH0 = 1/(simulationOutput$nSim +1) * ifelse(margin == "both", 2, 1)
@@ -270,47 +296,32 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
     out = binom.test(outliers, trials, p = outFreqH0, alternative = alternative)
 
     # overwrite information in binom.test
-    out$method = "DHARMa outlier test based on exact binomial test with approximate expectations"
+    out$method = paste0("DHARMa outlier test based on exact binomial test", if(nonIntegerTies) " with approximate expectations")
     out$data.name = data.name
     out$margin = margin
     names(out$statistic) = paste("outliers at", margin, "margin(s)")
     names(out$parameter) = "observations"
     names(out$estimate) = paste("frequency of outliers (expected:", out$null.value,")")
 
-    if (simulationOutput$integerResponse == T & out$p.value < 0.05) message("DHARMa::testOutliers: type = 'binomial' may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details")
-
-    if (plotBootstrap == T) message("DHARMa::testOutliers: plotBootstrap = TRUE is ignored because the binomial test is used (type = 'binomial', or type = 'default' with non-integer response or nObs > 500). Use type = 'bootstrap' to get the bootstrap plot.")
+    if (plotBootstrap == T) message("DHARMa::testOutliers: plotBootstrap = TRUE is ignored because the binomial test is used (type = 'binomial', or type = 'default', see ?testOutliers). Use type = 'bootstrap' to get the bootstrap plot.")
 
     if(plot == T) {
 
       hist(simulationOutput, main = "")
 
-      main = ifelse(out$p.value <= 0.05,
-                    "Outlier test significant",
-                    "Outlier test n.s.")
-
-      title(main = main, cex.main = 1,
-            col.main = ifelse(out$p.value <= 0.05, .Options$DHARMaSignalColor, "black"))
+      testResult = interpretTest(out$p.value, testTexts$outliers, moreOutliers(out))
+      title(main = paste("Outlier test:", testResult$text), cex.main = 1, col.main = testResult$col)
 
     }
 
   } else {
 
-    if(margin == "both")  outliers = mean(simulationOutput$scaledResiduals == 0) +
-        mean(simulationOutput$scaledResiduals == 1)
-    if(margin == "upper") outliers = mean(simulationOutput$scaledResiduals == 1)
-    if(margin == "lower") outliers = mean(simulationOutput$scaledResiduals == 0)
+    outliers = mean(isOutlier(simulationOutput$scaledResiduals, simulationOutput$nSim, margin))
 
 
     # Bootstrapping to compare to expected
 
-    simIndices = 1:simulationOutput$nSim
     nSim = simulationOutput$nSim
-    if(simulationOutput$refit == T){
-      simResp = simulationOutput$refittedResiduals
-    } else {
-      simResp = simulationOutput$simulatedResponse
-    }
     resMethod = simulationOutput$method
     resInteger = simulationOutput$integerResponse
 
@@ -324,18 +335,19 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 
     for (i in 1:nBoot){
 
-      #sel = -i
-      sel = sample(simIndices[-i], size = nSim, replace = T)
+      # simulation i against the other nSim - 1 simulations; resampling nSim of them
+      # with replacement overestimated the outlier frequency under H0 (#653)
+      # messages about duplicated values were already shown when the residuals were created
+      residuals <- suppressMessages(getQuantile(simulations = simResp[, -i, drop = FALSE],
+                                                observed = simResp[,i],
+                                                integerResponse = resInteger,
+                                                method = resMethod))
 
-      residuals <- getQuantile(simulations = simResp[,sel],
-                               observed = simResp[,i],
-                               integerResponse = resInteger,
-                               method = resMethod)
-
-      if(margin == "both")  frequBoot[i] = mean(residuals == 1) + mean(residuals == 0)
-      else if(margin == "upper") frequBoot[i] = mean(residuals == 1)
-      else if(margin == "lower") frequBoot[i] = mean(residuals == 0)
+      # rescaled from the expectation with nSim - 1 simulations to nSim simulations (#653)
+      frequBoot[i] = mean(isOutlier(residuals, nSim - 1, margin)) * nSim / (nSim + 1)
     }
+    # simulations with NA values (e.g. failed refits) give no bootstrap value
+    frequBoot = frequBoot[!is.na(frequBoot)]
 
     out = list()
     class(out) = "htest"
@@ -367,12 +379,8 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 
       hist(simulationOutput, main = "")
 
-      main = ifelse(out$p.value <= 0.05,
-                    "Outlier test significant",
-                    "Outlier test n.s.")
-
-      title(main = main, cex.main = 1,
-            col.main = ifelse(out$p.value <= 0.05, .Options$DHARMaSignalColor, "black"))
+      testResult = interpretTest(out$p.value, testTexts$outliers, moreOutliers(out))
+      title(main = paste("Outlier test:", testResult$text), cex.main = 1, col.main = testResult$col)
 
     }
   }
@@ -394,7 +402,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 #' @param ... additional arguments to boxplot.
 #' @details The function tests for two common problems: are residuals within each group distributed according to model assumptions, and is the variance between groups heterogeneous.
 #'
-#'  The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red, and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant. For information on definition and interpretation of outliers, see [testOutliers].
+#'  The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red, and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant; as in [plotResiduals], only observations strictly outside the range of all simulations are marked. For information on definition and interpretation of outliers, see [testOutliers].
 #'
 #'  The test for homogeneity of variances is done with a Levene test. A significant p-value means that group variances are not constant. In this case, you should consider modelling variances, e.g. via ~dispformula in glmmTMB.
 #'
@@ -435,14 +443,14 @@ testCategorical <- function(simulationOutput, catPred,
 
     # boxplot outliers are hidden, residuals are shown as points or outlier stars below
     bxArgs = append(list(formula = res ~ catPred, ylim = c(0,1), axes = FALSE, outline = FALSE),
-                    a[!names(a) %in% c("main", "col", "pch", "xlim", "ylim", "horizontal", "p.outliers")])
+                    a[!names(a) %in% c("main", "col", "pch", "xlim", "ylim", "horizontal", "p.outliers", "outlier")])
     do.call(boxplot, append(bxArgs, list(col = ifelse(out$uniformity$p.value.cor < 0.05, .Options$DHARMaSignalColor, "lightgrey"))))
 
     # add jitter points onto boxplots (issue #562)
     x = jitterPredictor(as.numeric(catPred), jitterPoints)
     blackcol = rgb(0, 0, 0, alpha = max(0.1, 1 - 3 * length(res) / switchScatter))
     if(is.na(a$p.outliers)) message("Outliers will not be displayed in the plot when simulationOutput is not a DHARMa object.")
-    outlier = !is.na(a$p.outliers) & (res == 0 | res == 1)
+    outlier = !is.na(a$p.outliers) & (if(is.null(a[["outlier"]])) plotOutlier(simulationOutput) else a[["outlier"]]) # from plotResiduals: before absoluteDeviation
     sigOutliers = !is.na(a$p.outliers) && a$p.outliers < 0.05
 
     if (smoothScatter == FALSE) {
@@ -457,13 +465,13 @@ testCategorical <- function(simulationOutput, catPred,
     axis(2, at=c(0, quantiles, 1))
     abline(h = quantiles, lty = 2)
 
-    title(ifelse(any(out$uniformity$p.value.cor < 0.05), "Within-group deviations from uniformity significant", "Within-group deviation from uniformity n.s."),
-          col.main = ifelse(any(out$uniformity$p.value.cor < 0.05), .Options$DHARMaSignalColor, "black"),
-          line = 1, cex.main = 0.8)
+    p = out$uniformity$p.value.cor
+    testResult = interpretTest(if(all(is.na(p))) NA else min(p, na.rm = TRUE), testTexts$categorical)
+    title(paste("KS tests per group:", testResult$text), col.main = testResult$col, line = 1, cex.main = 0.8)
 
     if(length(out) > 1) {
-      title(ifelse(out$homogeneity$`Pr(>F)`[1] < 0.05, "Levene Test for homogeneity of variance significant", "Levene Test for homogeneity of variance n.s."),
-            col.main = ifelse(out$homogeneity$`Pr(>F)`[1] < 0.05, .Options$DHARMaSignalColor, "black"), cex.main = 0.8)
+      testResult = interpretTest(out$homogeneity$`Pr(>F)`[1], testTexts$levene)
+      title(paste("Levene test:", testResult$text), col.main = testResult$col, cex.main = 0.8)
     }
   }
 
@@ -527,7 +535,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
 
       expectedVar = sd(simulationOutput$simulatedResponse)^2
       spread <- function(x) var(x - fitted) / expectedVar
-      out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via sd of residuals fitted vs. simulated", plot = plot, ...)
+      out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via sd of residuals fitted vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
       names(out$statistic) = "dispersion"
     } else {
 
@@ -560,12 +568,8 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
         hist(expected, xlim = range(expected, observed, na.rm=T ), col = "lightgrey", main = "", xlab = xLabel, breaks = 20, cex.main = 1)
         abline(v = observed, lwd= 2, col = "red")
 
-        main = if(is.na(out$p.value)) "Dispersion test not available" else ifelse(out$p.value <= 0.05,
-                      "Dispersion test significant",
-                      "Dispersion test n.s.")
-
-        title(main = main, cex.main = 1,
-              col.main = ifelse(isTRUE(out$p.value <= 0.05), .Options$DHARMaSignalColor, "black"))
+        testResult = interpretTest(out$p.value, testTexts$dispersion, out$statistic > 1)
+        title(main = paste("Dispersion test:", testResult$text), cex.main = 1, col.main = testResult$col)
       }
     }
 
@@ -649,7 +653,7 @@ testOverdispersionParametric <- function(...){
 #' @export
 testZeroInflation <- function(simulationOutput, ...){
   countZeros <- function(x) sum( x == 0)
-  testGeneric(simulationOutput = simulationOutput, summary = countZeros, methodName = "DHARMa zero-inflation test via comparison to expected zeros with simulation under H0 = fitted model", ... )
+  testGeneric(simulationOutput = simulationOutput, summary = countZeros, methodName = "DHARMa zero-inflation test via comparison to expected zeros with simulation under H0 = fitted model", interpretation = testTexts$zeroInflation, ... )
 }
 
 
@@ -662,6 +666,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #' @param alternative a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.
 #' @param plot whether to plot the simulated summary.
 #' @param methodName name of the test (will be used in plot).
+#' @param interpretation optional character vector shown in the plot title: interpretation of a significant result (p < 0.05) with the observed summary larger / smaller than the simulated mean, and of a non-significant result (length 3), or of a significant and a non-significant result (length 2). Default: "Observed larger than simulated", "Observed smaller than simulated", "No deviation from simulations".
 #'
 #' @details This function applies a user-defined summary to the simulated / observed data of a DHARMa object and then performs a hypothesis test using the ratio Obs / Sim as the test statistic.
 #'
@@ -675,7 +680,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #' @author Florian Hartig
 #' @example inst/examples/testsHelp.R
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]
-testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", "greater", "less"), plot = T, methodName = "DHARMa generic simulation test"){
+testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", "greater", "less"), plot = T, methodName = "DHARMa generic simulation test", interpretation = NULL){
 
   out = list()
   out$data.name = deparse(substitute(simulationOutput))
@@ -701,7 +706,9 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
   if(plot == T) {
     plotTitle = gsub('(.{1,50})(\\s|$)', '\\1\n', methodName)
     xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", out$p.value, sep ="")
-   hist(simulated, xlim = range(simulated, observed, na.rm=T ), col = "lightgrey", main = plotTitle, xlab = xLabel, breaks = max(round(simulationOutput$nSim / 5), 20), cex.main = 0.8)
+   if(!is.null(interpretation) && !length(interpretation) %in% 2:3) stop("DHARMa::testGeneric: interpretation must be a character vector of length 2 or 3.")
+   testResult = interpretTest(p, if(is.null(interpretation)) testTexts$generic else interpretation, observed > mean(simulated))
+   hist(simulated, xlim = range(simulated, observed, na.rm=T ), col = "lightgrey", main = paste0(plotTitle, testResult$text), xlab = xLabel, breaks = max(round(simulationOutput$nSim / 5), 20), cex.main = 0.8, col.main = testResult$col)
    abline(v = observed, lwd= 2, col = "red")
   }
   return(out)
@@ -770,10 +777,9 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
     abline(h=c(0,0.25,0.75,1), lty = 2 )
 
     acf(simulationOutput$scaledResiduals[order(time)], main = "Autocorrelation", ylim = c(-1,1))
-    legend("topright",
-           c(paste(out$method, " p=", round(out$p.value, digits = 5)),
-             paste("Deviation ", ifelse(out$p.value < 0.05, "significant", "n.s."))),
-           text.col = ifelse(out$p.value < 0.05, .Options$DHARMaSignalColor, "black" ), bty="n")
+    testResult = interpretTest(out$p.value, testTexts$autocorrelation, out$statistic < 2) # Durbin-Watson < 2: positive autocorrelation
+    legend("topright", c(paste(out$method, " p=", round(out$p.value, digits = 5)), testResult$text),
+           text.col = testResult$col, bty="n")
 
   }
 
@@ -876,9 +882,9 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
          main = "Standardized residuals in space",
          cex.main = 0.8)
 
-    mtext(paste0(out$method, "\n",
-                  " p = ", round(out$p.value, digits = 5), ", Deviation ", ifelse(out$p.value < 0.05, "significant", "n.s.")),
-          col = ifelse(out$p.value < 0.05, .Options$DHARMaSignalColor, "black"),
+    testResult = interpretTest(out$p.value, testTexts$autocorrelation, MI$observed > MI$expected)
+    mtext(paste0(out$method, "\n", " p = ", round(out$p.value, digits = 5), ", ", testResult$text),
+          col = testResult$col,
           cex = 0.8,
           side = 3, line = 0)
 
