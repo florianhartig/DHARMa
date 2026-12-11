@@ -410,6 +410,23 @@ test_that("models with covariance structures: detection and one-time message (#6
 })
 
 
+test_that("testRotatedBootstrap (experimental, #664)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  testData = data.frame(g = factor(rep(1:2, each = 20)), times = factor(rep(1:20, 2)), time = 1:40, x = runif(40))
+  testData$y = testData$x + rnorm(40)
+  fit = glmmTMB::glmmTMB(y ~ x + ar1(times + 0 | g), data = testData)
+  out = testRotatedBootstrap(fit, function(res) testTemporalAutocorrelation(res, time = testData$time, plot = FALSE), nBoot = 4, n = 50)
+  expect_s3_class(out, "htest")
+  expect_equal(out$failedRefits + length(out$bootStatistics), 4)
+  expect_true(out$p.value > 0 && out$p.value <= 1)
+  # the p-value counts the observed statistic as one bootstrap draw
+  pGreater = (1 + sum(out$bootStatistics >= out$statistic)) / (1 + length(out$bootStatistics))
+  pLess = (1 + sum(out$bootStatistics <= out$statistic)) / (1 + length(out$bootStatistics))
+  expect_equal(out$p.value, min(1, 2 * min(pGreater, pLess)))
+})
+
+
 test_that("getResponseCovariance for lme4, spaMM and phylolm (#664)", {
   set.seed(2)
   testData = data.frame(g = factor(rep(1:3, each = 8)), timeF = factor(rep(1:8, 3)), time = rep(1:8, 3), x = runif(24),

@@ -8,6 +8,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `simulateResiduals()` gives a message (once per session) if the model has a temporal, spatial or phylogenetic covariance structure (e.g. `glmmTMB` `ar1()`, `exp()`, `propto()`; `lme4` `ar1()`; `spaMM` `AR1()`, `Matern()`, `corrMatrix()`; `phylolm`) and the residuals are not rotated, recommending unconditional simulations with `rotation = "fitted"` or `"estimated"`; defaults are unchanged (#664).
 
+* `testTemporalAutocorrelation()` has a new option `type = "Ljung-Box"` (arguments `lag`, `fitdf`), which tests the autocorrelation at several lags jointly, e.g. for rotated residuals of models with a temporal covariance structure; the default (Durbin-Watson) is unchanged (#664).
+
 # DHARMa 0.6.0
 
 ## Major changes

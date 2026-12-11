@@ -227,6 +227,21 @@ test_that("correlation tests work", {
   expectTest(testTemporalAutocorrelation(simulationOutput, plot = FALSE,
                                               time =  testData$time, alternative = "greater"))
 
+  # error if time is forgotten
+  expect_error(testTemporalAutocorrelation(simulationOutput))
+
+  # Ljung-Box over several lags (#664): as stats::Box.test on the residuals ordered by time
+  out = testTemporalAutocorrelation(simulationOutput, time = testData$time, type = "Ljung-Box", lag = 5, fitdf = 1, plot = FALSE)
+  expectTest(out)
+  expected = Box.test(residuals(simulationOutput)[order(testData$time)], lag = 5, type = "Ljung-Box", fitdf = 1)
+  expect_equal(unname(out$statistic), unname(expected$statistic))
+  expect_equal(out$p.value, expected$p.value)
+  expect_error(testTemporalAutocorrelation(simulationOutput, time = testData$time, type = "Ljung-Box", lag = 1, fitdf = 1), "larger than fitdf")
+  # detects AR1 residual autocorrelation
+  set.seed(1)
+  ar = pnorm(as.numeric(arima.sim(list(ar = 0.6), 200)), sd = 1.25)
+  expect_lt(testTemporalAutocorrelation(createDHARMa(matrix(runif(200 * 50), 200), ar, seed = FALSE), time = 1:200, type = "Ljung-Box", plot = FALSE)$p.value, 0.001)
+
 })
 
 
