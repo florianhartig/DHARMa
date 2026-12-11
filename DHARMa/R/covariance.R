@@ -130,6 +130,55 @@ getResponseCovariance.phylolm <- function(fittedModel, ...){
 }
 
 
+#' Detect temporal, spatial or phylogenetic covariance structures
+#'
+#' Internal helper that lists the temporal, spatial or phylogenetic covariance structures of a fitted model: `glmmTMB` terms `ar1`, `hetar1`, `ou`, `exp`, `gau`, `mat`, `toep`, `propto`; `lme4` `ar1` terms; `spaMM` random effects `AR1`, `ARp`, `ARMA`, `Matern`, `Cauchy`, `IMRF`, `corrMatrix`, `adjacency`; and the phylogenetic covariance of `phylolm` and `phyloglm` models.
+#'
+#' @param fittedModel a fitted model.
+#' @return a character vector with the names of the structures (empty if there are none).
+#' @keywords internal
+getCovarianceStructures <- function(fittedModel){
+  out = tryCatch({
+    if(inherits(fittedModel, "glmmTMB")){
+      types = vapply(fittedModel$modelInfo$reStruc$condReStruc, function(x) x$blockName, character(1))
+      types[types %in% c("ar1", "hetar1", "ou", "exp", "gau", "mat", "toep", "propto")]
+    } else if(inherits(fittedModel, "merMod")){
+      # lme4 >= 2.0 stores the covariance structure of each term (Covariance.us, Covariance.ar1, ...)
+      types = vapply(fittedModel@reCovs, function(x) sub("^Covariance\\.", "", class(x)[1]), character(1))
+      types[types %in% c("ar1")]
+    } else if(inherits(fittedModel, "HLfit")){
+      types = attr(fittedModel$ZAlist, "exp_ranef_types")
+      types[types %in% c("AR1", "ARp", "ARMA", "Matern", "Cauchy", "IMRF", "corrMatrix", "adjacency")]
+    } else if(inherits(fittedModel, c("phylolm", "phyloglm"))){
+      "phylogenetic"
+    } else character(0)
+  }, error = function(e) character(0))
+  unname(as.character(out))
+}
+
+# state of the one-time message in simulateResiduals() about models with covariance structures (#664)
+covarianceMessageState = new.env()
+covarianceMessageState$shown = FALSE
+
+#' Message for models with covariance structures
+#'
+#' Internal helper called by [simulateResiduals]: once per R session, gives a message if the model has a temporal, spatial or phylogenetic covariance structure (see [getCovarianceStructures]) and residuals are not rotated.
+#'
+#' @param fittedModel a fitted model.
+#' @keywords internal
+messageCovarianceStructure <- function(fittedModel){
+  if(isTRUE(covarianceMessageState$shown)) return(invisible(NULL))
+  structures = getCovarianceStructures(fittedModel)
+  if(length(structures) == 0) return(invisible(NULL))
+  covarianceMessageState$shown = TRUE
+  fitted = !inherits(fittedModel, "phyloglm")
+  message("DHARMa: the model has a temporal, spatial or phylogenetic covariance structure (", paste(unique(structures), collapse = ", "), "). For such models, residuals from conditional simulations are typically too narrow and negatively autocorrelated, and residuals from unconditional simulations without rotation contain the fitted correlation; both can flag correct models in autocorrelation, uniformity and dispersion tests. Consider simulateResiduals(..., simulateREs = \"unconditional\", rotation = ",
+          if(fitted) "\"fitted\") or rotation = \"estimated\"" else "\"estimated\")",
+          ". See vignette(\"DHARMaForCovarianceStructures\", package = \"DHARMa\"). This message is shown once per session.")
+  invisible(NULL)
+}
+
+
 #' Covariance of the response from the random-effect covariance on the link scale
 #'
 #' @param eta linear predictor without random effects (including offsets).

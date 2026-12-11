@@ -6,6 +6,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `getResponseCovariance()` and `rotation = "fitted"` now also support `lme4` models (`lmer()`, `glmer()`, `glmer.nb()`, e.g. with `ar1()` in lme4 >= 2.0), `spaMM` models (e.g. `AR1()`, `Matern()`, `corrMatrix()`; Gaussian and Poisson) and `phylolm` models (BM, OU, lambda, kappa, delta, EB). Before, they stopped with "not implemented" for these classes (#664).
 
+* `simulateResiduals()` gives a message (once per session) if the model has a temporal, spatial or phylogenetic covariance structure (e.g. `glmmTMB` `ar1()`, `exp()`, `propto()`; `lme4` `ar1()`; `spaMM` `AR1()`, `Matern()`, `corrMatrix()`; `phylolm`) and the residuals are not rotated, recommending unconditional simulations with `rotation = "fitted"` or `"estimated"`; defaults are unchanged (#664).
+
 # DHARMa 0.6.0
 
 ## Major changes

@@ -384,6 +384,32 @@ test_that("refit = TRUE: failed refits are not counted as duplicate parameter es
 })
 
 
+test_that("models with covariance structures: detection and one-time message (#664)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  testData = data.frame(g = factor(rep(1:2, each = 10)), times = factor(rep(1:10, 2)), x = runif(20),
+                        site = factor(rep(1:5, 4)), time = rep(1:10, 2))
+  testData$y = testData$x + rnorm(20)
+  fitAR = glmmTMB::glmmTMB(y ~ x + ar1(times + 0 | g), data = testData)
+  fitRE = glmmTMB::glmmTMB(y ~ x + (1 | site), data = testData)
+  expect_equal(getCovarianceStructures(fitAR), "ar1")
+  expect_equal(getCovarianceStructures(fitRE), character(0))
+  expect_equal(getCovarianceStructures(lm(y ~ x, data = testData)), character(0))
+  if(requireNamespace("lme4") && packageVersion("lme4") >= "2.0")
+    expect_equal(getCovarianceStructures(suppressWarnings(lme4::lmer(y ~ x + ar1(0 + times | g) + (1 | site), data = testData))), "ar1")
+  if(requireNamespace("spaMM"))
+    expect_equal(getCovarianceStructures(spaMM::fitme(y ~ x + AR1(1 | time %in% g) + (1 | site), data = testData)), "AR1")
+
+  oldState = covarianceMessageState$shown
+  on.exit(covarianceMessageState$shown <- oldState)
+  covarianceMessageState$shown = FALSE
+  expect_no_message(simulateResiduals(fitRE, n = 10))
+  expect_no_message(simulateResiduals(fitAR, n = 10, simulateREs = "unconditional", rotation = "fitted"))
+  expect_message(simulateResiduals(fitAR, n = 10), "covariance structure \\(ar1\\)")
+  expect_no_message(simulateResiduals(fitAR, n = 10)) # once per session
+})
+
+
 test_that("getResponseCovariance for lme4, spaMM and phylolm (#664)", {
   set.seed(2)
   testData = data.frame(g = factor(rep(1:3, each = 8)), timeF = factor(rep(1:8, 3)), time = rep(1:8, 3), x = runif(24),

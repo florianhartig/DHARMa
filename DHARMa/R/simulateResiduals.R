@@ -68,6 +68,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   checkModel(fittedModel)
   if(isTRUE(refit) && !missing(method) && match.arg(method) != "traditional") message("DHARMa::simulateResiduals: residuals with refit = TRUE are always calculated with method = \"traditional\".")
   if(isTRUE(refit) && !is.null(rotation)) stop("DHARMa::simulateResiduals: rotation is not available for residuals with refit = TRUE.")
+  if(!isTRUE(refit) && is.null(rotation)) messageCovarianceStructure(fittedModel) # #664
   method = match.arg(method)
   if(!isTRUE(refit)) traditionalMessage(method)
   randomState <- getRandomState(seed)
