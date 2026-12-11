@@ -356,7 +356,7 @@ The second option is the treatment of the stochastic hierarchy. In a hierarchica
 |✓ re-simulating all levels tests model structure as a whole |✗ residual checks do not check the entire model structure, only the final stochastic level; REs can absorb misfit, which will not be visible in conditional residuals |
 |✓ implicitly test the normal distribution of REs |✗ do not test the normal distribution of REs | 
 |✗ re-simulating lower-level REs creates more variability, which can reduce power for detecting problems in upper-level stochastic processes (especially overdispersion, see below)         |✓ more sensitive for dispersion tests |
-|✓ residuals of correct models are uniform also with few observations per RE level |✗ with few observations per RE level (e.g. 5), the fitted REs absorb part of the residual variation, so that residuals of correct models concentrate around 0.5; `testUniformity()` and `testQuantiles()` can then be significant for large data sets (see [here](https://github.com/florianhartig/DHARMa/issues/185)) |
+|✓ residuals of correct models do not concentrate around 0.5 with few observations per RE level |✗ with few observations per RE level (e.g. 5), the fitted REs absorb part of the residual variation, so that residuals of correct models concentrate around 0.5; `testUniformity()` and `testQuantiles()` can then be significant for large data sets (see [here](https://github.com/florianhartig/DHARMa/issues/185)) |
 
 _For models with residual covariance structures (temporal, spatial, phylogenetic):_
 

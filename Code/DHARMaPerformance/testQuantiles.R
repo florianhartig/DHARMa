@@ -5,8 +5,8 @@
 # p-values of the intercept and the spline of each quantile with Benjamini &
 # Hochberg. Since 0.5.2, the p-value comes from a calibrated level and shape
 # test (see ?testQuantiles); the columns int* and spl* still record the qgam
-# p-values, and qgam warnings are no longer counted (always 0), because
-# testQuantiles() suppresses them.
+# p-values, and qgam warnings are no longer counted, because testQuantiles()
+# suppresses them (failed fits are still counted as messages).
 #
 # The script simulates data from correctly specified models and records how
 # often the test rejects at alpha = 0.05, depending on the sample size, and
