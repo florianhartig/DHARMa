@@ -89,6 +89,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * New vignette "DHARMa for models with covariance structures"; the main vignette and the help pages now recommend unconditional simulations with rotation for these models (#664).
 
 * `getQuantile()` (and thus `simulateResiduals()`, `recalculateResiduals()`, `createDHARMa()`) checks the dimensions of a rotation matrix and accepts matrices of class `Matrix` (#664).
+* If the covariance matrix for the rotation (e.g. from `rotation = "fitted"`) contains Inf / NaN values or is not positive definite, `getQuantile()` stops with an explanatory error (degenerate fitted covariance, e.g. correlation near 1 with a very large variance; suggests checking the model and `rotation = "estimated"`), instead of the error from `chol()` (#664).
 
 * New package website <https://florianhartig.github.io/DHARMa/> built with pkgdown, with help pages and vignettes of the released version (#586).
 

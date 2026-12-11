@@ -267,6 +267,13 @@ test_that("rotation = \"estimated\": residuals uniform also with few simulations
   expect_no_message(getQuantile(L %*% matrix(rnorm(n * 150), n), rnorm(n), integerResponse = FALSE, rotation = "estimated"))
   expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = diag(n - 1)), "one row and one column per residual")
   expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = "fitted"), "only available in simulateResiduals")
+  # degenerate covariance (#664)
+  infCov = diag(n); infCov[1, 2] = infCov[2, 1] = Inf
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = infCov), "degenerate.*Inf or NaN.*rotation = \"estimated\"")
+  nanCov = diag(n); nanCov[3, 3] = NaN
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = nanCov), "Inf or NaN")
+  singularCov = matrix(1, n, n) # correlation 1
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = singularCov), "degenerate.*not positive definite")
 })
 
 
