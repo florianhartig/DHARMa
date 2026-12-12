@@ -365,7 +365,7 @@ _For models with residual covariance structures (temporal, spatial, phylogenetic
 |✓ models with pure AR1 / OU processes do not produce patterns in unconditional residuals | ✗ for pure AR1 / OU processes, models may estimate very low residual variance, which can result in extreme patterns of the conditional residuals (see [here](https://github.com/florianhartig/DHARMa/issues/527)) | 
 |                                             |                                                         | 
 
-If the model is correctly specified and the fitting procedure is unbiased (disclaimer: GLMM estimators are not always unbiased), the simulated residuals should be flat regardless of how many hierarchical levels we re-simulate. The most thorough procedure would therefore be to test all possible options. In particular, we recommend dispersion tests to be used only for conditional simulations.
+If the model is correctly specified and the fitting procedure is unbiased (disclaimer: GLMM estimators are not always unbiased), the simulated residuals should be flat regardless of how many hierarchical levels we re-simulate. The most thorough procedure would therefore be to test all possible options. In particular, we recommend dispersion tests to be used only for conditional simulations (testDispersion with type = "partialRefit" simulates unconditionally by design).
 
 *Note:* Although unconditional residuals implicitly also test the normal distribution of the REs, it is probably not a bad idea to additionally check for normality of the RE distribution. As this is not based on quantile residuals, there is no special DHARMa function for this, so you should just extract the REs, and then run e.g. a Shapiro test.
 
@@ -1083,7 +1083,7 @@ DHARMa residuals work with phyr, but the correct implementation is not fully tes
 ## brms
 
 Simple brms models are supported as of DHARMa version 0.5.0. This means that essentially, all models you could also fit with glmmTMB are possible to check with DHARMa. Multivariate models (multi-response, structural equation models, multinomial) are not supported. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>
-`simulateREs = "unconditional"` stops with an error for models with `mm()`, `gr(..., cov = )`, `gr(..., by = )`, non-gaussian random effects or grouping variables that are also used outside the random effects; use `simulateREs = "conditional"` for these. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or after simulateResiduals(refit = TRUE) will not work.
+`simulateREs = "unconditional"` stops with an error for models with `mm()`, `gr(..., cov = )`, `gr(..., by = )`, non-gaussian random effects or grouping variables that are also used outside the random effects; use `simulateREs = "conditional"` for these. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
 
 ## Unsupported packages
 

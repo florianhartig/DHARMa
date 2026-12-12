@@ -10,11 +10,11 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * New `testDispersion(type = "partialRefit")` for lme4, glmmTMB and spaMM (`fitme`) models, which refits the model to unconditional simulations with fixed parameters (new function `getPartialRefit()`); slower, but more accurate than the default for rare events and many groups, except for binary data with very few observations per group (#663).
 
-* `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
-
 * `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
 
 ## Bugfixes
+
+* `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
 
 * `testOutliers(type = "bootstrap")` and `getQuantile(method = "traditional")` no longer stop when some simulations are NA, e.g. after failed refits; `getQuantile(method = "PIT")` stops with a clear message if simulations are NA (before: "missing value where TRUE/FALSE needed"); `plotResiduals(absoluteDeviation = TRUE)` no longer marks residuals of exactly 0.5 as outliers (#653).
 

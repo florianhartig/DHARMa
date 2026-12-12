@@ -32,7 +32,7 @@ the refitted model.
 Wrapper to refit a fitted mixed model to a new response, with all parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. Used by \link{testDispersion} with type = "partialRefit".
 }
 \details{
-Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models are not supported. For other model classes, the default method stops with an error.
+Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models and glmmTMB models without random effects (fitted with ML) are not supported. For other model classes, the default method stops with an error.
 }
 \seealso{
 \link{getRefit}, \link{getSimulations}, \link{testDispersion}

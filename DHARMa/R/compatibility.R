@@ -165,7 +165,7 @@ getRefit <- function (object, newresp, ...) {
 #' @param newresp the new response that should be used to refit the model, in the format of [getSimulations] with type = "refit".
 #' @param ... additional parameters to be passed on to the update function that is used to refit the model.
 #'
-#' @details Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models are not supported. For other model classes, the default method stops with an error.
+#' @details Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models and glmmTMB models without random effects (fitted with ML) are not supported. For other model classes, the default method stops with an error.
 #'
 #' @return the refitted model.
 #'
@@ -180,26 +180,6 @@ getPartialRefit <- function (object, newresp, ...) {
 #' @export
 getPartialRefit.default <- function (object, newresp, ...) {
   stop("DHARMa: refits with fixed parameters (testDispersion with type = \"partialRefit\") are not available for models of class ", class(object)[1], ". Available are lme4, glmmTMB and spaMM (fitme) models.", call. = FALSE)
-}
-
-# Pearson residuals of the observed data and of data simulated unconditionally and refitted with fixed parameters (#663)
-getPartialRefitPearson <- function(simulationOutput, seed = 123){
-  model = simulationOutput$fittedModel
-  if(is.null(model)) stop("DHARMa::testDispersion: type = \"partialRefit\" needs the fitted model and is not available for objects created with createDHARMa().", call. = FALSE)
-  observed = getPearsonResiduals(model)
-  randomState = getRandomState(seed)
-  on.exit(randomState$restoreCurrent())
-  newresp = getSimulations(model, nsim = simulationOutput$nSim, simulateREs = "unconditional", type = "refit")
-  lastError = NULL
-  simulated = vapply(seq_len(simulationOutput$nSim), function(i) tryCatch({
-      r = as.vector(getPearsonResiduals(getPartialRefit(model, newresp[[i]])))
-      if(length(r) != length(observed)) stop("refitted model has ", length(r), " instead of ", length(observed), " Pearson residuals")
-      r
-    }, error = function(e) {lastError <<- conditionMessage(e); rep(NA_real_, length(observed))}), numeric(length(observed)))
-  failed = mean(is.na(colSums(simulated)))
-  if(failed == 1) stop("DHARMa::testDispersion: all refits with fixed parameters failed. Last error: ", lastError, call. = FALSE)
-  if(failed > 0) warning("DHARMa::testDispersion: ", round(100 * failed), " % of the refits with fixed parameters failed and were removed. Last error: ", lastError, call. = FALSE)
-  list(observed = observed, simulated = simulated)
 }
 
 #' Get fitted/predicted values
@@ -769,6 +749,7 @@ getRefit.glmmTMB <- function(object, newresp, ...) getRefit.lm(object, newresp, 
 #' @export
 getPartialRefit.glmmTMB <- function(object, newresp, ...) {
   env = object$obj$env
+  if(length(env$random) == 0) stop("DHARMa: refits with fixed parameters (testDispersion with type = \"partialRefit\") need a glmmTMB model with random effects; for other models, use the default test.", call. = FALSE) # glmmTMB crashes the R session when all parameters are fixed
   start = env$parList(object$fit$par, env$last.par.best)
   start = start[setdiff(names(start), unique(names(env$last.par)[env$random]))] # all parameters except the random effects
   start = start[lengths(start) > 0]

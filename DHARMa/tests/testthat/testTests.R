@@ -380,6 +380,10 @@ test_that("testDispersion(type = \"partialRefit\") (#663)", {
   expect_true(is.finite(testDispersion(grouped, type = "partialRefit", plot = FALSE)$statistic))
   fittedModel = glm(observedResponse ~ Environment1, family = poisson, data = testData)
   expect_error(testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit"), "not available for models of class glm")
+  if(requireNamespace("glmmTMB", quietly = TRUE)){
+    fittedModel = glmmTMB::glmmTMB(observedResponse ~ Environment1, family = poisson, data = testData)
+    expect_error(getPartialRefit(fittedModel, testData$observedResponse), "need a glmmTMB model with random effects")
+  }
 })
 
 
