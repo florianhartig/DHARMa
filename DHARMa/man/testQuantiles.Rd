@@ -22,17 +22,35 @@ testQuantiles(simulationOutput, predictor = NULL, rank = TRUE,
 This function tests whether the quantiles of the residuals deviate from their expected location, overall or along a predictor, and fits quantile regressions on the residuals for plotting.
 }
 \details{
-The function tests whether the quantiles of the residuals deviate from their expected location (because of the uniform distribution, the expected location is 0.5 for the 0.5 quantile), either overall or as a function of the predictor.
+Under H0, the residuals are uniformly distributed, so that each quantile curve should lie on the horizontal line at q (e.g. at 0.5 for the 0.5 quantile). The test checks this for each quantile in \code{quantiles}, overall and along the predictor.
+\subsection{Test procedure}{
+\enumerate{
+\item \strong{Level part:} tests whether the share of residuals <= q equals q, i.e. whether the curve lies at the right height on average. Per quantile, this is an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals.
+\item \strong{Shape part:} tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE), i.e. whether the curve is not flat. Their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is the test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, taken from the asymptotic normal distribution of the scores.
+\item \strong{Combination:} both parts are combined by Bonferroni (twice the smaller p-value). If the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used.
+}
+}
 
-Under H0, the residuals are uniformly distributed, so that each quantile curve should lie on the horizontal line at q. The test combines two parts: the level part tests whether the share of residuals <= q equals q (per quantile an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals). The shape part tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE): their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is used as test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, from the asymptotic normal distribution of the scores. Both parts are combined by Bonferroni (twice the smaller p-value); if the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used. The simulations of the test use 1000 replicates with a fixed random seed, so that the results are reproducible, and the random state of the session is restored afterwards. The smallest possible overall p-value (\code{p.value}) is therefore 2/1001 (1/1001 if only the level part is used), and p-values are calibrated also for small data sets. The p-value of each quantile (\code{pvals}) is calculated in the same way for this quantile alone; the overall p-value (\code{p.value}) tests all quantiles jointly. NA or non-finite residuals, and NA or non-finite predictor values if rank = FALSE, are omitted from the test (with rank = TRUE, NA predictor values get the highest rank). Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets (see \url{https://github.com/florianhartig/DHARMa/issues/185}).
+\subsection{Results}{
+
+The p-value of each quantile (\code{pvals}) applies this procedure to this quantile alone; the overall p-value (\code{p.value}) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible; the random state of the session is restored afterwards. The smallest possible overall p-value (\code{p.value}) is therefore 2/1001 (1/1001 if only the level part is used).
+
+Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well (see \url{https://github.com/florianhartig/DHARMa/issues/185}). The quantile regressions (via package qgam) are now only used for the plot and for the returned \code{predictions}.
 
 Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for \link{testUniformity}.
+}
 
-The quantile regressions (via package qgam) are only used for the plot and for the returned \code{predictions}.
+\subsection{Predictor and missing values}{
 
 Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), but then you need to remove rows that were excluded by the model due to NAs by hand. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument \code{form} in \link{plotResiduals}. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use \link{testCategorical}.
 
+NA or non-finite residuals, and NA or non-finite predictor values if rank = FALSE, are omitted from the test (with rank = TRUE, NA predictor values get the highest rank).
+}
+
+\subsection{Plot}{
+
 When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile and the overall test are significant. The shaded gray areas indicate pointwise 95\% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
+}
 }
 \examples{
 testData = createData(sampleSize = 200, overdispersion = 0.0, randomEffectVariance = 0)
