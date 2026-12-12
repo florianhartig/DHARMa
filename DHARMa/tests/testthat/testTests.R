@@ -452,3 +452,40 @@ test_that("formula predictors: transformations, grouped residuals, model order (
   phyloData$x <<- phyloData$x * 2
   expect_error(getRefit(fittedModel, fittedModel$y), "Values differ for: x")
 })
+
+
+test_that("testQuantiles: calibrated p-values, also for small data (#185)", {
+  set.seed(123)
+  # quantileScoreTest under H0 (uniform residuals) and with a pattern; fixed seed without changing the random state
+  p = replicate(200, {res = runif(20); pred = runif(20); quantileScoreTest(res, pred, c(0.25, 0.5, 0.75), nRep = 200)})
+  expect_true(all(rowMeans(p < 0.05) < 0.1))
+  pred = runif(200)
+  res = ifelse(pred > 0.5, runif(200)^2, runif(200))
+  state = .Random.seed
+  expect_lt(quantileScoreTest(res, pred, c(0.25, 0.5, 0.75))[1], 0.05)
+  expect_identical(.Random.seed, state)
+  # parallel shift of all quantile curves (level part), also for a constant predictor; singular covariance at tiny n
+  res = pnorm(rnorm(200) + 0.5)
+  expect_lt(quantileScoreTest(res, runif(200), c(0.25, 0.5, 0.75))[1], 0.05)
+  expect_lt(quantileScoreTest(res, rep(1, 200), c(0.25, 0.5, 0.75))[1], 0.05)
+  expect_false(anyNA(quantileScoreTest(c(0.1, 0.2, 0.9, 0.95, 0.6), 1:5, c(0.3, 0.31))))
+  # NA or non-finite values are omitted, the shape part is kept; asymptotic null for n > 10000
+  pred = c(Inf, runif(299))
+  res = ifelse(pred < 0.5, runif(300) / 2, 0.5 + runif(300) / 2)
+  expect_lt(max(quantileScoreTest(c(res[1], NA, res[-(1:2)]), pred, c(0.25, 0.5, 0.75))), 0.05)
+  pred = runif(10001)
+  expect_lt(quantileScoreTest(ifelse(pred > 0.5, runif(10001)^2, runif(10001)), pred, c(0.25, 0.5, 0.75))[1], 0.05)
+  # no NA p-value for tiny data where a qgam fit fails (seed chosen for that), same p-value in repeated calls
+  set.seed(5)
+  testData = createData(sampleSize = 5, family = poisson(), numGroups = 1, randomEffectVariance = 0)
+  simulationOutput = simulateResiduals(glm(observedResponse ~ Environment1, family = poisson, data = testData))
+  expect_message(out <- testQuantiles(simulationOutput, plot = FALSE), "qgam was unable")
+  expect_false(anyNA(c(out$p.value, out$pvals)))
+  expect_equal(suppressMessages(testQuantiles(simulationOutput, plot = FALSE))$p.value, out$p.value)
+  expect_error(testQuantiles(simulationOutput, quantiles = c(0.5, 1.2)), "between 0 and 1")
+  # NA predictor value with rank = FALSE: one prediction row less
+  expect_equal(nrow(suppressMessages(testQuantiles(simulationOutput, predictor = c(NA, 1:4), rank = FALSE, plot = FALSE))$predictions), 4)
+  # intercept-only model: constant predictor
+  simulationOutput = simulateResiduals(glm(observedResponse ~ 1, family = poisson, data = testData))
+  expect_false(is.na(suppressMessages(testQuantiles(simulationOutput, plot = FALSE))$p.value))
+})

@@ -61,22 +61,24 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 
 #' Test for quantiles
 #'
-#' This function fits quantile regressions on the residuals, and compares their location to the expected location.
+#' This function tests whether the quantiles of the residuals deviate from their expected location, overall or along a predictor, and fits quantile regressions on the residuals for plotting.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param predictor an optional predictor variable to be used, instead of the predicted response (default). See details.
 #' @param rank if TRUE, the values provided in predictor will be rank transformed. This will usually make patterns easier to spot visually, especially if the distribution of the predictor is skewed.
-#' @param quantiles the quantiles to be tested.
+#' @param quantiles the quantiles to be tested (distinct values strictly between 0 and 1).
 #' @param plot if TRUE, the function will create an additional plot.
-#' @details The function fits quantile regressions (via package qgam) on the residuals, and compares their location to the expected location (because of the uniform distribution, the expected location is 0.5 for the 0.5 quantile).
+#' @details The function tests whether the quantiles of the residuals deviate from their expected location (because of the uniform distribution, the expected location is 0.5 for the 0.5 quantile), either overall or as a function of the predictor.
 #'
-#' A significant p-value for the splines means the fitted spline deviates from a flat line at the expected location.
+#' Under H0, the residuals are uniformly distributed, so that each quantile curve should lie on the horizontal line at q. The test combines two parts: the level part tests whether the share of residuals <= q equals q (per quantile an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals). The shape part tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE): their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is used as test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, from the asymptotic normal distribution of the scores. Both parts are combined by Bonferroni (twice the smaller p-value); if the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used. The simulations of the test use 1000 replicates with a fixed random seed, so that the results are reproducible, and the random state of the session is restored afterwards. The smallest possible overall p-value (`p.value`) is therefore 2/1001 (1/1001 if only the level part is used), and p-values are calibrated also for small data sets. The p-value of each quantile (`pvals`) is calculated in the same way for this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. NA or non-finite residuals, and NA or non-finite predictor values if rank = FALSE, are omitted from the test (with rank = TRUE, NA predictor values get the highest rank). Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets (see <https://github.com/florianhartig/DHARMa/issues/185>).
 #'
-#' The p-values of the intercept and splines are combined into a total p-value via Benjamini & Hochberg adjustment to control the FDR.
+#' Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for [testUniformity].
+#'
+#' The quantile regressions (via package qgam) are only used for the plot and for the returned `predictions`.
 #'
 #' Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), but then you need to remove rows that were excluded by the model due to NAs by hand. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument `form` in [plotResiduals]. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use [testCategorical].
 #'
-#' When plotting (plot = TRUE), the shaded gray areas indicate 95% confidence intervals of the quantile estimates (1.96 * standard error).
+#' When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile and the overall test are significant. The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
 #'
 #' @author Florian Hartig
 #' @example inst/examples/testQuantilesHelp.R
@@ -86,6 +88,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
                           quantiles = c(0.25,0.5,0.75), plot = TRUE){
 
   predictorName = gsub(".*[$]|^~", "", paste(deparse(substitute(predictor)), collapse = ""))
+  if(!is.numeric(quantiles) || anyNA(quantiles) || any(quantiles <= 0 | quantiles >= 1) || anyDuplicated(quantiles)) stop("DHARMa::testQuantiles: quantiles must be distinct values between 0 and 1.")
 
   if(inherits(predictor, "formula")) predictor = getPredictor(ensureDHARMa(simulationOutput, convert = T), predictor)
 
@@ -105,11 +108,13 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
 
     dat = data.frame(res = simulationOutput$scaledResiduals, pred = pred)
 
+    # p-values from a calibrated test instead of the qgam summaries, fixes #185 (too many rejections under H0)
+    pval = quantileScoreTest(dat$res, dat$pred, quantiles)
+
     quantileFits <- list()
-    pval = rep(NA, length(quantiles))
     predictions = data.frame(pred = sort(dat$pred))
     predictions = cbind(predictions, matrix(ncol = 2 * length(quantiles),
-                                            nrow = nrow(dat)))
+                                            nrow = nrow(predictions))) # sort() drops NA predictor values
     for(i in 1:length(quantiles)){
       datTemp = dat
       datTemp$res = datTemp$res - quantiles[i]
@@ -117,26 +122,24 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
       # settings for k = the dimension of the basis used to represent the smooth term.
       # see https://github.com/mfasiolo/qgam/issues/37
       dimSmooth =  min(length(unique(datTemp$pred)), 10)
-      quantResult = try(capture.output(quantileFits[[i]] <-
+      quantResult = try(capture.output(quantileFits[[i]] <- suppressWarnings(suppressMessages(
                                          qgam::qgam(res ~ s(pred, k = dimSmooth),
                                                     data = datTemp,
-                                                    qu = quantiles[i])), silent = T)
+                                                    qu = quantiles[i])))), silent = T)
       if(inherits(quantResult, "try-error")){
         message("\n DHARMa: qgam was unable to calculate quantile regression for quantile ",
-                quantiles[i], ". Possibly too few (unique) data points / predictions. The quantile will be ommited in plots and significance calculations. \n")
+                quantiles[i], ". Possibly too few (unique) data points / predictions. The quantile will be omitted in plots. \n")
       } else {
-        x = summary(quantileFits[[i]])
-        pval[i] = min(p.adjust(c(x$p.table[1,4], x$s.table[1,4]), method = "BH")) # correction for test on slope and intercept
         quantPre = predict(quantileFits[[i]], newdata = predictions, se = T)
         predictions[, 2*i] = quantPre$fit + quantiles[i]
         predictions[, 2*i + 1] = 1.96*quantPre$se.fit
       }
     }
 
-    out$method = "Test for location of quantiles via qgam"
+    out$method = "Test for the location of quantiles (level and shape)"
     out$alternative = "both"
-    out$pvals = pval
-    out$p.value = min(p.adjust(pval, method = "BH")) # correction for multiple quantile tests
+    out$pvals = pval[-1]
+    out$p.value = pval[1]
     out$predictions = predictions
     out$qgamFits = quantileFits
 
@@ -153,6 +156,77 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
 
   }
   return(out)
+}
+
+#' Test for the location of quantiles of the residuals
+#'
+#' Combined level and shape test of the quantiles of the residuals, see the details in [testQuantiles]: combined by Bonferroni, or the level part alone if the shape part cannot be calculated.
+#'
+#' @param res scaled residuals
+#' @param pred predictor
+#' @param quantiles quantiles to test
+#' @param maxDegree maximum degree of the polynomials
+#' @param nRep number of simulations of the null distributions
+#' @return p-values of the joint test for all quantiles, followed by one p-value per quantile
+#' @keywords internal
+quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000){
+
+  # omit NA / non-finite values (binom.test would stop, the shape part would be dropped); also evaluates res and pred before the seed is set
+  ok = is.finite(res) & is.finite(pred)
+  res = res[ok]
+  pred = pred[ok]
+  randomState <- getRandomState(123)
+  on.exit({randomState$restoreCurrent()})
+
+  n = length(res)
+  m = length(quantiles)
+  # simulated values equal to the observed one count as at least as extreme; the tolerance avoids that rounding decides about ties (few predictor values)
+  pValue = function(observed, simulated) (rowSums(matrix(simulated, nrow = length(observed)) <= observed + 1e-8 * abs(observed)) + 1) / (nRep + 1)
+  # inverse, rank and eigendecomposition of a covariance matrix that can be singular, e.g. if no residual lies between two quantiles
+  pseudoInverse = function(covariance){
+    e = eigen(covariance, symmetric = TRUE)
+    keep = e$values > 1e-10 * max(e$values, 0)
+    list(inverse = e$vectors[, keep, drop = FALSE] %*% (t(e$vectors[, keep, drop = FALSE]) / e$values[keep]), rank = sum(keep), e = e)
+  }
+
+  # level: share of residuals <= q equals q
+  indicators = outer(res, quantiles, "<=")
+  counts = colSums(indicators)
+  levelInverse = solve(outer(quantiles, quantiles, pmin) - outer(quantiles, quantiles))
+  # negative, so that smaller values are more extreme, as for minP
+  levelStat = function(cnt) -sum(((cnt - n * quantiles) %*% levelInverse) * (cnt - n * quantiles)) / n
+  qOrder = order(quantiles) # counts of uniform residuals below the sorted quantiles are cumulated multinomial counts
+  simulatedCounts = apply(stats::rmultinom(nRep, n, diff(c(0, quantiles[qOrder], 1))), 2, function(x) cumsum(x)[seq_len(m)][order(qOrder)])
+  level = c(pValue(levelStat(counts), apply(matrix(simulatedCounts, nrow = m), 2, levelStat)),
+            sapply(1:m, function(i) stats::binom.test(counts[i], n, quantiles[i])$p.value))
+
+  # shape: indicators change along the predictor (degrees 1 to maxDegree), permutation null
+  degree = min(maxDegree, length(unique(pred)) - 1, n - 2)
+  while(degree > 0 && inherits(try(stats::poly(pred, degree), silent = TRUE), "try-error")) degree = degree - 1
+  covariance = crossprod(indicators) / n - outer(counts / n, counts / n)
+  if(degree < 1 || all(diag(covariance) <= 0)) return(level)
+  basis = qr.Q(qr(cbind(rep(1, n), stats::poly(pred, degree))))[, -1, drop = FALSE]
+  k = ncol(basis)
+  covInverse = pseudoInverse(covariance)
+  variances = pmax(diag(covariance), .Machine$double.eps) # constant indicators give zero scores
+  minP = function(S){
+    joint = cumsum(rowSums((S %*% covInverse$inverse) * S))
+    single = matrix(apply(S^2, 2, cumsum), nrow = k) / rep(variances, each = k)
+    c(min(stats::pchisq(joint, (1:k) * covInverse$rank, lower.tail = FALSE)),
+      apply(matrix(stats::pchisq(single, 1:k, lower.tail = FALSE), nrow = k), 2, min))
+  }
+  observed = minP(crossprod(basis, indicators)) # the basis is orthogonal to the constant, so the indicators need no centring
+  if(n <= 10000) simulated = replicate(nRep, minP(crossprod(basis, indicators[sample.int(n), , drop = FALSE])))
+  else {
+    # asymptotic normal distribution of the scores under permutation
+    e = covInverse$e
+    rootCovariance = t(e$vectors %*% (t(e$vectors) * sqrt(pmax(e$values, 0))))
+    simulated = replicate(nRep, minP(matrix(stats::rnorm(k * m), nrow = k) %*% rootCovariance))
+  }
+  shape = pValue(observed, simulated)
+
+  # combination of both parts by Bonferroni
+  return(pmin(1, 2 * pmin(level, shape)))
 }
 
 

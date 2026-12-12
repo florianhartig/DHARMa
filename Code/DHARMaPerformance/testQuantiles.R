@@ -1,11 +1,16 @@
 # Calibration of testQuantiles() under H0 (see issue #185)
 #
-# testQuantiles() fits qgam quantile regressions of the scaled residuals on the
-# (rank-transformed) predicted values and combines the p-values of the intercept
-# and the spline of each quantile with Benjamini & Hochberg. This script
-# simulates data from correctly specified models and records how often the test
-# rejects at alpha = 0.05, depending on the sample size, which component
-# (intercept or spline) rejects, and how often qgam reports convergence problems.
+# Up to DHARMa 0.5.1, testQuantiles() fitted qgam quantile regressions of the
+# scaled residuals on the (rank-transformed) predicted values and combined the
+# p-values of the intercept and the spline of each quantile with Benjamini &
+# Hochberg. Since 0.5.2, the p-value comes from a calibrated level and shape
+# test (see ?testQuantiles); the columns int* and spl* still record the qgam
+# p-values, and qgam warnings are no longer counted, because testQuantiles()
+# suppresses them (failed fits are still counted as messages).
+#
+# The script simulates data from correctly specified models and records how
+# often the test rejects at alpha = 0.05, depending on the sample size, and
+# which qgam component (intercept or spline) rejects.
 #
 # Scenarios (x ~ U(0, 1) unless noted):
 #   known:           no model fitted, simulations from the true normal model

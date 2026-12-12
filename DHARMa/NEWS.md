@@ -58,6 +58,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * With the same `seed`, results are identical in a fresh R session and in a session with an existing random state, and the randomization of residuals in `simulateResiduals()` no longer depends on the random numbers used by simulations and refits; simulations and residuals therefore differ from earlier versions (#630, #496).
 
+* `testQuantiles()` and the quantile lines in `plotResiduals()` calculate p-values with a calibrated test of whether each quantile curve lies at its expected height and is flat along the predictor, instead of the qgam summaries, which rejected correctly specified models too often, especially for small data (up to a third of correct data sets with 100 observations). The p-values change for all models, warnings of qgam are no longer shown, p-values are no longer `NA`, quantile lines are colored red only if the combined test is also significant, and `quantiles` that are not distinct values between 0 and 1 give an error (#185, #612).
+
 * `simulateResiduals(refit = TRUE)` works for `GLMMadaptive` models with a `cbind()` response (binomial and beta-binomial); `getResiduals()` returns residuals on the proportion scale (observed minus fitted proportion) for these models instead of an n x 2 matrix (#655).
 
 ## Minor changes
