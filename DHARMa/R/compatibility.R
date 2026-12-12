@@ -150,11 +150,56 @@ getFixedEffects <- function(object, ...){
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
-#' @seealso [getObservedResponse], [getSimulations], [getFixedEffects]
+#' @seealso [getObservedResponse], [getSimulations], [getFixedEffects], [getPartialRefit]
 #' @author Florian Hartig
 #' @export
 getRefit <- function (object, newresp, ...) {
   UseMethod("getRefit", object)
+}
+
+#' Refit a model with fixed parameters
+#'
+#' Wrapper to refit a fitted mixed model to a new response, with all parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. Used by [testDispersion] with type = "partialRefit".
+#'
+#' @param object a fitted model.
+#' @param newresp the new response that should be used to refit the model, in the format of [getSimulations] with type = "refit".
+#' @param ... additional parameters to be passed on to the update function that is used to refit the model.
+#'
+#' @details Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models are not supported. For other model classes, the default method stops with an error.
+#'
+#' @return the refitted model.
+#'
+#' @seealso [getRefit], [getSimulations], [testDispersion]
+#' @author Florian Hartig
+#' @export
+getPartialRefit <- function (object, newresp, ...) {
+  UseMethod("getPartialRefit", object)
+}
+
+#' @rdname getPartialRefit
+#' @export
+getPartialRefit.default <- function (object, newresp, ...) {
+  stop("DHARMa: refits with fixed parameters (testDispersion with type = \"partialRefit\") are not available for models of class ", class(object)[1], ". Available are lme4, glmmTMB and spaMM (fitme) models.", call. = FALSE)
+}
+
+# Pearson residuals of the observed data and of data simulated unconditionally and refitted with fixed parameters (#663)
+getPartialRefitPearson <- function(simulationOutput, seed = 123){
+  model = simulationOutput$fittedModel
+  if(is.null(model)) stop("DHARMa::testDispersion: type = \"partialRefit\" needs the fitted model and is not available for objects created with createDHARMa().", call. = FALSE)
+  observed = getPearsonResiduals(model)
+  randomState = getRandomState(seed)
+  on.exit(randomState$restoreCurrent())
+  newresp = getSimulations(model, nsim = simulationOutput$nSim, simulateREs = "unconditional", type = "refit")
+  lastError = NULL
+  simulated = vapply(seq_len(simulationOutput$nSim), function(i) tryCatch({
+      r = as.vector(getPearsonResiduals(getPartialRefit(model, newresp[[i]])))
+      if(length(r) != length(observed)) stop("refitted model has ", length(r), " instead of ", length(observed), " Pearson residuals")
+      r
+    }, error = function(e) {lastError <<- conditionMessage(e); rep(NA_real_, length(observed))}), numeric(length(observed)))
+  failed = mean(is.na(colSums(simulated)))
+  if(failed == 1) stop("DHARMa::testDispersion: all refits with fixed parameters failed. Last error: ", lastError, call. = FALSE)
+  if(failed > 0) warning("DHARMa::testDispersion: ", round(100 * failed), " % of the refits with fixed parameters failed and were removed. Last error: ", lastError, call. = FALSE)
+  list(observed = observed, simulated = simulated)
 }
 
 #' Get fitted/predicted values
@@ -186,7 +231,7 @@ getFitted <- function (object, ...) {
 #'
 #' For most models, this is identical to [getFitted]. The exception are binomial and beta-binomial models with more than one trial per observation (k/n models), specified either as cbind(successes, failures) or as proportions with the number of trials provided via weights. For these models, [getObservedResponse] and [getSimulations] return the number of successes, whereas [getFitted] returns the predicted proportions. getFittedResponse returns the predicted proportions multiplied by the number of trials, i.e. the expected number of successes.
 #'
-#' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (observed or simulated response minus fitted response), and as default predictor in [plotResiduals] and [testQuantiles].
+#' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (observed or simulated response minus the mean of fitted response and simulated response), and as default predictor in [plotResiduals] and [testQuantiles].
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to [getFitted].
@@ -661,6 +706,26 @@ getRefit.merMod <- function(object, newresp, ...) {
   refit(object, newresp, ...)
 }
 
+# optimizer that keeps the starting values, for refits with fixed parameters (#663)
+noOptimizer <- function(par, fn, lower, upper, control = list(), ...){
+  list(par = par, fval = fn(par), conv = 0, message = "DHARMa: parameters fixed at starting values")
+}
+
+#' @rdname getPartialRefit
+#' @export
+getPartialRefit.merMod <- function(object, newresp, ...) {
+  refitData = getRefitData(object, newresp)
+  object@call$subset = NULL # fixes #599 (subset would be applied twice)
+  start = list(theta = lme4::getME(object, "theta"))
+  # lmer profiles the fixed effects; glmer with nAGQ = 0 does not accept them as start values
+  if(lme4::isLMM(object)) control = lme4::lmerControl(optimizer = noOptimizer, calc.derivs = FALSE)
+  else {
+    control = lme4::glmerControl(optimizer = noOptimizer, calc.derivs = FALSE)
+    if(object@devcomp$dims[["nAGQ"]] > 0) start$fixef = lme4::fixef(object)
+  }
+  update(object, formula. = refitData$formula, data = refitData$data, start = start, control = control, ...)
+}
+
 #' @rdname getSimulations
 #' @export
 
@@ -699,6 +764,16 @@ getSimulations.merMod <- function (object, nsim = 1, simulateREs = c("conditiona
 #' @rdname getRefit
 #' @export
 getRefit.glmmTMB <- function(object, newresp, ...) getRefit.lm(object, newresp, ...)
+
+#' @rdname getPartialRefit
+#' @export
+getPartialRefit.glmmTMB <- function(object, newresp, ...) {
+  env = object$obj$env
+  start = env$parList(object$fit$par, env$last.par.best)
+  start = start[setdiff(names(start), unique(names(env$last.par)[env$random]))] # all parameters except the random effects
+  start = start[lengths(start) > 0]
+  getRefit.lm(object, newresp, start = start, map = lapply(start, function(p) factor(rep(NA, length(p)))), ...)
+}
 
 
 # glmmTMB simulates normal counts (and not proportions in any case, so the check for the other models is not needed), see #158
@@ -839,6 +914,16 @@ getRefit.HLfit <- function(object, newresp, ...) {
   if(inherits(object, "fitmv") || is.name(formula(object)[[2]]) || identical(formula(object)[[2]][[1]], quote(cbind))) {
     spaMM::update_resp(object, newresp, evaluate = TRUE, ...)
   } else getRefit.lm(object, newresp, ...)
+}
+
+#' @rdname getPartialRefit
+#' @export
+getPartialRefit.HLfit <- function(object, newresp, ...) {
+  if(inherits(object, "fitmv") || !identical(object$how$fnname, "fitme")) stop("DHARMa: refits with fixed parameters (testDispersion with type = \"partialRefit\") are only available for spaMM models fitted with fitme().", call. = FALSE)
+  # spaMM ignores COMP_nu in fixed; with nu fixed via the family, the test was still biased in a check (#663)
+  if(object$family$family == "COMPoisson") stop("DHARMa: refits with fixed parameters (testDispersion with type = \"partialRefit\") are not available for spaMM COMPoisson models.", call. = FALSE)
+  fitted = spaMM::get_fittedPars(object) # variance, correlation and family parameters (e.g. NB_shape), and fixed effects in etaFix
+  getRefit.lm(object, newresp, fixed = fitted[names(fitted) != "etaFix"], etaFix = list(beta = spaMM::fixef(object)), ...)
 }
 
 #' @rdname getData

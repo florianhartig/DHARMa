@@ -5,7 +5,8 @@
 \title{DHARMa dispersion tests}
 \usage{
 testDispersion(simulationOutput, alternative = c("two.sided", "greater",
-  "less"), plot = T, type = c("DHARMa", "PearsonChisq"), ...)
+  "less"), plot = T, type = c("DHARMa", "PearsonChisq", "partialRefit"),
+  ...)
 }
 \arguments{
 \item{simulationOutput}{an object of class DHARMa, either created via \link{simulateResiduals} for supported models or by \link{createDHARMa} for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.}
@@ -14,12 +15,12 @@ testDispersion(simulationOutput, alternative = c("two.sided", "greater",
 
 \item{plot}{whether to provide a plot for the results.}
 
-\item{type}{which test to run. Default is DHARMa, other options are PearsonChisq (see details).}
+\item{type}{which test to run. Default is DHARMa, other options are PearsonChisq and partialRefit (see details).}
 
 \item{...}{arguments to pass on to \link{testGeneric}.}
 }
 \description{
-This function performs simulation-based tests for over / underdispersion. If type = "DHARMa" (default and recommended), simulation-based dispersion tests are performed. Their behavior differs depending on whether simulations are done with refit = F, or refit = T, and whether data is simulated conditional (see below). If type = "PearsonChisq", a chi2 test on Pearson residuals is performed.
+This function performs simulation-based tests for over / underdispersion. If type = "DHARMa" (default and recommended), simulation-based dispersion tests are performed. Their behavior differs depending on whether simulations are done with refit = F, or refit = T, and whether data is simulated conditional (see below). If type = "partialRefit", a simulation-based test with refits of mixed models with fixed parameters is performed. If type = "PearsonChisq", a chi2 test on Pearson residuals is performed.
 }
 \details{
 Over / underdispersion means that the observed data is more / less dispersed than expected under the fitted model. There is no unique way to test for dispersion problems, and there are a number of different dispersion tests implemented in various R packages. For detailed recommendations see also Leite M.S., Rettelbach, D. and Hartig, F. (2025), preprint available at https://doi.org/10.32942/X23M14.
@@ -32,9 +33,13 @@ If type = "DHARMa" (default and recommended), simulation-based dispersion tests 
 
 \strong{Important:} for either refit = T or F, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). The default as of DHARMa 0.5.0 is conditional simulations, which substantially increase the power and sensitivity of the dispersion test (for details see \link{simulateResiduals} and the DHARMa vignette).
 
-If refit = F, the function uses \link{testGeneric} to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are taken from fittedPredictedResponse, which is on the scale of the observed response (see \link{getFittedResponse}), i.e. for binomial models with more than one trial, the expected number of successes. The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
+If refit = F, the function uses \link{testGeneric} to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the mean of fittedPredictedResponse, which is on the scale of the observed response (see \link{getFittedResponse}), i.e. for binomial models with more than one trial, the expected number of successes, and the mean of the simulated values of each observation (for each simulation, the mean of the other simulations). For mixed models, fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. Until DHARMa 0.5.1, predictions were fittedPredictedResponse alone, so that the observed residuals contained more random-effect variance than the simulated ones, and correctly specified mixed models were flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations, type I error rates were close to the nominal level for lme4, glmmTMB, spaMM and mgcv models (for lme4 with up to 1000 groups). With rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1) and many groups (e.g. 1000 or more), correctly specified models can still be flagged as overdispersed; in this case, use type = "partialRefit", except for binary data with very few observations per group (see below). For models without random effects, the mean of the simulations is approximately equal to the fitted values, and results change only slightly. The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 
-If refit = T, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. Applying this is much slower than the previous alternative. Given the computational cost, I would suggest that most users will be satisfied with the standard dispersion test. After \link{recalculateResiduals}, observed and refitted Pearson residuals are aggregated in the same way before squaring; if the aggregated observed residuals are all (close to) zero (e.g. grouping variable as fixed effect in a linear model, or as the only predictor in a GLM), the function warns and returns NA as statistic and p-value.
+If refit = T, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. Applying this is much slower than the previous alternative. Given the computational cost, I would suggest that most users will be satisfied with the standard dispersion test. After \link{recalculateResiduals}, observed and refitted Pearson residuals are aggregated in the same way before squaring; if the aggregated observed residuals are all (close to) zero (e.g. grouping variable as fixed effect in a linear model, or as the only predictor in a GLM), the function warns and returns NA as statistic and p-value. Failed refits (NA Pearson residuals) are removed from the comparison.
+
+\strong{Simulation-based dispersion test with refits with fixed parameters (type == "partialRefit")}
+
+For mixed models, this test simulates nSim new data sets unconditionally (with new random effects) and refits the model to each of them with \link{getPartialRefit}, i.e. with the parameters held at their fitted values, so that only the random effects are estimated again (with exceptions, e.g. the fixed effects of lme4 linear mixed models, see \link{getPartialRefit}). The test then compares the sum of squared Pearson residuals of the fitted model with the same quantity from the refitted models, as for refit = T. Observed and simulated data are thus treated alike, and the test is not biased by the shrinkage of the random effects. It is available for lme4, glmmTMB and spaMM models fitted with fitme, and it needs one refit per simulation (nSim of simulationOutput), i.e. it is much slower than the default test. Its results do not depend on the simulations stored in simulationOutput (new simulations are made with a fixed seed), and after \link{recalculateResiduals}, Pearson residuals are aggregated in the same way. Failed refits are removed from the comparison, with a warning. In simulations, it gave type I error rates close to the nominal level also for rare events and many groups, except for binary data with very few (e.g. 2) observations per group, where the random-effect variance can be badly estimated (#663).
 
 \strong{Analytical dispersion tests (type == "PearsonChisq")}
 
@@ -69,6 +74,10 @@ testDispersion(simulationOutput, type = "PearsonChisq", alternative = "greater")
 # if refit = TRUE, a different test on simulated Pearson residuals will calculated (see help)
 simulationOutput2 <- simulateResiduals(fittedModel = fittedModel, refit = TRUE, seed = 12, n = 20)
 testDispersion(simulationOutput2)
+
+# for mixed models (lme4, glmmTMB, spaMM): refits with all parameters except the
+# random effects fixed, slower but more accurate for rare events and many groups
+testDispersion(simulateResiduals(fittedModel, n = 50), type = "partialRefit")
 
 # often useful to test dispersion per group (in particular for binomial data, see vignette)
 simulationOutputAggregated = recalculateResiduals(simulationOutput, group = testData$group)

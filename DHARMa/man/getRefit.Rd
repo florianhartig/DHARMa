@@ -77,7 +77,7 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 getData(fittedModel)
 }
 \seealso{
-\link{getObservedResponse}, \link{getSimulations}, \link{getFixedEffects}
+\link{getObservedResponse}, \link{getSimulations}, \link{getFixedEffects}, \link{getPartialRefit}
 }
 \author{
 Florian Hartig

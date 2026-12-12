@@ -475,11 +475,13 @@ From a technical side, underdispersion is not as concerning as overdispersion, a
 
 Although, as discussed above, over/underdispersion will show up in the residuals, and it's possible to detect it with the `testUniformity` function, simulations show that this test is less powerful than more targeted tests. DHARMa contains several dispersion tests:
 
-1.  *default: the simulation-based residual variance test* is a non-parametric test that compares the variance of the observed raw residuals to the variances of the simulated residuals.
+1.  *default: the simulation-based residual variance test* is a non-parametric test that compares the variance of the observed raw residuals to the variances of the simulated residuals. Since DHARMa 0.5.2, raw residuals are calculated relative to the mean of the fitted values and the average simulated value. Before, they were calculated relative to the fitted values alone, so that correctly specified mixed models with small groups or observation-level random effects were often flagged as overdispersed ([issue #663](https://github.com/florianhartig/DHARMa/issues/663)).
 
 2.  *PearsonChisq:* the Pearson-Chi2 test that is popular in the literature, suggested in the glmm Wiki, and implemented in some other R packages such as `performance::check_overdispersion`.
 
 3.  *refit:* if residual simulations are done via refit (`refit = TRUE`) and the test is the default `type = "DHARMa"`, DHARMa will compare the Pearson residuals of the re-fitted simulations to the original Pearson residuals. This is essentially a non-parametric version of test 2.
+
+4.  *partialRefit:* `testDispersion(type = "partialRefit")` simulates new data sets including new random effects, refits the model to each of them with the parameters held at their fitted values (see `?getPartialRefit` for exceptions), and compares the summed squared Pearson residuals of the observed and the simulated data (lme4, glmmTMB and spaMM models fitted with `fitme`). It costs one refit per simulation, but is more accurate than option 1 for mixed models with rare events and many groups (except binary data with very few observations per group).
 
 All of these tests are included in the `testDispersion` function, see `?testDispersion` for details.
 
@@ -493,9 +495,9 @@ testDispersion(simulationOutput)
 
 The basic results are that:
 
--   The most powerful and reliable test is option 3, but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
+-   In Leite et al., the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
 -   Option 2, the parametric Pearson-chi2, is fast if Pearson residuals are available, but based on a naive expectation of residual degrees of freedom (df, counts RE as 1 df) and the test statistic is thus biased towards underdispersion for mixed-effects models. Similar to the df approximation, bias increases with the number of RE levels. When testing only for overdispersion (`alternative = "greater"`), this makes the test more conservative, but it also costs power.
--   The DHARMa default option 1 is fast, nearly unbiased (i.e. you can test under- and overdispersion), and only slightly less powerful than test 3, PROVIDED that simulations are made conditional on the fitted REs. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels.
+-   The DHARMa default option 1 is fast and only slightly less powerful than test 3, PROVIDED that simulations are made conditional on the fitted REs. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in Leite et al. were made before the correction of option 1 in DHARMa 0.5.2 (see above). With this correction, option 1 had type I error rates close to the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
 
 **Note:** Conditional simulations are the default as of DHARMa v0.5.0. The problem with unconditional simulations is that they introduce additional variance in the simulated response by also re-simulating the lower-level stochastic process (random effects). This variability strongly reduces the power of the dispersion test. Re-simulating conditional on the fitted random effects acts only at the higher-level stochastic process, the distribution (e.g. Poisson or binomial proportion). As over/underdispersion is a problem at the distribution-level, conditional simulations are the more adequate basis for dispersion tests, and results in substantially higher test power and sensitivity.
 
