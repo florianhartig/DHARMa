@@ -308,6 +308,18 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
   grouped2 = recalculateResiduals(res1, group = testData$times, rotation = A %*% V %*% t(A))
   expect_equal(residuals(grouped1), residuals(grouped2))
   expect_error(recalculateResiduals(res1, group = testData$times, aggregateBy = mean, rotation = "fitted"), "aggregateBy = sum")
+  # without group and sel, the rotation is applied as well (previously ignored)
+  resU = simulateResiduals(fit, simulateREs = "unconditional")
+  expect_false(isTRUE(all.equal(residuals(recalculateResiduals(resU, rotation = V)), residuals(resU))))
+  resCreate = createDHARMa(sims[, 1:50], testData$count, integerResponse = TRUE)
+  expect_error(recalculateResiduals(resCreate, group = testData$times, rotation = "fitted"), "requires a fitted model")
+
+  # na.action = na.exclude: observations with NA response are excluded
+  testData$countNA = testData$count
+  testData$countNA[5] = NA
+  fitNA = glmmTMB::glmmTMB(countNA ~ x + ar1(times + 0 | g), family = poisson, data = testData, na.action = na.exclude)
+  expect_equal(dim(getResponseCovariance(fitNA)), c(29, 29))
+  expect_no_error(simulateResiduals(fitNA, n = 10, simulateREs = "unconditional", rotation = "fitted"))
 
   # propto: conditional simulations fall back to unconditional with a message
   skip_if_not_installed("ape")

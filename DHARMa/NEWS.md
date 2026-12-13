@@ -70,6 +70,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `rotation = "estimated"` estimates the covariance from the observed and simulated data together instead of from the simulations only; previously, rotated residuals were too wide (too many values near 0 and 1) unless the number of simulations was much larger than the number of observations. Residuals with `rotation = "estimated"` therefore differ from earlier versions. A message recommends more simulations if there are fewer than 5 per residual (#489, #664).
 
+* `recalculateResiduals()` with `rotation` but without `group` and `sel` returned the residuals unrotated; the rotation is now applied (#664).
+
 * `glmmTMB` models with `propto()` terms: `simulateREs = "conditional"` gave unconditional simulations without notice; DHARMa now falls back to unconditional simulations with a message, as for spatial structures (#664).
 
 ## Minor changes

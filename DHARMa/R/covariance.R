@@ -9,14 +9,14 @@
 #'
 #' Let \eqn{\Sigma = Z G Z'} be the covariance of the random effects on the link scale, and \eqn{\eta} the linear predictor without random effects (including offsets). The covariance of the response is
 #'
-#' * Gaussian family with identity link: \eqn{\Sigma + \mathrm{diag}(\sigma_i^2)}, where \eqn{\sigma_i} is the residual standard deviation (which can vary with `dispformula`). This is exact.
-#' * Poisson, negative binomial (`nbinom1`, `nbinom2`) and Gaussian families with log link: the moments of the log-normal distribution give \eqn{\mathrm{Cov}(y_i, y_j) = m_i m_j (e^{\Sigma_{ij}} - 1) + \delta_{ij} E[\mathrm{Var}(y_i | \eta_i + b_i)]} with \eqn{m_i = e^{\eta_i + \Sigma_{ii}/2}}. This is exact as well.
+#' * Gaussian family with identity link: \eqn{\Sigma + \mathrm{diag}(\sigma_i^2)}{Sigma + diag(sigma_i^2)}, where \eqn{\sigma_i} is the residual standard deviation (which can vary with `dispformula`). This is exact.
+#' * Poisson, negative binomial (`nbinom1`, `nbinom2`) and Gaussian families with log link: the moments of the log-normal distribution give \eqn{\mathrm{Cov}(y_i, y_j) = m_i m_j (e^{\Sigma_{ij}} - 1) + \delta_{ij} E[\mathrm{Var}(y_i | \eta_i + b_i)]}{Cov(y_i, y_j) = m_i m_j (exp(Sigma_ij) - 1) + delta_ij E[Var(y_i | eta_i + b_i)]} with \eqn{m_i = e^{\eta_i + \Sigma_{ii}/2}}{m_i = exp(eta_i + Sigma_ii / 2)}. This is exact as well.
 #'
-#' Other families and links, zero-inflation and prior weights are not supported. Use `rotation = "estimated"` instead (see [getQuantile]), which estimates the covariance from the simulations.
+#' Other families and links, zero-inflation and prior weights are not supported. Use `rotation = "estimated"` instead (see [getQuantile]), which estimates the covariance from the observed and simulated data.
 #'
-#' Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with `VarCorr()`) is not a substitute for the covariance of the response in non-Gaussian models: it is too large relative to the response-scale variance, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
+#' Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with `VarCorr()`) is not a substitute for the covariance of the response in non-Gaussian models: it implies too strong correlations, because the observation-level variance is missing, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
 #'
-#' Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the residuals, but they do not become independent; tests that assume independence are then only approximately valid.
+#' Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson AR1 models, [testTemporalAutocorrelation] on rotated residuals rejected in about 10 % instead of 5 % of the data sets (see issue #664), so treat test results for non-Gaussian models as approximate.
 #'
 #' @return a dense covariance matrix with one row and column per observation.
 #'
@@ -49,13 +49,16 @@ getResponseCovariance.glmmTMB <- function(fittedModel, ...){
   if(!supported) stop("DHARMa::getResponseCovariance: family ", famName, " with link ", link, " is not supported. Use rotation = \"estimated\" instead.")
 
   # covariance of the random effects on the link scale: Sigma = Z G Z'
+  # predict() pads observations with NA for na.action = na.exclude; residuals exclude them
   eta = as.vector(predict(fittedModel, re.form = NA, type = "link"))
+  eta = eta[!is.na(eta)]
   n = length(eta)
   Sigma = latentCovarianceGlmmTMB(fittedModel)
   if(is.null(Sigma)) Sigma = matrix(0, n, n)
   if(nrow(Sigma) != n) securityAssertion("getResponseCovariance: dimensions of the random-effect covariance and the data differ.", stop = TRUE)
 
   disp = as.vector(predict(fittedModel, type = "disp"))
+  disp = disp[!is.na(disp)]
 
   if(famName == "gaussian" && link == "identity"){
     out = Sigma + diag(disp^2, n)

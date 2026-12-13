@@ -674,7 +674,7 @@ Note that all these tests are most sensitive against homogeneous residual struct
 -   Conditional residuals (the default, `simulateREs = "conditional"`) are too narrow and negatively autocorrelated, because the fitted field absorbs part of the observation noise.
 -   Unconditional residuals (`simulateREs = "unconditional"`) still contain the dependence described by the model, so the autocorrelation tests reject a correct model about as often as a model without the covariance structure. Other tests, e.g. uniformity, may also be affected.
 
-The current recommendation is to use unconditional simulations and to rotate the residuals with the covariance of the fitted model, e.g. `simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")` (see `?getQuantile` and `?getResponseCovariance`). Tests on rotated residuals are conservative, so a non-significant result is only weak evidence that the covariance structure is adequate. Worked examples for temporal, spatial and phylogenetic models, and the current limitations of this approach, are in the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
+The current recommendation is to use unconditional simulations and to rotate the residuals with the covariance of the fitted model, e.g. `simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")` (see `?getQuantile` and `?getResponseCovariance`). For Gaussian models, tests on rotated residuals are conservative, so a non-significant result is only weak evidence that the covariance structure is adequate. Worked examples for temporal, spatial and phylogenetic models, and the current limitations of this approach, are in the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
 
 # Case studies and examples
 
@@ -1030,7 +1030,7 @@ Models fitted with gamm4 return a list that contains an lme4 object under the na
 
 ## glmmTMB
 
-glmmTMB is nearly fully supported since DHARMa 0.2.7 and glmmTMB 1.0.0. As of DHARMa 0.5.0 there is an implemented option to adjust whether simulations should be conditional on the fitted random effects or not by using the simulateREs argument in simulateResiduals. Conditional simulations are, however, not available for glmmTMB models with certain (spatial) covariance structures.
+glmmTMB is nearly fully supported since DHARMa 0.2.7 and glmmTMB 1.0.0. As of DHARMa 0.5.0 there is an implemented option to adjust whether simulations should be conditional on the fitted random effects or not by using the simulateREs argument in simulateResiduals. Conditional simulations are, however, not available for glmmTMB models with certain covariance structures (spatial structures and `propto()`).
 
 ## spaMM
 

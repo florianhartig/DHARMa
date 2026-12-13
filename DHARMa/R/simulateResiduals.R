@@ -11,7 +11,7 @@
 #' @param ... further parameters to pass on to the simulate and update function of the model object (via DHARMa::getSimulations and DHARMa::getRefit). If simulateREs = "user-specified", an important use of this is to specify whether simulations should be conditional on all, some or none of the current random effect estimates, e.g. via re.form. Note that not all models support syntax to specify conditional or unconditional simulations. See details and [getSimulations].
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value of 123. This means that you will always get the same randomization and thus the same result when running the same code. If NULL, no new seed is set, but previous random state will be restored after simulation. If FALSE, no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method for refit = FALSE, the quantile randomization method is used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0. refit = T will always use "traditional", regardless of the value of method, and rotation is then not available. For details, see [getQuantile].
-#' @param rotation optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. Options are "fitted" (covariance of the response implied by the fitted model, see [getResponseCovariance]; use with `simulateREs = "unconditional"`), "estimated" (covariance estimated from observed and simulated data), or a covariance matrix. Tests on rotated residuals are typically conservative, because the covariance was estimated from the same data (see [getQuantile]). See details below, section *residual autocorrelation* as well as the help of [getQuantile] and, for a practical example, [testTemporalAutocorrelation].
+#' @param rotation optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. Options are "fitted" (covariance of the response implied by the fitted model, see [getResponseCovariance]; use with `simulateREs = "unconditional"`), "estimated" (covariance estimated from observed and simulated data), or a covariance matrix. For Gaussian models, tests on rotated residuals are typically conservative, because the covariance was estimated from the same data (see [getQuantile]). See details below, section *residual autocorrelation* as well as the help of [getQuantile] and, for a practical example, [testTemporalAutocorrelation].
 #'
 #' @details There are a number of important considerations when simulating from a more complex (hierarchical) model:
 #'
@@ -260,7 +260,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
   out$aggregateBy = aggregateBy
 
   # group
-  if(is.null(group) & is.null(sel)) {return(simulationOutput)}
+  if(is.null(group) & is.null(sel) & is.null(rotation)) {return(simulationOutput)}
   else {
     if(is.null(group)) {group = 1:simulationOutput$nObs}
     else group = getPredictor(simulationOutput, group, "group")
@@ -297,7 +297,8 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
 
       if(is.character(rotation) && identical(rotation, "fitted")){
         if(!identical(aggregateBy, sum)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires aggregateBy = sum.")
-        if(simulationOutput$simulateREs != "unconditional") warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
+        if(is.null(simulationOutput$fittedModel)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires a fitted model. For residuals created with createDHARMa(), provide the covariance matrix of the response instead.")
+        if(!identical(simulationOutput$simulateREs, "unconditional")) warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
         # covariance of the group sums: A V A', with A the aggregation matrix (rows in the order of the grouped residuals)
         keep = seq_len(simulationOutput$nObs)[sel]
         keep = keep[!is.na(keep) & !is.na(group[keep])]
