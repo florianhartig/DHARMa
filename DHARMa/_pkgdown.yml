@@ -1,0 +1,95 @@
+url: https://florianhartig.github.io/DHARMa/
+template:
+  bootstrap: 5
+
+# the package is in the subfolder DHARMa/ of the repository
+repo:
+  url:
+    home: https://github.com/florianhartig/DHARMa/
+    source: https://github.com/florianhartig/DHARMa/blob/HEAD/DHARMa/
+    issue: https://github.com/florianhartig/DHARMa/issues/
+    user: https://github.com/
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news, publications]
+  components:
+    publications:
+      text: Publications
+      href: https://github.com/florianhartig/DHARMa/tree/HEAD/Publications
+
+# keep the address of the release notes of the former GitHub Pages site
+redirects:
+  - ["DHARMa/NEWS.html", "news/index.html"]
+
+reference:
+- title: Package overview
+  contents:
+  - DHARMa-package
+- title: Simulated residuals
+  desc: Create, recalculate and extract scaled (quantile) residuals.
+  contents:
+  - simulateResiduals
+  - createDHARMa
+  - recalculateResiduals
+  - getQuantile
+  - residuals.DHARMa
+  - outliers
+  - print.DHARMa
+- title: Residual plots
+  contents:
+  - plot.DHARMa
+  - plotQQunif
+  - plotResiduals
+  - hist.DHARMa
+  - plotConventionalResiduals
+- title: Residual tests
+  contents:
+  - testResiduals
+  - testUniformity
+  - testOutliers
+  - testDispersion
+  - testZeroInflation
+  - testQuantiles
+  - testCategorical
+  - testGeneric
+- title: Tests for autocorrelation
+  contents:
+  - testSpatialAutocorrelation
+  - testTemporalAutocorrelation
+  - testPhylogeneticAutocorrelation
+- title: Model comparison
+  contents:
+  - simulateLRT
+- title: Interface to fitted models
+  desc: Generic functions that DHARMa uses to extract information from fitted models; see [Adding support for new R packages](../ADDING_PACKAGES.html).
+  contents:
+  - getSimulations
+  - getObservedResponse
+  - getFitted
+  - getFittedResponse
+  - getResiduals
+  - getPearsonResiduals
+  - getRefit
+  - getPartialRefit
+  - getFixedEffects
+  - getData
+  - getFamily
+  - getPredictorNames
+  - getRandomState
+- title: Benchmarks and test data
+  contents:
+  - runBenchmarks
+  - benchmarkRuntime
+  - plot.DHARMaBenchmark
+  - testPDistribution
+  - createData
+  - hurricanes
+- title: Deprecated functions
+  contents:
+  - plotResidualsAll
+  - plotSimulatedResiduals
+  - testOverdispersion
+  - testOverdispersionParametric
+  - testSimulatedResiduals
+  - transformQuantiles
