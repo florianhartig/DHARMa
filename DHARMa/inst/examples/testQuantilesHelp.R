@@ -4,11 +4,11 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 
 # run the quantile test
 x = testQuantiles(simulationOutput)
-x # the test shows a joint p-value for all quantiles
+x # the test shows an overall p-value for all quantiles
 
 \donttest{
 # accessing results of the test
-x$pvals # pvalues for the individual quantiles
+x$pvals # p-values for the individual quantiles
 x$qgamFits # access the fitted quantile regression
 summary(x$qgamFits[[1]]) # first quantile regression (p-values differ from the test)
 

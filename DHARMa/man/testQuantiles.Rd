@@ -18,6 +18,9 @@ testQuantiles(simulationOutput, predictor = NULL, rank = TRUE,
 
 \item{plot}{if TRUE, the function will create an additional plot.}
 }
+\value{
+A list of class htest with the overall p-value (\code{p.value}), one p-value per quantile (\code{pvals}, in the order of \code{quantiles}), a data frame \code{predictions} with the sorted predictor and, per quantile, the fitted quantile curve and 1.96 * its standard error (used for the plot), and the qgam fits (\code{qgamFits}; failed fits are NULL or missing, and their columns in \code{predictions} are NA). With plot = TRUE, the same list is returned after plotting.
+}
 \description{
 This function tests whether the quantiles of the residuals deviate from their expected location, overall or along a predictor, and fits quantile regressions on the residuals for plotting.
 }
@@ -26,7 +29,7 @@ Under H0, the residuals are uniformly distributed, so that each quantile curve s
 \subsection{Test procedure}{
 \enumerate{
 \item \strong{Level part:} tests whether the share of residuals <= q equals q, i.e. whether the curve lies at the right height on average. Per quantile, this is an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals.
-\item \strong{Shape part:} tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE), i.e. whether the curve is not flat. Their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is the test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, taken from the asymptotic normal distribution of the scores.
+\item \strong{Shape part:} tests whether the indicators (residual <= q, coded 1/0) change along the predictor (after the rank transformation if rank = TRUE), i.e. whether the curve is not flat. Their deviations from the mean share are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is the test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, taken from the asymptotic normal distribution of the scores.
 \item \strong{Combination:} both parts are combined by Bonferroni (twice the smaller p-value). If the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used.
 }
 
@@ -37,9 +40,7 @@ Under H0, the residuals are uniformly distributed, so that each quantile curve s
 
 \subsection{Results}{
 
-The p-value of each quantile (\code{pvals}) applies this procedure to this quantile alone; the overall p-value (\code{p.value}) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible; the random state of the session is restored afterwards. The smallest possible overall p-value (\code{p.value}) is therefore 2/1001 (1/1001 if only the level part is used).
-
-The quantile regressions (via package qgam) are only used for the plot and for the returned \code{predictions}.
+The p-value of each quantile (\code{pvals}) applies this procedure to this quantile alone; the overall p-value (\code{p.value}) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible (the random state of the session is restored afterwards); the smallest possible overall p-value is therefore 2/1001 (1/1001 if only the level part is used).
 
 Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for \link{testUniformity}.
 }
@@ -53,11 +54,11 @@ NA or non-finite residuals, and NA or non-finite predictor values if rank = FALS
 
 \subsection{Plot}{
 
-When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile and the overall test are significant. The shaded gray areas indicate pointwise 95\% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
+When plotting (plot = TRUE), the quantile regression lines (fitted with package qgam, which is not used for the p-values) are colored red if the test for this quantile and the overall test (shown in the plot title as "Combined quantile test") are significant. The shaded gray areas indicate pointwise 95\% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
 }
 }
 \note{
-Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well. Results from version 0.5.2 and later therefore differ from earlier versions (see \url{https://github.com/florianhartig/DHARMa/issues/185}).
+Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions. These rejected correctly specified models too often, in particular for small data sets; the current test is calibrated also for small data sets. Results from version 0.5.2 and later therefore differ from earlier versions (see \url{https://github.com/florianhartig/DHARMa/issues/185}).
 }
 \examples{
 testData = createData(sampleSize = 200, overdispersion = 0.0, randomEffectVariance = 0)
@@ -66,11 +67,11 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 
 # run the quantile test
 x = testQuantiles(simulationOutput)
-x # the test shows a joint p-value for all quantiles
+x # the test shows an overall p-value for all quantiles
 
 \donttest{
 # accessing results of the test
-x$pvals # pvalues for the individual quantiles
+x$pvals # p-values for the individual quantiles
 x$qgamFits # access the fitted quantile regression
 summary(x$qgamFits[[1]]) # first quantile regression (p-values differ from the test)
 
@@ -93,7 +94,7 @@ plotResiduals(simulationOutput)
 
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{plotResiduals}, \link{testCategorical}
 }
 \author{
 Florian Hartig

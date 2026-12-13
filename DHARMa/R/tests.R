@@ -73,7 +73,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #' ## Test procedure
 #'
 #' 1. **Level part:** tests whether the share of residuals <= q equals q, i.e. whether the curve lies at the right height on average. Per quantile, this is an exact binomial test; for all quantiles jointly, a chi-squared statistic of the counts, with its distribution simulated from uniform residuals.
-#' 2. **Shape part:** tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE), i.e. whether the curve is not flat. Their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is the test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, taken from the asymptotic normal distribution of the scores.
+#' 2. **Shape part:** tests whether the indicators (residual <= q, coded 1/0) change along the predictor (after the rank transformation if rank = TRUE), i.e. whether the curve is not flat. Their deviations from the mean share are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is the test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, taken from the asymptotic normal distribution of the scores.
 #' 3. **Combination:** both parts are combined by Bonferroni (twice the smaller p-value). If the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used.
 #'
 #' \if{html}{The figure illustrates the three steps for the 0.25 quantile, with simulated residuals whose spread increases along the predictor.
@@ -82,9 +82,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' ## Results
 #'
-#' The p-value of each quantile (`pvals`) applies this procedure to this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible; the random state of the session is restored afterwards. The smallest possible overall p-value (`p.value`) is therefore 2/1001 (1/1001 if only the level part is used).
-#'
-#' The quantile regressions (via package qgam) are only used for the plot and for the returned `predictions`.
+#' The p-value of each quantile (`pvals`) applies this procedure to this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible (the random state of the session is restored afterwards); the smallest possible overall p-value is therefore 2/1001 (1/1001 if only the level part is used).
 #'
 #' Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for [testUniformity].
 #'
@@ -96,13 +94,15 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' ## Plot
 #'
-#' When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile and the overall test are significant. The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
+#' When plotting (plot = TRUE), the quantile regression lines (fitted with package qgam, which is not used for the p-values) are colored red if the test for this quantile and the overall test (shown in the plot title as "Combined quantile test") are significant. The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
 #'
-#' @note Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well. Results from version 0.5.2 and later therefore differ from earlier versions (see <https://github.com/florianhartig/DHARMa/issues/185>).
+#' @return A list of class htest with the overall p-value (`p.value`), one p-value per quantile (`pvals`, in the order of `quantiles`), a data frame `predictions` with the sorted predictor and, per quantile, the fitted quantile curve and 1.96 * its standard error (used for the plot), and the qgam fits (`qgamFits`; failed fits are NULL or missing, and their columns in `predictions` are NA). With plot = TRUE, the same list is returned after plotting.
+#'
+#' @note Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions. These rejected correctly specified models too often, in particular for small data sets; the current test is calibrated also for small data sets. Results from version 0.5.2 and later therefore differ from earlier versions (see <https://github.com/florianhartig/DHARMa/issues/185>).
 #'
 #' @author Florian Hartig
 #' @example inst/examples/testQuantilesHelp.R
-#' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]
+#' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [plotResiduals], [testCategorical]
 #' @export
 testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
                           quantiles = c(0.25,0.5,0.75), plot = TRUE){
