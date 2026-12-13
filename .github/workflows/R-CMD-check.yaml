@@ -60,3 +60,23 @@ jobs:
           upload-snapshots: true
           working-directory: DHARMa
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+
+  # every exported help topic must be listed in the reference index of DHARMa/_pkgdown.yml;
+  # otherwise the pkgdown site (built only at a release, see pkgdown.yaml) would fail
+  check-pkgdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: any::pkgdown
+          working-directory: DHARMa
+
+      - name: Check pkgdown configuration
+        run: pkgdown::check_pkgdown("DHARMa")
+        shell: Rscript {0}
