@@ -103,7 +103,9 @@ summ(res)
 #   often than nominal: about 9 % with fitted parameters and 16 % with known
 #   parameters (estimating the parameters makes the test more conservative and
 #   partly compensates). The cause is the PIT of rotated non-Gaussian data, not
-#   parameter estimation. Uniformity is not affected.
+#   parameter estimation. Uniformity is not affected. With rotation =
+#   "estimated" and n = 1000, the rate was 5 % (10/200 vs 18/200 for "fitted";
+#   the difference is within Monte Carlo error, 95 % CI of 9 % about 5-13 %).
 # - Documentation of PR #665: "conservative" only for Gaussian models; for
 #   non-Gaussian models, results are approximate and the temporal test can
 #   reject correct models somewhat more often than nominal.

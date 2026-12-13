@@ -78,6 +78,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * New function `getResponseCovariance()`: covariance of the response implied by a fitted `glmmTMB` model with all random effects re-simulated (e.g. `ar1()`, `ou()`, `exp()`, `gau()`, `mat()`, `propto()`; Gaussian, and Poisson / negative binomial with log link). `simulateResiduals()` and `recalculateResiduals()` accept `rotation = "fitted"`, which uses this covariance; the message about the fallback to unconditional simulations for `glmmTMB` spatial structures points to this option (#664).
 
+* New vignette "DHARMa for models with covariance structures"; the main vignette and the help pages now recommend unconditional simulations with rotation for these models (#664).
+
 * `getQuantile()` (and thus `simulateResiduals()`, `recalculateResiduals()`, `createDHARMa()`) checks the dimensions of a rotation matrix and accepts matrices of class `Matrix` (#664).
 
 * New package website <https://florianhartig.github.io/DHARMa/> built with pkgdown, with help pages and vignettes of the released version (#586).

@@ -138,7 +138,7 @@ resEst = simulateResiduals(fit, n = 10 * n, simulateREs = "unconditional",
 testTemporalAutocorrelation(resEst, time = ~time)
 ```
 
-## Rotated tests are conservative
+## Rotated tests: conservative for Gaussian models
 
 For Gaussian models, rotation removes the false alarms, but the tests on rotated residuals are strongly conservative, i.e. they reject a correct model much less often than the nominal 5%, which also reduces their power to detect a misspecified covariance structure. The reason is that the covariance used for the rotation is estimated from the same data: the fitted correlation parameter absorbs the lag-1 correlation of the residuals, and the fitted variances fix the scale of the rotated residuals. This is the same effect as for residuals of a fitted time series model. It applies to rotation with the fitted and with the estimated covariance, and affects the Durbin-Watson test (`testTemporalAutocorrelation()`) and the uniformity test (`testUniformity()`); we checked this in simulations for Gaussian models with an AR1 structure. Moran's I in `testSpatialAutocorrelation()` and `testPhylogeneticAutocorrelation()` is likely affected in the same way.
 
@@ -164,7 +164,7 @@ resPois = simulateResiduals(fitPois, simulateREs = "unconditional",
 testTemporalAutocorrelation(resPois, time = ~time)
 ```
 
-For non-Gaussian models, the rotation removes the correlation, but the rotated residuals are not independent. The quantile residuals calculated from the rotated counts can therefore remain weakly negatively autocorrelated: in simulations with correct Poisson AR1 models, `testTemporalAutocorrelation()` on rotated residuals rejected in about 9 % (fitted parameters) and 16 % (known parameters) instead of 5 % of the data sets ([issue #664](https://github.com/florianhartig/DHARMa/issues/664)). Treat the results for non-Gaussian models as approximate, and a weakly significant test as weak evidence against the model.
+For non-Gaussian models, the rotation removes the correlation, but the rotated residuals are not independent. The quantile residuals calculated from the rotated counts can therefore remain weakly negatively autocorrelated: in simulations with correct Poisson AR1 models, `testTemporalAutocorrelation()` on rotated residuals rejected in 5-9 % (fitted parameters) and 16 % (known parameters) instead of 5 % of the data sets ([Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). Treat the results for non-Gaussian models as approximate, and a weakly significant test as weak evidence against the model.
 
 ## Irregular time steps
 

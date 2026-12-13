@@ -311,6 +311,7 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
   # without group and sel, the rotation is applied as well (previously ignored)
   resU = simulateResiduals(fit, simulateREs = "unconditional")
   expect_false(isTRUE(all.equal(residuals(recalculateResiduals(resU, rotation = V)), residuals(resU))))
+  expect_false(isTRUE(all.equal(residuals(recalculateResiduals(resU, rotation = V)), residuals(recalculateResiduals(resU, group = 1:30)))))
   resCreate = createDHARMa(sims[, 1:50], testData$count, integerResponse = TRUE)
   expect_error(recalculateResiduals(resCreate, group = testData$times, rotation = "fitted"), "requires a fitted model")
 
