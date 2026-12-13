@@ -80,7 +80,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' The p-value of each quantile (`pvals`) applies this procedure to this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible; the random state of the session is restored afterwards. The smallest possible overall p-value (`p.value`) is therefore 2/1001 (1/1001 if only the level part is used).
 #'
-#' Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well (see <https://github.com/florianhartig/DHARMa/issues/185>). The quantile regressions (via package qgam) are now only used for the plot and for the returned `predictions`.
+#' The quantile regressions (via package qgam) are only used for the plot and for the returned `predictions`.
 #'
 #' Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for [testUniformity].
 #'
@@ -93,6 +93,8 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #' ## Plot
 #'
 #' When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile and the overall test are significant. The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
+#'
+#' @note Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well. Results therefore differ from earlier versions (see <https://github.com/florianhartig/DHARMa/issues/185>).
 #'
 #' @author Florian Hartig
 #' @example inst/examples/testQuantilesHelp.R
