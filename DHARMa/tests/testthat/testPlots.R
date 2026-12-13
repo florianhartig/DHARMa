@@ -108,8 +108,8 @@ test_that("different form arguments in plotResiduals work",
             set.seed(1)
             testData = createData(200, numGroups = 2, randomEffectVariance = 0)
             simulationOutput <- simulateResiduals(glm(observedResponse ~ Environment1, family = "poisson", data = testData))
-            expect_false(plotResiduals(simulationOutput, form = ~Environment1|group == "1")$p.value ==
-                           plotResiduals(simulationOutput, form = ~Environment1|group == "1", absoluteDeviation = TRUE)$p.value)
+            expect_false(isTRUE(all.equal(plotResiduals(simulationOutput, form = ~Environment1|group == "1")$pvals,
+                           plotResiduals(simulationOutput, form = ~Environment1|group == "1", absoluteDeviation = TRUE)$pvals)))
 
             # jitterPoints for numeric and categorical predictors (#616)
             x = c(1, 1, 3, 3)
