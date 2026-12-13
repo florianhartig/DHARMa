@@ -424,6 +424,13 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' The testDispersion function implements several dispersion tests:
 #'
+#' | Test | Statistic | How to run | Run time | Known problems | Use |
+#' |:-----|:----------|:-----------|:---------|:---------------|:----|
+#' | DHARMa, refit = F (default) | variance of raw residuals vs. simulated residuals | testDispersion(simulationOutput) | fast (uses the stored simulations) | often conservative for mixed models (less power); with rare events and many groups, correctly specified models can be flagged | default for all models |
+#' | DHARMa, refit = T | sum of squared Pearson residuals vs. refitted models | simulateResiduals(..., refit = TRUE), then testDispersion() | slow (one refit of the whole model per simulation) | NA if the aggregated residuals are all (close to) zero | rarely needed |
+#' | partialRefit | sum of squared Pearson residuals vs. models refitted with fixed parameters | testDispersion(type = "partialRefit") | slow (one refit with fixed parameters per simulation); lme4, glmmTMB, spaMM fitme only | unreliable for binary data with very few observations per group | mixed models, if more power is needed, and with rare events and many groups |
+#' | PearsonChisq | sum of squared Pearson residuals vs. chi2 distribution | testDispersion(type = "PearsonChisq") | very fast (analytical) | biased towards underdispersion for mixed models; needs df.residual and Pearson residuals | only with alternative = "greater" |
+#'
 #' **Simulation-based dispersion tests (type == "DHARMa")**
 #'
 #' If type = "DHARMa" (default), simulation-based dispersion tests are performed. Their behavior differs depending on whether simulations are done with refit = F, or refit = T.

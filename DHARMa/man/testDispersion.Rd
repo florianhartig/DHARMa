@@ -25,7 +25,14 @@ This function performs simulation-based tests for over / underdispersion. If typ
 \details{
 Over / underdispersion means that the observed data is more / less dispersed than expected under the fitted model. There is no unique way to test for dispersion problems, and there are a number of different dispersion tests implemented in various R packages. For detailed recommendations see also Leite M.S., Rettelbach, D. and Hartig, F. (2025), preprint available at https://doi.org/10.32942/X23M14.
 
-The testDispersion function implements several dispersion tests:
+The testDispersion function implements several dispersion tests:\tabular{llllll}{
+   Test \tab Statistic \tab How to run \tab Run time \tab Known problems \tab Use \cr
+   DHARMa, refit = F (default) \tab variance of raw residuals vs. simulated residuals \tab testDispersion(simulationOutput) \tab fast (uses the stored simulations) \tab often conservative for mixed models (less power); with rare events and many groups, correctly specified models can be flagged \tab default for all models \cr
+   DHARMa, refit = T \tab sum of squared Pearson residuals vs. refitted models \tab simulateResiduals(..., refit = TRUE), then testDispersion() \tab slow (one refit of the whole model per simulation) \tab NA if the aggregated residuals are all (close to) zero \tab rarely needed \cr
+   partialRefit \tab sum of squared Pearson residuals vs. models refitted with fixed parameters \tab testDispersion(type = "partialRefit") \tab slow (one refit with fixed parameters per simulation); lme4, glmmTMB, spaMM fitme only \tab unreliable for binary data with very few observations per group \tab mixed models, if more power is needed, and with rare events and many groups \cr
+   PearsonChisq \tab sum of squared Pearson residuals vs. chi2 distribution \tab testDispersion(type = "PearsonChisq") \tab very fast (analytical) \tab biased towards underdispersion for mixed models; needs df.residual and Pearson residuals \tab only with alternative = "greater" \cr
+}
+
 
 \strong{Simulation-based dispersion tests (type == "DHARMa")}
 
