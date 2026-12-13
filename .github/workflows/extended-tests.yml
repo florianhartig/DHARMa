@@ -23,11 +23,11 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          # rjags=?ignore: see R-CMD-check.yaml
+          # rjags=?ignore and RcppEigen@0.3.4.0.2: see R-CMD-check.yaml
           extra-packages: |
             any::BH
             StanHeaders@2.32.10
-            any::RcppEigen
+            RcppEigen@0.3.4.0.2
             local::.
             rjags=?ignore
           working-directory: DHARMa
