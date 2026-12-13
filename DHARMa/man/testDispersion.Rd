@@ -23,14 +23,14 @@ testDispersion(simulationOutput, alternative = c("two.sided", "greater",
 This function performs simulation-based tests for over / underdispersion. If type = "DHARMa" (default), simulation-based dispersion tests are performed. Their behavior differs depending on whether simulations are done with refit = F, or refit = T, and whether data is simulated conditional (see below). If type = "partialRefit", a simulation-based test with refits of mixed models with fixed parameters is performed. If type = "PearsonChisq", a chi2 test on Pearson residuals is performed.
 }
 \details{
-Over / underdispersion means that the observed data is more / less dispersed than expected under the fitted model. There is no unique way to test for dispersion problems, and there are a number of different dispersion tests implemented in various R packages. For detailed recommendations, see Leite et al. (2025) in the references.
+Over / underdispersion means that the observed data is more / less dispersed than expected under the fitted model. There is no unique way to test for dispersion problems, and there are a number of different dispersion tests implemented in various R packages. For detailed recommendations, see Leite et al. (2025).
 
 The testDispersion function implements several dispersion tests:\tabular{llllll}{
    Test \tab Statistic \tab How to run \tab Run time \tab Known problems \tab Use \cr
-   DHARMa, refit = F (default) \tab variance of raw residuals vs. simulated residuals \tab testDispersion(simulationOutput) \tab fast (uses the stored simulations) \tab often conservative for mixed models (less power); with rare events and many groups, correctly specified models can be flagged \tab default for all models \cr
+   DHARMa, refit = F (default) \tab variance of raw residuals vs. simulated residuals \tab testDispersion(simulationOutput) \tab fast (uses the stored simulations) \tab often conservative, i.e. less power, in particular for binomial models (Leite et al. 2025) and mixed models; with rare events and many groups, correctly specified models can be flagged \tab default for all models \cr
    partialRefit \tab sum of squared Pearson residuals vs. models refitted with fixed parameters \tab testDispersion(type = "partialRefit") \tab slow (one refit with fixed parameters per simulation), but usually faster than refit = T; lme4, glmmTMB, spaMM fitme only \tab unreliable for binary data with very few observations per group; NA if the aggregated residuals are all (close to) zero; needs the fitted model (not for createDHARMa) \tab mixed models, if more power is needed (not for negative binomial models), and with rare events and many groups \cr
-   DHARMa, refit = T \tab sum of squared Pearson residuals vs. refitted models \tab simulateResiduals(..., refit = TRUE), then testDispersion() \tab slow (one refit of the whole model per simulation) \tab NA if the aggregated residuals are all (close to) zero \tab rarely needed \cr
-   PearsonChisq \tab sum of squared Pearson residuals vs. chi2 distribution \tab testDispersion(type = "PearsonChisq") \tab very fast (analytical) \tab biased towards underdispersion for mixed models; needs df.residual and Pearson residuals \tab only with alternative = "greater" \cr
+   DHARMa, refit = T \tab sum of squared Pearson residuals vs. refitted models \tab simulateResiduals(..., refit = TRUE), then testDispersion() \tab slow (one refit of the whole model per simulation) \tab NA if the aggregated residuals are all (close to) zero \tab most reliable general test in Leite et al. (2025): well calibrated, also with small data, and more power than the default test for mixed models; if run time allows \cr
+   PearsonChisq \tab sum of squared Pearson residuals vs. chi2 distribution \tab testDispersion(type = "PearsonChisq") \tab very fast (analytical) \tab unreliable for small samples or low counts; biased towards underdispersion for mixed models (Leite et al. 2025); needs df.residual and Pearson residuals \tab GLMs with enough data (Leite et al. 2025); for mixed models only with alternative = "greater" \cr
 }
 
 
@@ -50,13 +50,13 @@ For mixed models, this test simulates nSim new data sets unconditionally (with n
 
 \strong{Simulation-based dispersion test with refits (type == "DHARMa", refit = T)}
 
-If refit = T, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. Applying this is much slower than the test with refit = F. Given the computational cost, I would suggest that most users will be satisfied with the standard dispersion test. After \link{recalculateResiduals}, observed and refitted Pearson residuals are aggregated in the same way before squaring; if the aggregated observed residuals are all (close to) zero (e.g. grouping variable as fixed effect in a linear model, or as the only predictor in a GLM), the function warns and returns NA as statistic and p-value. Failed refits (NA Pearson residuals) are removed from the comparison.
+If refit = T, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. Applying this is much slower than the test with refit = F. After \link{recalculateResiduals}, observed and refitted Pearson residuals are aggregated in the same way before squaring; if the aggregated observed residuals are all (close to) zero (e.g. grouping variable as fixed effect in a linear model, or as the only predictor in a GLM), the function warns and returns NA as statistic and p-value. Failed refits (NA Pearson residuals) are removed from the comparison.
 
 \strong{Analytical dispersion tests (type == "PearsonChisq")}
 
 This is the test described in https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#overdispersion, identical to performance::check_overdispersion. Works only if the fitted model provides df.residual and Pearson residuals.
 
-The test statistic is biased to lower values under quite general conditions, and will therefore tend to test significant for underdispersion. It is recommended to use this test only for overdispersion, i.e. use alternative == "greater". Also, obviously, it requires that Pearson residuals are available for the chosen model, which will not be the case for all models / packages.
+For mixed models, the test statistic is biased to lower values because of the naive calculation of the degrees of freedom of the random effects (Leite et al. 2025), and the test will therefore tend to test significant for underdispersion. It is recommended to use this test only for overdispersion, i.e. use alternative == "greater". Also, obviously, it requires that Pearson residuals are available for the chosen model, which will not be the case for all models / packages.
 }
 \note{
 With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see \link{simulateResiduals}). This changes the results of the dispersion tests for mixed models.
@@ -101,7 +101,7 @@ testDispersion(simulationOutputAggregated)
 
 }
 \references{
-Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalised linear mixed-effects models - a methods comparison and practical guide. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.
+Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalized linear mixed-effects models: a methods comparison and practical guide for ecologists. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.
 }
 \seealso{
 \link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
