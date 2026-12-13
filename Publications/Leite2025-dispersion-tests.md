@@ -6,9 +6,13 @@ Leite, M. S., Rettelbach, D. & Hartig, F. (2025). Dispersion tests in generalize
 * Licence of the preprint: CC BY 4.0.
 * Code and simulations: https://doi.org/10.5281/zenodo.17611060 and https://github.com/TheoreticalEcology/dispersionTest
 
-## Question
+## Summary
 
-Which dispersion test can be used generally for Poisson and binomial GLMs and GLMMs, and what should ecologists do in practice?
+The paper asks which dispersion test can be used generally for Poisson and binomial GLMs and GLMMs, and what ecologists should do in practice. It compares three tests that are all available in `DHARMa::testDispersion()`: the classical Pearson chi-squared test, the same Pearson statistic compared with a parametric bootstrap with refits (`refit = TRUE`), and DHARMa's default simulation-based test, which compares the variance of the observed and simulated residuals. Type I error and power were evaluated in simulations over a wide range of sample sizes, intercepts and numbers of random-effect groups.
+
+No test is best in all situations. The classical Pearson test is fast and powerful for GLMs, but has too high type I error for low counts and, for mixed models, is biased towards underdispersion, because the degrees of freedom of the random effects are counted naively. The bootstrap Pearson test (`refit = TRUE`) is generally well calibrated for GLMs and GLMMs (type I error around 0.05) and has more power than the default test for mixed models; the paper calls it the most reliable general test currently available, but it is slow and needs Pearson residuals. The default simulation-based test is fast and works for any model, but is often conservative and has less power. The paper therefore recommends the classical Pearson test for GLMs with enough data, `refit = TRUE` for GLMMs and other complex models, and the default simulation-based test (with conditional simulations) when refits are too slow or fail. In a case study with overdispersed redstart counts, the cause was spatial autocorrelation in the residuals, not the distribution; a second case study (orangutan behaviour) shows that Pearson residuals are not available for every model family.
+
+The paper evaluated DHARMa before 0.5.2; the corrected default test and `type = "partialRefit"` (#663) are not covered.
 
 ## Tests compared
 
