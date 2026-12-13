@@ -20,21 +20,21 @@
       	simulated
       
       data:  simulationOutput
-      dispersion = 1.2471, p-value = 0.08
+      dispersion = 1.2432, p-value = 0.088
       alternative hypothesis: two.sided
       
 
 ---
 
-    list(statistic = 1.24710202622324, p.value = 0.96)
+    list(statistic = 1.24319495767561, p.value = 0.956)
 
 ---
 
-    list(statistic = 1.24710202622324, p.value = 0.04)
+    list(statistic = 1.24319495767561, p.value = 0.044)
 
 ---
 
-    list(statistic = 1.24710202622324, p.value = 0.08)
+    list(statistic = 1.24319495767561, p.value = 0.088)
 
 ---
 
@@ -42,7 +42,7 @@
 
 ---
 
-    list(statistic = 1.24710202622324, p.value = 0.08)
+    list(statistic = 1.24319495767561, p.value = 0.088)
 
 ---
 
@@ -105,19 +105,19 @@
 
 ---
 
-    list(statistic = 2.14164584585957, p.value = 0.064)
+    list(statistic = 2.1701148227098, p.value = 0.048)
 
 ---
 
-    list(statistic = 2.14164584585957, p.value = 0.968)
+    list(statistic = 2.1701148227098, p.value = 0.976)
 
 ---
 
-    list(statistic = 2.14164584585957, p.value = 0.032)
+    list(statistic = 2.1701148227098, p.value = 0.024)
 
 ---
 
-    list(statistic = 2.14164584585957, p.value = 0.064)
+    list(statistic = 2.1701148227098, p.value = 0.048)
 
 ---
 
@@ -125,7 +125,7 @@
 
 ---
 
-    list(statistic = 2.14164584585957, p.value = 0.064)
+    list(statistic = 2.1701148227098, p.value = 0.048)
 
 ---
 
