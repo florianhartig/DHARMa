@@ -455,7 +455,7 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' The test statistic is biased to lower values under quite general conditions, and will therefore tend to test significant for underdispersion. It is recommended to use this test only for overdispersion, i.e. use alternative == "greater". Also, obviously, it requires that Pearson residuals are available for the chosen model, which will not be the case for all models / packages.
 #'
-#' @note Since DHARMa 0.5.0, simulations are conditional on the fitted random effects by default (see [simulateResiduals]), which changes the results of type = "DHARMa" for mixed models.
+#' @note With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see [simulateResiduals]). This changes the results of the dispersion tests for mixed models.
 #'
 #' Until DHARMa 0.5.1, the default test (refit = F) flagged correctly specified mixed models too often as overdispersed (#663, see details). Since DHARMa 0.5.2, its results for mixed models therefore differ from earlier versions, and type = "partialRefit" is new.
 #'
