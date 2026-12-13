@@ -70,7 +70,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Minor changes
 
-* New package website <https://florianhartig.github.io/DHARMa/> built with pkgdown, with a reference index of all functions; it shows the released version (#586).
+* New package website <https://florianhartig.github.io/DHARMa/> built with pkgdown, with help pages and vignettes of the released version (#586).
 
 * `outliers(strict = TRUE)` returns only observations strictly outside the simulation range, independent of the randomization of ties (#653).
 
