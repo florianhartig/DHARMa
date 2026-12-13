@@ -172,7 +172,7 @@ local({
   sims = matrix(rpois(nObs * nSim, 3), nObs)
   k = rowSums(sims < obs); t = rowSums(sims == obs)
   oldRes = (k + runif(nObs) * t) / nSim             # DHARMa <= 0.5.1
-  newRes = (k + runif(nObs) * (t + 1)) / (nSim + 1) # DHARMa >= 0.5.2
+  newRes = (k + runif(nObs) * (t + 1)) / (nSim + 1) # DHARMa >= 0.6.0
   if (is.null(oldSeed)) rm(.Random.seed, envir = globalenv()) else assign(".Random.seed", oldSeed, envir = globalenv())
   cellCounts = function(r) tabulate(pmin(floor(r * (nSim + 1)), nSim) + 1, nSim + 1) / nObs * (nSim + 1)
   cols = c("grey60", "dodgerblue3")
@@ -182,7 +182,7 @@ local({
           xlab = paste0("The ", nSim + 1, " cells of the scaled residual, from 0 to 1"),
           ylab = "Frequency relative to a uniform distribution")
   abline(h = 1, lty = 2)
-  legend("top", c("until DHARMa 0.5.1: (k + U t) / nSim", "since DHARMa 0.5.2: (k + U (t + 1)) / (nSim + 1)"),
+  legend("top", c("until DHARMa 0.5.1: (k + U t) / nSim", "since DHARMa 0.6.0: (k + U (t + 1)) / (nSim + 1)"),
          fill = cols, border = NA, bty = "n", ncol = 2, cex = 0.85)
   par(oldPar)
 })
@@ -476,7 +476,7 @@ From a technical side, underdispersion is not as concerning as overdispersion, a
 
 Although, as discussed above, over/underdispersion will show up in the residuals, and it's possible to detect it with the `testUniformity` function, simulations show that this test is less powerful than more targeted tests. DHARMa contains several dispersion tests:
 
-1.  *default: the simulation-based residual variance test* is a non-parametric test that compares the variance of the observed raw residuals to the variances of the simulated residuals. Since DHARMa 0.5.2, raw residuals are calculated relative to the mean of the fitted values and the average simulated value. Before, they were calculated relative to the fitted values alone, so that correctly specified mixed models with small groups or observation-level random effects were often flagged as overdispersed ([issue #663](https://github.com/florianhartig/DHARMa/issues/663)). The corrected test is often conservative for mixed models, i.e. it rarely flags correctly specified models, but has less power than option 4.
+1.  *default: the simulation-based residual variance test* is a non-parametric test that compares the variance of the observed raw residuals to the variances of the simulated residuals. Since DHARMa 0.6.0, raw residuals are calculated relative to the mean of the fitted values and the average simulated value. Before, they were calculated relative to the fitted values alone, so that correctly specified mixed models with small groups or observation-level random effects were often flagged as overdispersed ([issue #663](https://github.com/florianhartig/DHARMa/issues/663)). The corrected test is often conservative for mixed models, i.e. it rarely flags correctly specified models, but has less power than option 4.
 
 2.  *PearsonChisq:* the Pearson-Chi2 test that is popular in the literature, suggested in the glmm Wiki, and implemented in some other R packages such as `performance::check_overdispersion`.
 
@@ -498,7 +498,7 @@ The basic results are that:
 
 -   In Leite et al., the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
 -   Option 2, the parametric Pearson-chi2, is fast if Pearson residuals are available, but based on a naive expectation of residual degrees of freedom (df, counts RE as 1 df) and the test statistic is thus biased towards underdispersion for mixed-effects models. Similar to the df approximation, bias increases with the number of RE levels. When testing only for overdispersion (`alternative = "greater"`), this makes the test more conservative, but it also costs power.
--   The DHARMa default option 1 is fast and only slightly less powerful than test 3, PROVIDED that simulations are made conditional on the fitted REs. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in Leite et al. were made before the correction of option 1 in DHARMa 0.5.2 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
+-   The DHARMa default option 1 is fast and only slightly less powerful than test 3, PROVIDED that simulations are made conditional on the fitted REs. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in Leite et al. were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
 
 **Note:** Conditional simulations are the default as of DHARMa v0.5.0. The problem with unconditional simulations is that they introduce additional variance in the simulated response by also re-simulating the lower-level stochastic process (random effects). This variability strongly reduces the power of the dispersion test. Re-simulating conditional on the fitted random effects acts only at the higher-level stochastic process, the distribution (e.g. Poisson or binomial proportion). As over/underdispersion is a problem at the distribution-level, conditional simulations are the more adequate basis for dispersion tests, and results in substantially higher test power and sensitivity.
 
@@ -1069,13 +1069,13 @@ Possible to condition on specific REs via re.form, see help of simulate.HLfit an
 
 GLMMadaptive is supported by DHARMa since 0.3.4.
 
-Note that `mixed_model()` sorts the data by the grouping factor, and DHARMa residuals of GLMMadaptive models are returned in this sorted order. Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `group = ~g` in `recalculateResiduals()`) are taken in this order automatically (since DHARMa 0.5.2). If you supply predictors as vectors (e.g. `data$x`), sort your data by the grouping factor before fitting the model; otherwise, residuals and predictors are silently misaligned.
+Note that `mixed_model()` sorts the data by the grouping factor, and DHARMa residuals of GLMMadaptive models are returned in this sorted order. Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `group = ~g` in `recalculateResiduals()`) are taken in this order automatically (since DHARMa 0.6.0). If you supply predictors as vectors (e.g. `data$x`), sort your data by the grouping factor before fitting the model; otherwise, residuals and predictors are silently misaligned.
 
 ## phylolm
 
 phylolm (version \>= 2.6.5) is supported by DHARMa since 0.4.7 for both model classes phylolm and phyloglm. phyloglm models with `method = "poisson_GEE"` are not supported, because phyloglm does not return simulations for this method. See also <https://github.com/florianhartig/DHARMa/issues/478>
 
-Note that phylolm orders the observations by the tip labels of the tree, and DHARMa residuals are returned in this order. As for GLMMadaptive, predictors given as formula are taken in this order automatically (since DHARMa 0.5.2); predictors given as vectors must be in the order of the tip labels.
+Note that phylolm orders the observations by the tip labels of the tree, and DHARMa residuals are returned in this order. As for GLMMadaptive, predictors given as formula are taken in this order automatically (since DHARMa 0.6.0); predictors given as vectors must be in the order of the tip labels.
 
 ## phyr
 

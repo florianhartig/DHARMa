@@ -58,7 +58,7 @@ residuals.DHARMa <- function(object, quantileFunction = NULL, outlierValues = NU
 #' Returns the outliers of a DHARMa object.
 #'
 #' @param object an object with simulated residuals created by [simulateResiduals].
-#' @param lowerQuantile lower threshold for outliers (residuals <= lowerQuantile). Default NULL = residuals < 1/(nSim + 1), as in [testOutliers]. Note that PIT residuals are never exactly 0 or 1, so lowerQuantile = 0 (the default before DHARMa 0.5.2) returns no outliers.
+#' @param lowerQuantile lower threshold for outliers (residuals <= lowerQuantile). Default NULL = residuals < 1/(nSim + 1), as in [testOutliers]. Note that PIT residuals are never exactly 0 or 1, so lowerQuantile = 0 (the default before DHARMa 0.6.0) returns no outliers.
 #' @param upperQuantile upper threshold for outliers (residuals >= upperQuantile). Default NULL = residuals > nSim/(nSim + 1), as in [testOutliers].
 #' @param return whether to return indices of outliers or a logical vector.
 #' @param strict if TRUE, only observations strictly below or above all simulations are returned (for refit = TRUE: residuals of the fitted model strictly below or above those of all refitted models; rotation is not taken into account). Unlike the default, this set does not depend on the randomization of ties, but for discrete responses it contains fewer observations than expected under H0 (for refit = TRUE, it can also differ from the default set); use it to identify observations, not for testing (see [testOutliers]). Cannot be combined with lowerQuantile or upperQuantile.
@@ -143,13 +143,13 @@ createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedR
   }
   out$fittedPredictedResponse = fittedPredictedResponse
   out$randomState = randomState
-  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.5.2 (#653), see ensureDHARMa()
+  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.6.0 (#653), see ensureDHARMa()
   class(out) = "DHARMa"
   return(out)
 }
 
 
-# state within a session, e.g. whether the warning for objects from DHARMa < 0.5.2 was shown
+# state within a session, e.g. whether the warning for objects from DHARMa < 0.6.0 was shown
 DHARMaState = new.env()
 
 #' Ensures that an object is of class DHARMa
@@ -162,11 +162,11 @@ ensureDHARMa <- function(simulationOutput,
                          convert = FALSE){
 
   if(inherits(simulationOutput, "DHARMa")){
-    # PIT residuals of objects from DHARMa < 0.5.2 lie on a grid and do not fit the current outlier definition (#653)
+    # PIT residuals of objects from DHARMa < 0.6.0 lie on a grid and do not fit the current outlier definition (#653)
     if(!is.null(simulationOutput$simulatedResponse) && !isTRUE(simulationOutput$refit) && !identical(simulationOutput$method, "traditional") &&
-       (is.null(simulationOutput$DHARMaVersion) || simulationOutput$DHARMaVersion < "0.5.2") && !isTRUE(DHARMaState$oldObjectWarned)){
+       (is.null(simulationOutput$DHARMaVersion) || simulationOutput$DHARMaVersion < "0.6.0") && !isTRUE(DHARMaState$oldObjectWarned)){
       DHARMaState$oldObjectWarned = TRUE
-      warning("DHARMa: the residuals of this object were calculated with DHARMa < 0.5.2. Since 0.5.2, PIT residuals (the default) are calculated differently, and tests and plots assume the new definition. Please recalculate the residuals with simulateResiduals() or createDHARMa(), see news(package = 'DHARMa'). This warning is shown once per session.")
+      warning("DHARMa: the residuals of this object were calculated with DHARMa < 0.6.0. Since 0.6.0, PIT residuals (the default) are calculated differently, and tests and plots assume the new definition. Please recalculate the residuals with simulateResiduals() or createDHARMa(), see news(package = 'DHARMa'). This warning is shown once per session.")
     }
     return(simulationOutput)
   } else {

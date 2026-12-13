@@ -98,7 +98,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' @return A list of class htest with the overall p-value (`p.value`), one p-value per quantile (`pvals`, in the order of `quantiles`), a data frame `predictions` with the sorted predictor and, per quantile, the fitted quantile curve and 1.96 * its standard error (used for the plot), and the qgam fits (`qgamFits`; failed fits are NULL or missing, and their columns in `predictions` are NA). With plot = TRUE, the same list is returned after plotting.
 #'
-#' @note Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions. These rejected correctly specified models too often, in particular for small data sets; the current test is calibrated also for small data sets. Results from version 0.5.2 and later therefore differ from earlier versions (see <https://github.com/florianhartig/DHARMa/issues/185>).
+#' @note Before DHARMa 0.6.0, the p-values were taken from the qgam quantile regressions. These rejected correctly specified models too often, in particular for small data sets; the current test is calibrated also for small data sets. Results from version 0.6.0 and later therefore differ from earlier versions (see <https://github.com/florianhartig/DHARMa/issues/185>).
 #'
 #' @author Florian Hartig
 #' @example inst/examples/testQuantilesHelp.R
@@ -551,7 +551,7 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' @note With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see [simulateResiduals]). This changes the results of the dispersion tests for mixed models.
 #'
-#' With DHARMa 0.5.2, the predictions of the default test (refit = F) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
+#' With DHARMa 0.6.0, the predictions of the default test (refit = F) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
 #'
 #' @author Florian Hartig
 #' @references Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalized linear mixed-effects models: a methods comparison and practical guide for ecologists. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.

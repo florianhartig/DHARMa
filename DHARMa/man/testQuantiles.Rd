@@ -58,7 +58,7 @@ When plotting (plot = TRUE), the quantile regression lines (fitted with package 
 }
 }
 \note{
-Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions. These rejected correctly specified models too often, in particular for small data sets; the current test is calibrated also for small data sets. Results from version 0.5.2 and later therefore differ from earlier versions (see \url{https://github.com/florianhartig/DHARMa/issues/185}).
+Before DHARMa 0.6.0, the p-values were taken from the qgam quantile regressions. These rejected correctly specified models too often, in particular for small data sets; the current test is calibrated also for small data sets. Results from version 0.6.0 and later therefore differ from earlier versions (see \url{https://github.com/florianhartig/DHARMa/issues/185}).
 }
 \examples{
 testData = createData(sampleSize = 200, overdispersion = 0.0, randomEffectVariance = 0)

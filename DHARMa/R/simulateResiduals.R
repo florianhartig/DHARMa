@@ -183,7 +183,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   out$integerResponse = integerResponse
   out$time = proc.time() - ptm
   out$randomState = randomState
-  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.5.2 (#653), see ensureDHARMa()
+  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.6.0 (#653), see ensureDHARMa()
 
   class(out) = "DHARMa"
 

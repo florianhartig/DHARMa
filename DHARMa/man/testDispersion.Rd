@@ -61,7 +61,7 @@ For mixed models, the test statistic is biased to lower values because of the na
 \note{
 With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see \link{simulateResiduals}). This changes the results of the dispersion tests for mixed models.
 
-With DHARMa 0.5.2, the predictions of the default test (refit = F) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
+With DHARMa 0.6.0, the predictions of the default test (refit = F) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
 }
 \examples{
 library(lme4)
