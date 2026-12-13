@@ -420,7 +420,7 @@ testCategorical <- function(simulationOutput, catPred,
 #' @param type which test to run. Default is DHARMa, other options are PearsonChisq and partialRefit (see details).
 #' @param ... arguments to pass on to [testGeneric].
 #'
-#' @details Over / underdispersion means that the observed data is more / less dispersed than expected under the fitted model. There is no unique way to test for dispersion problems, and there are a number of different dispersion tests implemented in various R packages. For detailed recommendations see also Leite M.S., Rettelbach, D. and Hartig, F. (2025), preprint available at https://doi.org/10.32942/X23M14.
+#' @details Over / underdispersion means that the observed data is more / less dispersed than expected under the fitted model. There is no unique way to test for dispersion problems, and there are a number of different dispersion tests implemented in various R packages. For detailed recommendations, see Leite et al. (2025) in the references.
 #'
 #' The testDispersion function implements several dispersion tests:
 #'
