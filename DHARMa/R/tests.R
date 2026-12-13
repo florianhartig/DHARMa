@@ -457,7 +457,7 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' @note With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see [simulateResiduals]). This changes the results of the dispersion tests for mixed models.
 #'
-#' Until DHARMa 0.5.1, the default test (refit = F) flagged correctly specified mixed models too often as overdispersed (#663, see details). Since DHARMa 0.5.2, its results for mixed models therefore differ from earlier versions, and type = "partialRefit" is new.
+#' With DHARMa 0.5.2, the predictions of the default test (refit = F) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
 #'
 #' @author Florian Hartig
 #' @references Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalised linear mixed-effects models - a methods comparison and practical guide. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.
