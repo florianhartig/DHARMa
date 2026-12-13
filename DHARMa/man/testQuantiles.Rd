@@ -57,7 +57,7 @@ When plotting (plot = TRUE), the quantile regression lines are colored red if th
 }
 }
 \note{
-Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well. Results therefore differ from earlier versions (see \url{https://github.com/florianhartig/DHARMa/issues/185}).
+Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well. Results from version 0.5.2 and later therefore differ from earlier versions (see \url{https://github.com/florianhartig/DHARMa/issues/185}).
 }
 \examples{
 testData = createData(sampleSize = 200, overdispersion = 0.0, randomEffectVariance = 0)

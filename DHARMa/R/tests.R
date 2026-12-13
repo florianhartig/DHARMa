@@ -98,7 +98,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' When plotting (plot = TRUE), the quantile regression lines are colored red if the test for this quantile and the overall test are significant. The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error) of qgam. Because they are pointwise and approximate, they often exclude the expected line somewhere also for a correctly specified model, and they need not agree with the test.
 #'
-#' @note Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well. Results therefore differ from earlier versions (see <https://github.com/florianhartig/DHARMa/issues/185>).
+#' @note Before DHARMa 0.5.2, the p-values were taken from the qgam quantile regressions; these rejected correctly specified models too often, in particular for small data sets, for which the current test is calibrated as well. Results from version 0.5.2 and later therefore differ from earlier versions (see <https://github.com/florianhartig/DHARMa/issues/185>).
 #'
 #' @author Florian Hartig
 #' @example inst/examples/testQuantilesHelp.R
