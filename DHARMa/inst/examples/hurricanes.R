@@ -1,4 +1,4 @@
-\dontrun{
+\donttest{
 # Loading hurricanes dataset
 
 library(DHARMa)
@@ -7,6 +7,7 @@ data(hurricanes)
 str(hurricanes)
 
 # this is the model fit by Jung et al.
+if(requireNamespace("glmmTMB", quietly = TRUE)){
 library(glmmTMB)
 originalModelGAM = glmmTMB(alldeaths ~ scale(MasFem) *
                              (scale(Minpressure_Updated_2014) + scale(NDAM)),
@@ -26,4 +27,5 @@ testTemporalAutocorrelation(res2, time = sort(unique(hurricanes$Year)))
 
 # task: try to address these issues - in many instances, this will 
 # make the MasFem predictor n.s.
+}
 }

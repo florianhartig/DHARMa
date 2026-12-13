@@ -56,6 +56,12 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `runBenchmarks()` no longer fails if `calculateStatistics` returns a single value (#628).
 
+* `simulateResiduals()` warns that prior weights are ignored in the simulations of `brms` models fitted with `weights()`, as for other model classes (#638).
+
+* `testTemporalAutocorrelation()` stops if `time` is a character vector, whose alphabetical order ("1", "10", "100", "11", ...) was used as time order, or contains NA; `testSpatialAutocorrelation()` stops if `x` or `y` contain NA (#612).
+
+* `testSpatialAutocorrelation()` accepts a `distMat` of class `dist`, `createDHARMa()` accepts the simulations as a data.frame, and `simulateResiduals(refit = TRUE)` works for `lm(..., model = FALSE)` (#612).
+
 * A value of `options(DHARMaSignalColor = ...)` set before loading DHARMa is no longer overwritten when the package is loaded (#613).
 
 * `simulateResiduals(refit = TRUE)` stores `simulatedResponse` as a matrix on the scale of the observed response, as for `refit = FALSE`, and `recalculateResiduals()` aggregates it; previously, `testGeneric()` gave wrong results with `refit = TRUE` for k/n binomial models and for factor responses of glm and lme4 models, `testZeroInflation()` for `cbind()` responses, and both after grouping (#610, #632, #637).
@@ -91,6 +97,16 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * `sfsmisc`, used by `createData()` for temporal and spatial autocorrelation, is now in Imports instead of Suggests (#594).
 
 * Plots interpret test results (e.g. "Overdispersion", "Too few outliers", "Positive autocorrelation", "No quantile problem") instead of "significant" / "n.s.", with the same threshold p < 0.05 in all plots (previously p <= 0.05 in some): legends of `plotQQunif()` / `plot.DHARMa()` (after an arrow; the dispersion legend shows the dispersion ratio and sits below the KS legend), titles of `plotResiduals()` (combined quantile test), `testOutliers()`, `testDispersion()`, `testZeroInflation()`, `testGeneric()` (new argument `interpretation`), `testCategorical()` and the autocorrelation tests. The x-axis label of `hist.DHARMa()` no longer says "red" (#563, #650).
+
+* `simulateResiduals()`, `recalculateResiduals()` and `createDHARMa()` give a message if `method = "traditional"` is chosen without refits: these residuals are exactly 0 or 1 for observations below or above all simulations and therefore not uniform for a correct model (see `?getQuantile`). The option remains available, and `refit = TRUE` still uses it (#660).
+
+* `recalculateResiduals()`: a formula for `sel` must return `TRUE` or `FALSE` for each observation, e.g. `sel = ~x > 0`; formulas that return row indices, e.g. `~which(x > 0)`, are no longer supported (#640).
+
+* Clear error messages instead of unclear or internal errors for: `testTemporalAutocorrelation()` without `time` (the fallback to random times for `time = NULL` was removed), `createData()` if `sampleSize` is not a multiple of `numGroups`, `simulateResiduals()` with `n` that is not a whole number > 1, `re.form` for `glmmTMB` models and `use.u` for `lme4` models, multivariate, categorical and ordinal `brms` models and `draw_ids` / `ndraws` for `brms` models, `gamm()$gam` and `gamm4()$gam`, the `mgcv` families `twlss()`, `cnorm()`, `cpois()` and `gfam()`, predictors given as a character string (e.g. `form = "x"`), formula predictors for objects from `createDHARMa()`, panel formulas (`~x | g`) outside `plotResiduals()`, and `sel` in `recalculateResiduals()` that leaves fewer than 2 residuals (#612).
+
+* `testZeroInflation()` gives a message if neither the observed nor the simulated data contain zeros (e.g. for continuous responses), where the test is not informative (#612).
+
+* `plotResiduals(form = ~.)` no longer warns about character variables in the model data, the x-axis label of `testCategorical(catPred = ~x)` is `x`, and `?createData` documents its output columns, e.g. `observedResponse1` and `observedResponse0` for `binomialTrials > 1` (#612).
 
 
 # DHARMa 0.5.1

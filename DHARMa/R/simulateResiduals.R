@@ -29,6 +29,8 @@
 #'
 #' \strong{Transformation to other distributions}: DHARMa calculates residuals for which the theoretical expectation (assuming a correctly specified model) is uniform. To transform these residuals to another distribution (e.g. so that a correctly specified model will have normal residuals) see [residuals.DHARMa].
 #'
+#' \strong{Method "traditional"}: method = "traditional" remains available, e.g. to reproduce results of DHARMa <= 0.3.0, but is no longer recommended for refit = FALSE, and a message is shown when it is chosen: residuals of observations below or above all simulations are exactly 0 or 1, so they are not uniform under H0 (see [getQuantile]). The default method = "PIT" gives exactly uniform residuals.
+#'
 #' \strong{Integer responses}: this is only relevant if method = "traditional", in which case it activates the randomization of the residuals. Usually, this does not need to be changed, as DHARMa sets integerResponse = TRUE if all simulated values are whole numbers. In addition, DHARMa checks the simulation results for repeated values, and will change the distribution type if repeated values are found (a message is displayed in this case).
 #'
 #' \strong{Residual autocorrelation}: a common problem is residual autocorrelation. Spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. If simulations are unconditional, residual correlations will be maintained, even if the autocorrelation is addressed by an appropriate CAR structure. This may be a problem, because autocorrelation may create apparently systematic patterns in plots or tests such as [testUniformity]. To reduce this problem, either simulate conditional on fitted correlated REs, or rotate residuals via the rotation parameter (the latter will likely only work in approximately linear models). See [getQuantile] for details on the rotation.
@@ -47,11 +49,12 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
   ######## general assertions and startup calculations ##########
 
-  if (n < 2) stop("error in DHARMa::simulateResiduals: n > 1 is required to calculate scaled residuals")
+  if (!is.numeric(n) || length(n) != 1 || is.na(n) || n < 2 || n %% 1 != 0) stop("error in DHARMa::simulateResiduals: n must be a whole number > 1 to calculate scaled residuals")
   checkModel(fittedModel)
   if(isTRUE(refit) && !missing(method) && match.arg(method) != "traditional") message("DHARMa::simulateResiduals: residuals with refit = TRUE are always calculated with method = \"traditional\".")
   if(isTRUE(refit) && !is.null(rotation)) stop("DHARMa::simulateResiduals: rotation is not available for residuals with refit = TRUE.")
   method = match.arg(method)
+  if(!isTRUE(refit)) traditionalMessage(method)
   randomState <- getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   # fixes #496 (own seed for the randomization, independent of the draws used by simulations and refits)
@@ -225,7 +228,7 @@ checkSimulations <- function(simulatedResponse, nObs, nSim){
 #' @param simulationOutput an object with simulated residuals created by [simulateResiduals].
 #' @param group a grouping variable with the same dimensions as the residuals in simulationOutput. If specified as formula, e.g. group = ~group, NAs are handled automatically (recommended).
 #' @param aggregateBy function for the aggregation. Default is sum. This should only be changed if you know what you are doing. Note in particular that the expected residual distribution might not be flat anymore if you choose general functions, such as sd etc.
-#' @param sel an optional vector for selecting the data to be aggregated.
+#' @param sel an optional selection of the observations to be aggregated: a logical vector, a vector of row indices, or a formula that returns TRUE or FALSE for each observation, e.g. sel = ~x > 0 (formulas that return row indices, such as ~which(x > 0), are not supported).
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value of 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0. For residuals simulated with refit = TRUE, "traditional" is always used, as in [simulateResiduals]; rotation is then not available. For details, see [getQuantile].
 #' @param rotation optional rotation of the residual space to remove residual autocorrelation. See details in [simulateResiduals], section *residual auto-correlation* for an extended explanation, and [getQuantile] for syntax.
@@ -257,6 +260,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
   # group
   if(is.null(group) & is.null(sel)) {return(simulationOutput)}
   else {
+    if(!isTRUE(simulationOutput$refit)) traditionalMessage(method)
     if(is.null(group)) {group = 1:simulationOutput$nObs}
     else group = getPredictor(simulationOutput, group, "group")
     out$group = group
@@ -277,12 +281,12 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     }
 
     out$sel = sel
+    if(nlevels(droplevels(group[sel])) < 2) stop("Calculations stopped - number of residuals < 2") # before aggregate(), which fails without rows
 
     aggregateByGroup <- function(x) aggregate(x[sel], by = list(group[sel]),
                                               FUN=aggregateBy)[,2]
 
     out$observedResponse = aggregateByGroup(simulationOutput$observedResponse)
-    if (length(out$observedResponse) < 2) stop("Calculations stopped - number of residuals < 2")
     if (length(out$observedResponse) < 10) warning("Residual calculations resulted in less than 10 residuals. Tests on such a low number of residuals rarely make sense.")
     out$fittedPredictedResponse = aggregateByGroup(simulationOutput$fittedPredictedResponse)
     out$simulatedResponse = apply(simulationOutput$simulatedResponse, 2,

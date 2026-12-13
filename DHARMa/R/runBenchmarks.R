@@ -6,7 +6,7 @@
 #' @param calculateStatistics the statistics to be benchmarked. Should return one value, or a vector of values. If controlValues are given, must accept a parameter control.
 #' @param nRep number of replicates per level of the controlValues.
 #' @param alpha significance level.
-#' @param parallel whether to use parallel computations. Possible values are F, T (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.
+#' @param parallel whether to use parallel computations. Possible values are FALSE, TRUE (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.
 #' @param exportGlobal whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.
 #' @param ... additional parameters to calculateStatistics.
 #' @note The benchmark functions in DHARMa are intended for development purposes, and for users that want to test / confirm the properties of functions in DHARMa. If you are running an applied data analysis, they are probably of little use.
@@ -87,11 +87,11 @@ runBenchmarks <- function(calculateStatistics, controlValues = NULL, nRep = 10, 
     warning("NA values in the output, this might be a problem for the summaries.")
   }
 
-  sig <- function(x) mean(x < alpha, na.rm=T)
+  sig <- function(x) mean(x < alpha, na.rm=TRUE)
   isUnif <- function(x) ks.test(x, "punif")$p.value
 
   summary$propSignificant = aggreg(sig)
-  summary$meanP = aggreg(mean, na.rm=T)
+  summary$meanP = aggreg(mean, na.rm=TRUE)
   summary$isUnifP = aggreg(isUnif)
 
   out = list()
@@ -149,73 +149,6 @@ plot.DHARMaBenchmark <- function(x, ...){
 
   }
 }
-
-# this used to be an alternative to the boxplot for control = N
-
-plotMultipleHist <- function(x){
-
-  lin = ncol(x)
-  histList <- lapply(x, hist, breaks = seq(0,1,0.02), plot = FALSE)
-
-  plot(NULL, xlim = c(0,1), ylim = c(0, lin), yaxt = 'n', ylab = NULL, xlab = "p-value")
-  abline(h= 0)
-
-  for(i in 1:lin){
-    maxD = max(histList[[i]]$density)
-
-    lines(histList[[i]]$mids, i - 1 + histList[[i]]$density/maxD, type = "l")
-    abline(h= i)
-    abline(h= 1/maxD + i - 1, , col = "red", lty = 2)
-  }
-
-  abline(v = 1, lty = 2)
-  abline(v = c(0.05, 0), lty = 2, col = "red")
-}
-
-
-
-
-
-
-#' Plot distribution of p-values.
-#' @param x vector of p values.
-#' @param plot should the values be plotted.
-#' @param main title for the plot.
-#' @param ... additional arguments to hist.
-#' @author Florian Hartig
-testPDistribution <- function(x, plot = TRUE, main = "p distribution \n expected is flat at 1", ...){
-  out = suppressWarnings(ks.test(x, 'punif'))
-  hist(x, xlim = c(0,1), breaks = 20, freq = FALSE, main = main, ...)
-  abline(h=1, col = "red")
-  return(out)
-}
-
-
-
-generateGenerator <- function(mod){
-
-  out <- function(){
-
-    simulations = simulate(mod, nsim = 1)
-
-    newData <-model.frame(mod)
-
-    if(is.vector(simulations[[1]])){
-      newData[,1] = simulations[[1]]
-    } else {
-      # Hack to make the binomial n/k case work
-      newData[[1]] = NULL
-      newData = cbind(simulations[[1]], newData)
-    }
-
-    refittedModel = update(mod, data = newData)
-
-    list(data = newData, model = refittedModel)
-
-  }
-}
-
-
 
 #' Benchmark runtimes of several functions
 #' @param createModel a function that creates and returns a fitted model.

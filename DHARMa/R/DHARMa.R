@@ -113,10 +113,12 @@ createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedR
   randomState <-getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   method = match.arg(method)
+  traditionalMessage(method)
 
+  if(is.data.frame(simulatedResponse)) simulatedResponse = as.matrix(simulatedResponse) # #612
   out = list()
   out$simulatedResponse = simulatedResponse
-  out$refit = F
+  out$refit = FALSE
   out$method = method
   out$integerResponse = integerResponse
   out$observedResponse = observedResponse

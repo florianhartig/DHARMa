@@ -4,7 +4,7 @@
 \alias{checkModel}
 \title{Check if the fitted model is supported by DHARMa}
 \usage{
-checkModel(fittedModel, stop = F)
+checkModel(fittedModel, stop = FALSE)
 }
 \arguments{
 \item{fittedModel}{a fitted model.}

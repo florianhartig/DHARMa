@@ -5,7 +5,7 @@
 \title{DHARMa dispersion tests}
 \usage{
 testDispersion(simulationOutput, alternative = c("two.sided", "greater",
-  "less"), plot = T, type = c("DHARMa", "PearsonChisq", "partialRefit"),
+  "less"), plot = TRUE, type = c("DHARMa", "PearsonChisq", "partialRefit"),
   ...)
 }
 \arguments{

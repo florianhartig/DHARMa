@@ -50,10 +50,10 @@ testSimulatedResiduals <- function(simulationOutput){
 #' @export
 testUniformity <- function(simulationOutput, alternative = c("two.sided", "less", "greater"), plot = TRUE){
 
-  simulationOutput = ensureDHARMa(simulationOutput, convert = T)
+  simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   out <- suppressWarnings(ks.test(simulationOutput$scaledResiduals, 'punif', alternative = alternative))
-  if(plot == T) plotQQunif(simulationOutput = simulationOutput)
+  if(plot == TRUE) plotQQunif(simulationOutput = simulationOutput)
   return(out)
 }
 
@@ -110,17 +110,17 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
   predictorName = gsub(".*[$]|^~", "", paste(deparse(substitute(predictor)), collapse = ""))
   if(!is.numeric(quantiles) || anyNA(quantiles) || any(quantiles <= 0 | quantiles >= 1) || anyDuplicated(quantiles)) stop("DHARMa::testQuantiles: quantiles must be distinct values between 0 and 1.")
 
-  if(inherits(predictor, "formula")) predictor = getPredictor(ensureDHARMa(simulationOutput, convert = T), predictor)
+  if(inherits(predictor, "formula")) predictor = getPredictor(ensureDHARMa(simulationOutput, convert = TRUE), predictor)
 
   if(is.ordered(predictor)) predictor = as.numeric(predictor)
   else if(is.factor(predictor) || is.character(predictor) || is.logical(predictor)) stop("DHARMa::testQuantiles: quantile regressions require a numeric predictor or an ordered factor. For categorical predictors, use testCategorical().")
 
-  if(plot == F){
+  if(plot == FALSE){
 
     out = list()
     out$data.name = deparse(substitute(simulationOutput))
 
-    simulationOutput = ensureDHARMa(simulationOutput, convert = T)
+    simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
     res = simulationOutput$scaledResiduals
 
     pred = ensurePredictor(simulationOutput, predictor)
@@ -145,12 +145,12 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
       quantResult = try(capture.output(quantileFits[[i]] <- suppressWarnings(suppressMessages(
                                          qgam::qgam(res ~ s(pred, k = dimSmooth),
                                                     data = datTemp,
-                                                    qu = quantiles[i])))), silent = T)
+                                                    qu = quantiles[i])))), silent = TRUE)
       if(inherits(quantResult, "try-error")){
         message("\n DHARMa: qgam was unable to calculate quantile regression for quantile ",
                 quantiles[i], ". Possibly too few (unique) data points / predictions. The quantile will be omitted in plots. \n")
       } else {
-        quantPre = predict(quantileFits[[i]], newdata = predictions, se = T)
+        quantPre = predict(quantileFits[[i]], newdata = predictions, se = TRUE)
         predictions[, 2*i] = quantPre$fit + quantiles[i]
         predictions[, 2*i + 1] = 1.96*quantPre$se.fit
       }
@@ -165,7 +165,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
 
     class(out) = "htest"
 
-  } else if(plot == T) {
+  } else if(plot == TRUE) {
     if(is.null(predictor)) {
       out <- plotResiduals(simulationOutput = simulationOutput, form = NULL,
                            rank = rank, quantiles = quantiles, quantreg = TRUE, asFactor = FALSE)
@@ -327,9 +327,9 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
     names(out$parameter) = "observations"
     names(out$estimate) = paste("frequency of outliers (expected:", out$null.value,")")
 
-    if (plotBootstrap == T) message("DHARMa::testOutliers: plotBootstrap = TRUE is ignored because the binomial test is used (type = 'binomial', or type = 'default', see ?testOutliers). Use type = 'bootstrap' to get the bootstrap plot.")
+    if (plotBootstrap == TRUE) message("DHARMa::testOutliers: plotBootstrap = TRUE is ignored because the binomial test is used (type = 'binomial', or type = 'default', see ?testOutliers). Use type = 'bootstrap' to get the bootstrap plot.")
 
-    if(plot == T) {
+    if(plot == TRUE) {
 
       hist(simulationOutput, main = "")
 
@@ -393,13 +393,13 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
     out$estimate = outliers
     names(out$estimate) = paste("outlier frequency (expected:", mean(frequBoot),")")
 
-    if(plotBootstrap == T){
+    if(plotBootstrap == TRUE){
       hist(frequBoot, xlim = range(frequBoot, outliers), col = "lightgrey", main = "Bootstrapped outlier frequency \n grey = simulated, red = observed, black = simulation mean", cex.main = 0.8)
       abline(v = mean(frequBoot), col = 1, lwd = 2)
       abline(v = outliers, col = "red", lwd = 2)
     }
 
-    if(plot == T) {
+    if(plot == TRUE) {
 
       hist(simulationOutput, main = "")
 
@@ -423,7 +423,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 #' @param plot if TRUE, the function will create an additional plot.
 #' @param smoothScatter if TRUE, individual residuals are not plotted, only the boxplot and the outliers. This makes sense when the number of residuals is very large. Default NULL chooses T for nObs > 10000, and F otherwise.
 #' @param jitterPoints horizontal jitter of the plotted residuals. TRUE (default) = random shift of up to 0.3 times the distance between neighbouring boxes to either side. A positive number replaces the 0.3; FALSE = no jitter. The jitter uses a fixed random seed and does not change the user's random state.
-#' @param ... additional arguments to boxplot.
+#' @param ... additional arguments to boxplot. main, xlim, ylim and horizontal are ignored: the title shows the test results, and the y axis spans 0 to 1.
 #' @details The function tests for two common problems: are residuals within each group distributed according to model assumptions, and is the variance between groups heterogeneous.
 #'
 #'  The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red, and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant; as in [plotResiduals], only observations strictly outside the range of all simulations are marked. For information on definition and interpretation of outliers, see [testOutliers].
@@ -437,10 +437,10 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 testCategorical <- function(simulationOutput, catPred,
                             quantiles = c(0.25, 0.5, 0.75), plot = TRUE, smoothScatter = NULL, jitterPoints = TRUE, ...){
 
-  simulationOutput = ensureDHARMa(simulationOutput, convert = T)
+  simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   a = list(...)
-  if(is.null(a$xlab)) a$xlab = paste(deparse(substitute(catPred)), "(catPred)")
+  if(is.null(a$xlab)) a$xlab = if(inherits(catPred, "formula")) paste(deparse(catPred[[2]]), collapse = "") else paste(deparse(substitute(catPred)), "(catPred)") # #612
   a$ylab = checkDots("ylab", "DHARMa residual", ...)
 
   catPred = droplevels(as.factor(getPredictor(simulationOutput, catPred, "catPred"))) # unused levels have no residuals
@@ -459,7 +459,7 @@ testCategorical <- function(simulationOutput, catPred,
   switchScatter = 10000
   if(is.null(smoothScatter)) smoothScatter = length(res) > switchScatter
 
-  if(plot == T){
+  if(plot == TRUE){
     if(is.null(a$p.outliers)) {
       a$p.outliers = if(is.null(simulationOutput$nSim)) NA
       else testOutliers(simulationOutput, plot = FALSE)$p.value
@@ -558,7 +558,7 @@ testCategorical <- function(simulationOutput, catPred,
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]
 #' @example inst/examples/testDispersionHelp.R
 #' @export
-testDispersion <- function(simulationOutput, alternative = c("two.sided", "greater", "less"), plot = T, type = c("DHARMa", "PearsonChisq", "partialRefit"), ...){
+testDispersion <- function(simulationOutput, alternative = c("two.sided", "greater", "less"), plot = TRUE, type = c("DHARMa", "PearsonChisq", "partialRefit"), ...){
 
   alternative <- match.arg(alternative)
   type <- match.arg(type)
@@ -570,7 +570,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
 
     simulationOutput = ensureDHARMa(simulationOutput, convert = "Model")
 
-    if(type == "DHARMa" && simulationOutput$refit == F){
+    if(type == "DHARMa" && simulationOutput$refit == FALSE){
 
       # fixes #663 (centre between fitted values and the mean of the simulations, which are conditional on the shrunk REs of mixed models)
       sim = simulationOutput$simulatedResponse
@@ -613,10 +613,10 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
       out$p.value = p
       class(out) = "htest"
 
-      if(plot == T) {
+      if(plot == TRUE) {
         xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", out$p.value, sep ="")
 
-        hist(expected, xlim = range(expected, observed, na.rm=T ), col = "lightgrey", main = "", xlab = xLabel, breaks = 20, cex.main = 1)
+        hist(expected, xlim = range(expected, observed, na.rm=TRUE ), col = "lightgrey", main = "", xlab = xLabel, breaks = 20, cex.main = 1)
         abline(v = observed, lwd= 2, col = "red")
 
         testResult = interpretTest(out$p.value, testTexts$dispersion, out$statistic > 1)
@@ -704,6 +704,8 @@ testOverdispersionParametric <- function(...){
 #' @export
 testZeroInflation <- function(simulationOutput, ...){
   countZeros <- function(x) sum( x == 0)
+  simulationOutput = ensureDHARMa(simulationOutput, convert = "Model")
+  if(!any(simulationOutput$observedResponse == 0, na.rm = TRUE) && !any(simulationOutput$simulatedResponse == 0, na.rm = TRUE)) message("DHARMa::testZeroInflation: neither the observed nor the simulated data contain zeros, so the test is not informative (p = 1).") # #612
   testGeneric(simulationOutput = simulationOutput, summary = countZeros, methodName = "DHARMa zero-inflation test via comparison to expected zeros with simulation under H0 = fitted model", interpretation = testTexts$zeroInflation, ... )
 }
 
@@ -731,7 +733,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #' @author Florian Hartig
 #' @example inst/examples/testsHelp.R
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]
-testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", "greater", "less"), plot = T, methodName = "DHARMa generic simulation test", interpretation = NULL){
+testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", "greater", "less"), plot = TRUE, methodName = "DHARMa generic simulation test", interpretation = NULL){
 
   out = list()
   out$data.name = deparse(substitute(simulationOutput))
@@ -754,12 +756,12 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 
   class(out) = "htest"
 
-  if(plot == T) {
+  if(plot == TRUE) {
     plotTitle = gsub('(.{1,50})(\\s|$)', '\\1\n', methodName)
     xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", out$p.value, sep ="")
    if(!is.null(interpretation) && !length(interpretation) %in% 2:3) stop("DHARMa::testGeneric: interpretation must be a character vector of length 2 or 3.")
    testResult = interpretTest(p, if(is.null(interpretation)) testTexts$generic else interpretation, observed > mean(simulated))
-   hist(simulated, xlim = range(simulated, observed, na.rm=T ), col = "lightgrey", main = paste0(plotTitle, testResult$text), xlab = xLabel, breaks = max(round(simulationOutput$nSim / 5), 20), cex.main = 0.8, col.main = testResult$col)
+   hist(simulated, xlim = range(simulated, observed, na.rm=TRUE ), col = "lightgrey", main = paste0(plotTitle, testResult$text), xlab = xLabel, breaks = max(round(simulationOutput$nSim / 5), 20), cex.main = 0.8, col.main = testResult$col)
    abline(v = observed, lwd= 2, col = "red")
   }
   return(out)
@@ -798,16 +800,16 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' @export
 testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c("two.sided", "greater", "less"), plot = TRUE){
 
-  simulationOutput = ensureDHARMa(simulationOutput, convert = T)
+  simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   alternative <- match.arg(alternative)
 
-  if(is.null(time)){
-    time = sample.int(simulationOutput$nObs, simulationOutput$nObs)
-    message("DHARMa::testTemporalAutocorrelation - no time argument provided, using random times for each data point")
-  }
+  # #612: random times (the former fallback for time = NULL) give p-values without meaning
+  if(missing(time) || is.null(time)) stop("DHARMa::testTemporalAutocorrelation: please provide time, e.g. time = ~time or time = data$time.")
 
   time = getPredictor(simulationOutput, time, "time")
+  if(is.character(time)) stop("DHARMa::testTemporalAutocorrelation: time is a character vector, whose order is alphabetical. Please convert it, e.g. with as.numeric() or as.Date().")
+  if(anyNA(time)) stop("DHARMa::testTemporalAutocorrelation: time contains NA values.")
 
   # actually not sure if this is neccessary for dwtest, but seems better to aggregate
   if(any(duplicated(time))) stop("testing for temporal autocorrelation requires unique time values - if you have several observations per time value, either use the recalculateResiduals function to aggregate residuals per time step, or extract the residuals from the fitted object, and plot / test each of them independently for temporally repeated subgroups (typical choices would be location / subject etc.). Note that the latter must be done by hand, outside testTemporalAutocorrelation.")
@@ -817,7 +819,7 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
                        data = data.frame(scaledResiduals = simulationOutput$scaledResiduals),
                        order.by = time, alternative = alternative)
 
-  if(plot == T) {
+  if(plot == TRUE) {
     oldpar <- par(mfrow = c(1,2))
     on.exit(par(oldpar))
 
@@ -845,7 +847,7 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or via [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended).
 #' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended).
-#' @param distMat optional distance matrix. Must be provided as class "matrix/array" (class "dist" is not supported). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
+#' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
 #' @param alternative a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.
 #' @param plot if T, and if x and y is provided, plot the output (see details).
 #'
@@ -878,7 +880,7 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 
   alternative <- match.arg(alternative)
   data.name = deparse(substitute(simulationOutput)) # needs to be before ensureDHARMa
-  simulationOutput = ensureDHARMa(simulationOutput, convert = T)
+  simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   # Assertions
 
@@ -896,6 +898,8 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 
   x = getPredictor(simulationOutput, x, "x")
   y = getPredictor(simulationOutput, y, "y")
+  if(anyNA(x) || anyNA(y)) stop("DHARMa::testSpatialAutocorrelation: x or y contain NA values.") # #612
+  if(inherits(distMat, "dist")) distMat = as.matrix(distMat) # #612
 
   # if not provided, create distance matrix based on x and y
   if(is.null(distMat)) distMat <- as.matrix(dist(cbind(x, y)))
@@ -919,7 +923,7 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 
   class(out) = "htest"
 
-  if(plot == T & !is.null(x) & !is.null(y)) {
+  if(plot == TRUE & !is.null(x) & !is.null(y)) {
     opar = par(no.readonly = TRUE)
     on.exit(par(opar))
 
@@ -993,7 +997,7 @@ testPhylogeneticAutocorrelation <- function(simulationOutput,
 
   alternative <- match.arg(alternative)
   data.name = deparse(substitute(simulationOutput)) # needs to be before ensureDHARMa
-  simulationOutput = ensureDHARMa(simulationOutput, convert = T)
+  simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   # calculate distance matrix
   distMat <- cophenetic(tree)
@@ -1021,7 +1025,7 @@ getP <- function(simulated, observed, alternative, plot = FALSE, ...){
   if(alternative == "less") p = mean(simulated <= observed)
   if(alternative == "two.sided") p = min(min(mean(simulated <= observed), mean(simulated >= observed) ) * 2,1)
 
-  if(plot == T){
+  if(plot == TRUE){
     hist(simulated, xlim = range(simulated, observed), col = "lightgrey", main = "Distribution of test statistic \n grey = simulated, red = observed, black = simulation mean", cex.main = 0.8, ...)
     abline(v = mean(simulated), col = 1, lwd = 2)
     abline(v = observed, col = "red", lwd = 2)
