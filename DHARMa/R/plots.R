@@ -155,7 +155,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #'
 #' @param simulationOutput an object, usually a DHARMa object, from which residual values can be extracted. Alternatively, a vector with residuals or a fitted model can be provided, which will then be transformed into a DHARMa object.
 #' @param form optional predictor(s) against which the residuals should be plotted. Default is the fitted predicted response (fittedPredictedResponse; for binomial models with more than one trial, the expected number of successes). Recommended to specify as formula. Use \code{form = ~.} to plot against all predictors. See details.
-#' @param quantreg whether to perform a quantile regression based on [testQuantiles] or a smooth spline around the mean. Default NULL chooses T for nObs < 10000, and F otherwise.
+#' @param quantreg whether to plot quantile regression lines with the quantile test of [testQuantiles], or a smooth spline around the mean (without test). Default NULL chooses T for nObs <= 10000, and F otherwise.
 #' @param rank if T, the values provided in form will be rank transformed. This will usually make patterns easier to spot visually, especially if the distribution of the predictor is skewed. If form is a factor, this has no effect.
 #' @param asFactor should a numeric predictor provided in form be treated as a factor. Default is to choose this for < 10 unique values, as long as enough predictions are available to draw a boxplot.
 #' @param smoothScatter if T, individual residuals are not plotted: for numeric predictors, the scatter plot is replaced by a smooth scatter plot (graphics::smoothScatter()); for categorical predictors, only the boxplot and the outliers are shown. This makes sense when the number of residuals is very large. Default NULL chooses T for nObs > 10000, and F otherwise.
@@ -163,15 +163,15 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #' @param quantiles for a quantile regression, which quantiles should be plotted. Default is 0.25, 0.5, 0.75.
 #' @param absoluteDeviation if T, switch from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as 2 * abs(res - 0.5)). The purpose of this is to test explicitly for heteroskedasticity, see details.
 #' @param ... additional arguments to plot / boxplot. Ignored if several panels are plotted.
-#' @details The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate 95% confidence intervals of the quantile estimates (1.96 * standard error).
+#' @details The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with [testQuantiles].
 #'
 #' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). Only observations strictly outside the range of all simulations are marked ([outliers] with strict = TRUE); the outlier test also counts a random share of the observations tied with the most extreme simulations. See the note below to change the highlighting color of the outliers.
 #'
-#' To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the deviation of the fitted quantile regression from the expectation is significant, using [testQuantiles]. If so, the significant quantile regression is highlighted in red (as default). The plot title shows the result of the combined test for all quantiles. See the note below to change the color of significant quantile lines.
+#' To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the quantiles of the residuals deviate from these expectations, in their level or along the predictor, using [testQuantiles] (the test does not use the fitted quantile regressions). The plot title shows the result of the combined test for all quantiles; if it is significant, the quantile regressions whose test is also significant are highlighted in red (as default). See the note below to change the color of significant quantile lines.
 #'
 #' Overdispersion typically manifests itself as Q1 (0.25) deviating towards 0 and Q3 (0.75) deviating towards 1. Heteroskedasticity manifests itself as non-parallel quantile lines. To diagnose heteroskedasticity and overdispersion, it can be helpful to additionally plot the absolute deviation of the residuals from the mean expectation of 0.5, using the option absoluteDeviation = T. In this case, we would again expect Q1-Q3 quantile lines at 0.25, 0.5, 0.75, but greater dispersion (also locally in the case of heteroskedasticity) always manifests itself in deviations towards 1.
 #'
-#' The quantile regression can take some time to calculate, especially for larger datasets. For this reason, quantreg = F can be set to generate a smooth spline instead. This is the default for n > 10000.
+#' The quantile regression can take some time to calculate, especially for larger datasets. For this reason, quantreg = F can be set to generate a smooth spline instead (without test). This is the default for n > 10000.
 #'
 #' If form is specified as a formula, e.g. \code{form = ~ your_predictor}, NAs will be handled automatically (recommended). Transformations in the formula, e.g. \code{form = ~ log(your_predictor)}, are applied; terms with several columns, e.g. \code{poly(x, 2)}, are plotted against the untransformed variable. If \code{form = ~.}, separate plots for all predictors in the model are produced, using the untransformed variables. If \code{form = ~ predictor1 + predictor2}, a separate plot for each specified predictor is produced (e.g. two plots for \code{~ x + I(x^2)}; one plot per variable for interactions such as \code{x*f} or \code{x:f}). If an additional grouping variable is specified, e.g. \code{form = ~ predictor|group}, a separate plot for the predictor within each grouping level is produced. Be careful with this command: if you have many levels, the plot may not display nicely. If you are interested in a specific group, you can use \code{form = ~ predictor|group == "group_level"}, and for several groups \code{form = ~ predictor|group \%in\% c("level1", "level2")}, which produces a separate plot for each of these levels. If form is **not** a formula, e.g. \code{form = data$predictor}, NAs are **not** handled automatically. For phyr and gamm4$mer models, you need to specify form in this way.
 #'
@@ -179,7 +179,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #'
 #' @note If nObs > 10,000, the scatter plot is replaced by graphics::smoothScatter(); for categorical predictors, individual residuals are not plotted.
 #'
-#' The color for highlighting outliers and quantile lines/splines with significant tests can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to distinguish.
+#' The color for highlighting outliers and quantile lines with significant tests can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to distinguish.
 #'
 #' @return If quantile tests are performed, the function returns them invisibly. If several panels are plotted, the function returns NULL.
 #'
@@ -430,21 +430,18 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
       out = testQuantiles(res, pred, quantiles = quantiles, plot = FALSE,
                           rank = rank)
 
-      if(is.na(out$p.value)){
-        main = paste(main, "Some quantile regressions failed", sep = "\n")
-        maincol = .Options$DHARMaSignalColor
-      } else{
-        testResult = interpretTest(out$p.value, testTexts$quantiles)
-        main = paste(main, paste("Combined quantile test:", testResult$text), sep = "\n")
-        maincol = testResult$col
-      }
+      testResult = interpretTest(out$p.value, testTexts$quantiles)
+      main = paste(main, paste("Combined quantile test:", testResult$text), sep = "\n")
+      maincol = testResult$col
+      if(any(sapply(seq_along(quantiles), function(i) all(is.na(out$predictions[, 2*i]))))) main = paste(main, "Some quantile regressions failed", sep = "\n")
 
       title(main = main, cex.main = 0.8,
             col.main = maincol, line = 1)
 
       for(i in 1:length(quantiles)){
 
-        lineCol = interpretTest(out$pvals[i], testTexts$quantiles)$col
+        # red only if the combined test is significant as well, to keep the error rate of the plot at 5 % (#185)
+        lineCol = interpretTest(max(out$p.value, out$pvals[i]), testTexts$quantiles)$col
 
         abline(h = quantiles[i], col = lineCol, lwd = 0.5, lty = 2)
         polygon(c(out$predictions$pred, rev(out$predictions$pred)),
