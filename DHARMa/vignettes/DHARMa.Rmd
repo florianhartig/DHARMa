@@ -86,7 +86,7 @@ DHARMa aims at solving these problems by creating readily interpretable residual
 
 These steps are visualized in the following figure
 
-<img src="ECDFmotivation.png" class="center" width="400"/>
+<img src="ECDFmotivation.png" class="center" width="400" alt="Histogram of the simulated values for one data point with their cumulative distribution function; the observed value is mapped through this function to its scaled residual."/>
 
 The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the model that is fit, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
 
@@ -102,9 +102,9 @@ Until DHARMa 0.5.1, the residual was k / nSim (spread between k / nSim and (k + 
 
 References for these paragraphs (for Dunn & Smyth, 1996, see below):
 
--   Bates, S., Candès, E., Lei, L., Romano, Y., & Sesia, M. (2023). Testing for outliers with conformal p-values. The Annals of Statistics 51, 149-178. doi:10.1214/22-AOS2244
+-   Bates, S., Candès, E., Lei, L., Romano, Y., & Sesia, M. (2023). Testing for outliers with conformal p-values. The Annals of Statistics 51, 149-178. <https://doi.org/10.1214/22-AOS2244>
 
--   Dufour, J.-M. (2006). Monte Carlo tests with nuisance parameters: A general approach to finite-sample inference and nonstandard asymptotics. Journal of Econometrics 133, 443-477. doi:10.1016/j.jeconom.2005.06.007
+-   Dufour, J.-M. (2006). Monte Carlo tests with nuisance parameters: A general approach to finite-sample inference and nonstandard asymptotics. Journal of Econometrics 133, 443-477. <https://doi.org/10.1016/j.jeconom.2005.06.007>
 
 The following figure shows these calculations for one observation and nSim = 9 simulations. The black steps show the number of simulations below each value, divided by nSim + 1. (a) For a continuous response, k = 6 simulations are smaller than the observed value, and the residual is drawn uniformly within the 7th of the 10 cells, i.e. (6 + U) / 10. (b) For a discrete response, k = 5 simulations are smaller than and t = 3 equal to the observed value, and the residual is drawn uniformly over t + 1 = 4 cells (the observation counts as one of the tied values). Residuals in the outer cells (red) are simulation outliers (see `?testOutliers`), so an observation equal to the smallest or largest simulated value is an outlier only with probability 1 / (t + 1); therefore, plots mark only observations outside the range of all simulations as outliers (`outliers(strict = TRUE)`). (c) With `method = "traditional"`, the residual is the value of the linearly interpolated empirical cumulative distribution of the simulations at the observed value, which is exactly 0 or 1 outside the simulations; for integer responses, the observed and each simulated value are first shifted by an independent U(-0.5, 0.5) (red bar: possible values of the shifted observation). (d) With `refit = TRUE`, the model is refitted to each simulated data set, and the (response) residual of the fitted model is compared in the same way with the residuals of the refitted models.
 
@@ -486,7 +486,7 @@ testDispersion(simulationOutput)
 
 **IMPORTANT INFO:** we have made extensive simulations (see [Leite M.S., Rettelbach, D. and Hartig, F. (2025)](https://ecoevorxiv.org/repository/view/10807/)), which have shown that the various tests have certain advantages and disadvantages. The figure below shows the general performance of the dispersion tests for Poisson and binomial models for: GLMs in general, GLMs with small sample size or intercept (“small data”), GLMMs with one random effect with few groups/levels, GLMMs with many groups/levels in a random effect, and computational time for calculating the test (speed). The symbols mean: “-” bad performance, “+” good performance, “++” very good performance.
 
-![](testDispersion.jpeg){.center width="600"}
+![Table rating the simulation-based, nonparametric Pearson and parametric Pearson dispersion tests for GLMs, small-data GLMs, GLMMs with few or many random-effect groups, and speed.](testDispersion.jpeg){.center width="600"}
 
 The basic results are that:
 

@@ -29,3 +29,8 @@ Icon?
 Code/DHARMaIssues/non_overlapping_PAs.csv
 .positai
 .claude/
+
+# pkgdown site (built by .github/workflows/pkgdown.yaml, not committed)
+DHARMa/docs/
+DHARMa/pkgdown/index.md
+DHARMa/.github/
