@@ -481,11 +481,10 @@ test_that("formula predictors: transformations, grouped residuals, model order (
                ignore_attr = TRUE)
 
   skip_if_not_installed("phylolm")
-  phyloTree <<- ape::rtree(40) # global, as update() in the simulations of phylolm models looks for it there
-  on.exit(rm(list = intersect(c("phyloTree", "phyloData"), ls(globalenv())), envir = globalenv()), add = TRUE)
-  phyloData <<- data.frame(x = runif(40), row.names = phyloTree$tip.label)
-  phyloData$y <<- rbinom(40, 1, plogis(phyloData$x))
-  phyloData <<- phyloData[sample(40), ]
+  phyloTree = ape::rtree(40)
+  phyloData = data.frame(x = runif(40), row.names = phyloTree$tip.label)
+  phyloData$y = rbinom(40, 1, plogis(phyloData$x))
+  phyloData = phyloData[sample(40), ]
   fittedModel = phylolm::phylolm(y ~ x, data = phyloData, phy = phyloTree)
   expect_equal(getPredictor(simulateResiduals(fittedModel, n = 50), ~x), fittedModel$X[, "x"], ignore_attr = TRUE)
   fittedModel = phylolm::phyloglm(y ~ x, data = phyloData, phy = phyloTree, method = "logistic_MPLE")
@@ -496,7 +495,7 @@ test_that("formula predictors: transformations, grouped residuals, model order (
   expect_equal(coef(getRefit(dotModel, dotModel$y)), coef(dotModel))
   # phyloglm: data changed after fitting are detected via the design matrix (#625)
   expect_equal(coef(getRefit(fittedModel, fittedModel$y)), coef(fittedModel))
-  phyloData$x <<- phyloData$x * 2
+  phyloData$x = phyloData$x * 2
   expect_error(getRefit(fittedModel, fittedModel$y), "Values differ for: x")
 })
 

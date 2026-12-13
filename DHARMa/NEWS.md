@@ -14,6 +14,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Bugfixes
 
+* `simulateResiduals()` and `getRefit()` work for `phylolm` and `phyloglm` models fitted inside a function (before: e.g. "object 'tree' not found") and stop if the data were changed after fitting; `phyloglm(method = "poisson_GEE")` now stops with a message that GEE models are not supported (#478).
+
 * `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
 
 * `testOutliers(type = "bootstrap")` and `getQuantile(method = "traditional")` no longer stop when some simulations are NA, e.g. after failed refits; `getQuantile(method = "PIT")` stops with a clear message if simulations are NA (before: "missing value where TRUE/FALSE needed"); `plotResiduals(absoluteDeviation = TRUE)` no longer marks residuals of exactly 0.5 as outliers (#653).

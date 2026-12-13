@@ -54,6 +54,8 @@ checkModel <- function(fittedModel, stop = F){
     stop("DHARMa: simulations of GLMMadaptive beta.binomial() models with more than one trial are wrong in GLMMadaptive < 0.9-9; please update GLMMadaptive.")
   }
 
+  # fixes #478 (phylolm provides no simulations for poisson_GEE)
+  if(inherits(fittedModel, "phyloglm") && fittedModel$method == "poisson_GEE") stop("DHARMa: phyloglm models with method = \"poisson_GEE\" are not supported. A GEE specifies only the mean and variance, not a distribution from which DHARMa could simulate, and phylolm provides no simulations for this method. See https://github.com/florianhartig/DHARMa/issues/339")
   # see #339 (GEE objects inherit glm methods, but simulations ignore the GEE structure)
   if(inherits(fittedModel, "gee")) warning("DHARMa: GEE models are not supported. Simulations (if they run at all) are drawn from the marginal GLM and ignore the working correlation and the scale parameter. Plots of residuals against fitted values and predictors can show problems in the mean structure, but the tests assume independent data with the GLM dispersion and will therefore flag overdispersion and within-cluster correlation that the GEE accounts for. See https://github.com/florianhartig/DHARMa/issues/339")
 }
@@ -492,11 +494,16 @@ getFamily.default <- function (object,...){
 #' @rdname getData
 #' @export
 getData.default <- function (object,...){
+  getCallArg(object, "data", "DHARMa::getData: cannot locate the original data of the fitted model, probably because you are fitting your model inside a function or without a data argument.")
+}
+
+# Evaluates an argument of the model call in the environment of the formula, else in the calling frames (#478: models fitted inside a function)
+getCallArg <- function(object, arg, msg, check = function(x) TRUE){
   for (e in c(list(environment(formula(object))), rev(sys.frames()))) {
-    out = tryCatch(eval(getCall(object)$data, envir = e), error = function(e) NULL)
-    if (!is.null(out) && !is.function(out)) return(out) # fixes #621 (e.g. utils::data for models fitted inside a function)
+    out = tryCatch(eval(getCall(object)[[arg]], envir = e), error = function(e) NULL)
+    if (!is.null(out) && !is.function(out) && check(out)) return(out) # fixes #621 (e.g. utils::data for models fitted inside a function)
   }
-  stop("DHARMa::getData: cannot locate the original data of the fitted model, probably because you are fitting your model inside a function or without a data argument.")
+  stop(msg)
 }
 
 #' @rdname getPredictorNames
@@ -539,7 +546,7 @@ getRefitData <- function(object, newresp){
 # fixes #611 (data changed after fitting): stops if the data lack rows or contain other values than the model frame.
 # Each column is evaluated on the full data and then restricted to the rows used in the fit, as in model.frame()
 checkRefitData <- function(object, data, rows, mf){
-  msg = "DHARMa: the data found for the fitted model do not match the data used for fitting, probably because they were changed after fitting or the model was fitted inside a function. Refits and formula predictors need the original data: restore them or fit the model again."
+  msg = "DHARMa: the data found for the fitted model do not match the data used for fitting, probably because they were changed after fitting or the model was fitted inside a function. DHARMa needs the original data for simulations of some model classes, refits and formula predictors: restore them or fit the model again."
   i = match(rows, rownames(data))
   if(anyNA(i)) stop(msg, " Rows used in the fit are missing.", call. = FALSE)
   # expressions of the model-frame columns, named as in model.frame.default()
@@ -1015,7 +1022,7 @@ getSimulations.phylolm <- function(object, nsim = 1, simulateREs = c("conditiona
   type <- match.arg(type)
   simulateREs <- match.arg(simulateREs)
 
-  fitBoot = update(object, boot = nsim, save = T, ...)
+  fitBoot = updatePhylo(object, boot = nsim, save = TRUE, ...)
   out = fitBoot$bootdata
 
   if(type == "normal"){
@@ -1029,7 +1036,31 @@ getSimulations.phylolm <- function(object, nsim = 1, simulateREs = c("conditiona
 
 #' @rdname getRefit
 #' @export
-getRefit.phylolm <- function(object, newresp, ...) getRefit.lm(object, newresp, ...)
+getRefit.phylolm <- function(object, newresp, ...){
+  refitData = getRefitData(object, newresp)
+  updatePhylo(object, formula = refitData$formula, data = refitData$data, ...)
+}
+
+# fixes #478 (models fitted inside a function): update() would evaluate the call outside that function. The arguments
+# of the call (tree, data, model, ...) are therefore located as in getData() and evaluated in a new environment.
+updatePhylo <- function(object, ...){
+  call = getCall(object)
+  args = list(...)
+  vals = list()
+  for(a in setdiff(names(call)[-1], c("", "formula", "data", names(args)))){
+    if(is.language(call[[a]])) vals[[a]] = getCallArg(object, a, paste0("DHARMa: cannot locate the argument ", a, " of the fitted model, probably because you are fitting your model inside a function."), check = function(x) a != "phy" || inherits(x, "phylo"))
+  }
+  vals$formula = formula(object)
+  if(!is.null(call$data)) vals$data = getModelData(object)
+  vals[names(args)] = args
+  env = new.env(parent = environment(formula(object)))
+  environment(vals$formula) = env # also for later refits of the new model
+  for(a in names(vals)){ # names that cannot clash with variables of the formula
+    assign(paste0(".DHARMa_", a), vals[[a]], envir = env)
+    call[[a]] = as.name(paste0(".DHARMa_", a))
+  }
+  eval(call, env)
+}
 
 
 
@@ -1065,7 +1096,7 @@ getSimulations.phyloglm <- function(object, nsim = 1,
                                     type = c("normal", "refit"), ...){
   type <- match.arg(type)
 
-  fitBoot = update(object, boot = nsim, save = T, ...)
+  fitBoot = updatePhylo(object, boot = nsim, save = TRUE, ...)
   out = fitBoot$bootdata
 
   if(type == "normal"){
@@ -1081,8 +1112,7 @@ getSimulations.phyloglm <- function(object, nsim = 1,
 #' @rdname getRefit
 #' @export
 getRefit.phyloglm <- function(object, newresp, ...){
-  refitData = getRefitData(object, newresp)
-  update(object, formula. = refitData$formula, data = refitData$data, ...)
+  getRefit.phylolm(object, newresp, ...)
 }
 
 
