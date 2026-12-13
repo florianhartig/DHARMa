@@ -76,6 +76,10 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #' 2. **Shape part:** tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE), i.e. whether the curve is not flat. Their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is the test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, taken from the asymptotic normal distribution of the scores.
 #' 3. **Combination:** both parts are combined by Bonferroni (twice the smaller p-value). If the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used.
 #'
+#' \if{html}{The figure illustrates the three steps for the 0.25 quantile, with simulated residuals whose spread increases along the predictor.
+#'
+#' \figure{testQuantiles.png}{options: width="800" alt="Three panels illustrating the level part, the shape part and the combination of the quantile test"}}
+#'
 #' ## Results
 #'
 #' The p-value of each quantile (`pvals`) applies this procedure to this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible; the random state of the session is restored afterwards. The smallest possible overall p-value (`p.value`) is therefore 2/1001 (1/1001 if only the level part is used).

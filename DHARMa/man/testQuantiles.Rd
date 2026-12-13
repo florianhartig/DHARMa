@@ -29,6 +29,10 @@ Under H0, the residuals are uniformly distributed, so that each quantile curve s
 \item \strong{Shape part:} tests whether the indicators residual <= q change along the predictor (after the rank transformation if rank = TRUE), i.e. whether the curve is not flat. Their deviations from their mean are projected on orthogonal polynomials of the predictor (degrees 1 to 10), and the smallest chi-squared p-value over the degrees is the test statistic. Its distribution under H0 is simulated by permuting the residuals or, for more than 10000 residuals, taken from the asymptotic normal distribution of the scores.
 \item \strong{Combination:} both parts are combined by Bonferroni (twice the smaller p-value). If the shape part cannot be calculated (e.g. for a constant predictor), the level part alone is used.
 }
+
+\if{html}{The figure illustrates the three steps for the 0.25 quantile, with simulated residuals whose spread increases along the predictor.
+
+\figure{testQuantiles.png}{options: width="800" alt="Three panels illustrating the level part, the shape part and the combination of the quantile test"}}
 }
 
 \subsection{Results}{
