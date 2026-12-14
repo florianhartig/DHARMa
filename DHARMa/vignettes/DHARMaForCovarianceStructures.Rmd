@@ -315,25 +315,80 @@ When you build the matrix yourself, two points need care. First, its rows and co
 
 # Special considerations per structure
 
-The workflow above is the same for temporal, spatial and phylogenetic structures, but each kind of dependence has its own pitfalls: for temporal data, the correlation beyond lag 1, irregular time steps and several time series; for spatial and phylogenetic data, mainly the row order of the data. This section collects them and shows the check for a spatial and a phylogenetic model.
+The workflow above is the same for temporal, spatial and phylogenetic structures: fit the covariance structure, simulate unconditionally, rotate with the fitted covariance, and test. What differs between them is how the covariance is parameterized, which DHARMa test checks the residuals, and what can go wrong in practice. For temporal data, the Durbin-Watson test only looks at the correlation between consecutive residuals and needs one residual per time value. For spatial and phylogenetic data, the order of the rows matters: the rotation depends on it, a covariance matrix built by hand must follow it, and the phylogenetic test matches residuals to species only by their position. The following subsections explain these points and demonstrate each of them with a short example.
 
 ## Temporal autocorrelation
 
+Temporal dependence is often modeled with an AR1 structure (`ar1()` in glmmTMB, or `ou()` for irregular time steps, see below), in which the correlation between two observations decays by a constant factor per time step, so that it is fully determined by the correlation at lag 1. The check uses `testTemporalAutocorrelation()`, a Durbin-Watson test on the residuals sorted by time. Two properties of this test need attention. First, the Durbin-Watson statistic measures only the correlation between consecutive residuals, which the fitted AR1 parameter largely absorbs; a wrong shape of the decay at larger lags can therefore go unnoticed. Second, the test needs one residual per time value, so data with several time series must be split or aggregated before testing. The examples in [Look beyond lag 1](#look-beyond-lag-1) and [Several time series, several observations per time step](#several-time-series-several-observations-per-time-step) show these two points; irregular time steps are discussed in between.
+
 ### Look beyond lag 1
 
-The fitted model matches the correlation at lag 1, but a wrong covariance structure (e.g. the wrong shape of the decay) can still show at larger lags. This matters in particular for rotated residuals, whose tests are conservative (see [Gaussian models: conservative tests](#gaussian-models-conservative-tests)). The ACF panel of `testTemporalAutocorrelation()` shows the autocorrelation of the (rotated) residuals, sorted by time, over several lags. With several time series, look at the ACF of each series (see [Several time series, several observations per time step](#several-time-series-several-observations-per-time-step)).
+Because the fitted AR1 parameter absorbs most of the correlation at lag 1, a wrong covariance structure (e.g. the wrong shape of the decay) often shows mainly at larger lags. The Durbin-Watson test on rotated residuals, which is conservative in addition (see [Gaussian models: conservative tests](#gaussian-models-conservative-tests)), may therefore miss it. The ACF panel of `testTemporalAutocorrelation()` shows the autocorrelation of the (rotated) residuals, sorted by time, over several lags; with several time series, look at the ACF of each series (see [Several time series, several observations per time step](#several-time-series-several-observations-per-time-step)).
+
+The example shows a case in which the Durbin-Watson test misses a wrong covariance structure that the ACF reveals. We simulate 150 time steps (`n` from above) from an AR2 process, in which each value depends on the two previous ones. For the chosen parameters, the correlation at lag 2 is even larger than at lag 1 (see the output of `ARMAacf()` below), which an AR1 structure cannot describe. We then fit an AR1 model to these data and check it with rotated residuals:
+
+```{r, eval = hasGlmmTMB}
+ARMAacf(ar = c(0.3, 0.5), lag.max = 3) # correlation of the AR2 process at lags 0 to 3
+set.seed(5)
+datAR2 = data.frame(time = 1:n, x = runif(n, -1, 1), group = factor(1))
+datAR2$timeF = factor(datAR2$time)
+datAR2$y = 1 + datAR2$x + as.numeric(arima.sim(list(ar = c(0.3, 0.5)), n)) +
+  rnorm(n, sd = 0.3)
+fitAR2 = glmmTMB(y ~ x + ar1(timeF + 0 | group), data = datAR2)
+resAR2 = simulateResiduals(fitAR2, simulateREs = "unconditional",
+                           rotation = "fitted")
+testTemporalAutocorrelation(resAR2, time = ~time)
+acf(residuals(resAR2), lag.max = 3, plot = FALSE) # the data are sorted by time
+```
+
+The Durbin-Watson test is not significant (DW = 2.22, p = 0.17), and the verdict printed in the plot ("no autocorrelation problem") refers only to this test. The rotated residuals are only weakly correlated at lag 1 (-0.11), because the fitted AR1 parameter absorbs most of the lag-1 correlation. At lag 2, however, they are correlated (0.22), above the approximate 95 % bound for independent residuals (dashed lines in the ACF panel, here 0.16). This is the lag at which the AR2 process is most strongly correlated, i.e. the part of the dependence that the AR1 structure cannot describe. A pronounced correlation at short lags beyond lag 1 is therefore a sign that the covariance structure has the wrong form, even if the Durbin-Watson test is not significant (see [What to do if the rotated test is significant](#what-to-do-if-the-rotated-test-is-significant)). Single values just outside the bounds at long lags, on the other hand, are expected by chance when many lags are shown.
 
 ### Irregular time steps
 
-`ar1()` assumes equally spaced time steps. For irregular time steps, use `ou()` (Ornstein-Uhlenbeck), which takes the actual time differences into account; the time is then converted with `numFactor()`, e.g. `dat$pos = numFactor(dat$time)` and `ou(pos + 0 | group)`. `rotation = "fitted"` supports `ou()` as well.
+`ar1()` assumes equally spaced time steps. For irregular time steps, use `ou()` (Ornstein-Uhlenbeck), which takes the actual time differences into account; the time is then converted with `numFactor()`, e.g. `dat$pos = numFactor(dat$time)` and `ou(pos + 0 | group)`. `rotation = "fitted"` supports `ou()` as well. Note that the Durbin-Watson test and the ACF use only the order of the time values and ignore the gaps between them, so residuals far apart in time are treated as neighbors. A test that takes the time differences into account is `testSpatialAutocorrelation(res, distMat = as.matrix(dist(dat$time)))` (see the row "Other distances" in the table in [Checking for residual autocorrelation](#checking-for-residual-autocorrelation)).
 
 ### Several time series, several observations per time step
 
-With several time series (e.g. one per site, as levels of `group`), `rotation = "fitted"` accounts for all of them. The Durbin-Watson test, however, needs one residual per time value, so the rotated residuals must be split by series or aggregated per time step before testing. To test each series separately, use `recalculateResiduals(resUncond, sel = ~group == "A", rotation = "fitted")`. To aggregate per time step, use `recalculateResiduals(resUncond, group = ~time, rotation = "fitted")`, which then uses the covariance of the aggregated residuals (this requires `aggregateBy = sum`, the default; see `?recalculateResiduals` and the examples in `?testTemporalAutocorrelation`). In both cases, the rotation must be given again in `recalculateResiduals()`, because it is not taken over from the object.
+With several time series (e.g. one per site, as levels of the grouping factor in `ar1(timeF + 0 | site)`), `rotation = "fitted"` accounts for all of them. The Durbin-Watson test, however, needs one residual per time value, so `testTemporalAutocorrelation()` stops with an error if the residuals of all series are tested together. The rotated residuals must therefore be split by series or aggregated per time step before testing. In both cases, the rotation must be given again in `recalculateResiduals()`, because it is not taken over from the object.
+
+The example shows the test per series, and what happens if the rotation is not repeated. We simulate two sites, A and B, with 60 time steps each and an independent AR1 process per site, and fit the correct model with one AR1 term per site:
+
+```{r, eval = hasGlmmTMB}
+set.seed(6)
+nT = 60
+datTS = data.frame(site = factor(rep(c("A", "B"), each = nT)),
+                   time = rep(1:nT, 2), x = runif(2 * nT, -1, 1))
+datTS$timeF = factor(datTS$time)
+arTS = replicate(2, arima.sim(list(ar = 0.8), nT, sd = sqrt(1 - 0.8^2))) # one column per site
+datTS$y = 1 + datTS$x + as.numeric(arTS) + rnorm(2 * nT, sd = 0.5)
+fitTS = glmmTMB(y ~ x + ar1(timeF + 0 | site), data = datTS)
+resTS = simulateResiduals(fitTS, simulateREs = "unconditional",
+                          rotation = "fitted")
+```
+
+To test site A, we select its observations with `sel` and rotate them with `rotation = "fitted"`, which uses the fitted covariance of the selected observations only:
+
+```{r, eval = hasGlmmTMB}
+resA = recalculateResiduals(resTS, sel = ~site == "A", rotation = "fitted")
+testTemporalAutocorrelation(resA, time = ~time, plot = FALSE)
+```
+
+As expected for the correct model, the test for site A is not significant (DW = 2.11, p = 0.66).
+
+If the rotation is not given, `recalculateResiduals()` returns unrotated residuals with a message, and the test rejects the correct model, as for the unconditional residuals in [Conditional and unconditional residuals](#conditional-and-unconditional-residuals):
+
+```{r, eval = hasGlmmTMB, message = TRUE}
+resANoRot = recalculateResiduals(resTS, sel = ~site == "A")
+testTemporalAutocorrelation(resANoRot, time = ~time, plot = FALSE)
+```
+
+Without the rotation, the residuals of site A keep the AR1 dependence, and the Durbin-Watson statistic indicates strong positive autocorrelation (DW = 1.06, p = 0.0001).
+
+Site B is tested in the same way with `sel = ~site == "B"`; with `plot = TRUE`, the ACF panel then shows the autocorrelation within that series. To aggregate per time step instead, use `recalculateResiduals(resTS, group = ~time, rotation = "fitted")`. `rotation = "fitted"` then uses the covariance of the summed residuals, which requires `aggregateBy = sum`, the default (see `?recalculateResiduals` and the examples in `?testTemporalAutocorrelation`).
 
 ## Spatial autocorrelation
 
-Spatial models are checked in the same way. We simulate 100 locations with an exponentially decaying spatial correlation and fit the correct model with `exp()`:
+Spatial dependence is modeled with a random field whose correlation decays with the distance between locations, e.g. exponentially with `exp()` or following a Gaussian or Matern function with `gau()` or `mat()` in glmmTMB. The check uses `testSpatialAutocorrelation()`, Moran's I with inverse distances as weights. Three points need attention for spatial models in glmmTMB. First, these structures support only unconditional simulations. Second, `VarCorr()` returns the covariance of the field in the order of the coordinate levels, not in the order of the data, which matters if you build the covariance matrix for the rotation yourself. Third, space has no natural ordering, but the rotation depends on the order of the rows. The example demonstrates all three points with one data set: 100 locations with an exponentially decaying spatial correlation, to which we fit the correct model with `exp()`:
 
 ```{r, eval = hasGlmmTMB}
 set.seed(2)
@@ -347,14 +402,14 @@ datS$group = factor(1)
 fitS = glmmTMB(y ~ x + exp(pos + 0 | group), data = datS)
 ```
 
-For `exp()`, only unconditional simulations are available (see note (1) under the [table](#covariance-structures-and-packages)). As in the temporal example, the unconditional residuals keep the spatial dependence:
+**Only unconditional simulations.** For `exp()`, glmmTMB does not support conditional simulations (see note (1) under the [table](#covariance-structures-and-packages)). With the default `simulateREs = "conditional"`, DHARMa therefore falls back to unconditional simulations and says so in a message. As in the temporal example, these unconditional residuals keep the spatial dependence, and Moran's I rejects the correct model:
 
-```{r, eval = hasGlmmTMB}
-resS = simulateResiduals(fitS, simulateREs = "unconditional")
+```{r, eval = hasGlmmTMB, message = TRUE}
+resS = simulateResiduals(fitS)
 testSpatialAutocorrelation(resS, x = ~cx, y = ~cy, plot = FALSE)
 ```
 
-The rotated residuals do not:
+To make clear which residuals you use, set `simulateREs = "unconditional"` explicitly. The rotated residuals do not show the spatial dependence:
 
 ```{r, fig.height=4, eval = hasGlmmTMB}
 resSRot = simulateResiduals(fitS, simulateREs = "unconditional",
@@ -362,15 +417,45 @@ resSRot = simulateResiduals(fitS, simulateREs = "unconditional",
 testSpatialAutocorrelation(resSRot, x = ~cx, y = ~cy)
 ```
 
-As explained in [Supplying a covariance matrix](#supplying-a-covariance-matrix), `VarCorr(fitS)$cond$group` is ordered by the levels of `pos`, which are not in the order of the data; if you build the covariance matrix by hand, reorder it, e.g. with `idx = match(datS$pos, levels(datS$pos))` and `[idx, idx]`.
+Moran's I of the rotated residuals is close to its expected value under independence (observed 0.0018, expected -0.010, p = 0.55), compared to 0.118 (p = 1.1e-10) for the unrotated residuals.
 
-A second point about the row order is specific to spatial data. Unlike time, space has no natural ordering. The rotation uses a triangular (Cholesky) factor, so each rotated residual depends on the observations before it in the data. The rotated residuals are uncorrelated for any row order, and the tests do not depend on it, but the individual values do: a map of individual rotated residuals changes with the row order, so interpret spatial patterns in rotated residuals with care.
+**The order of `VarCorr()`.** As explained in [Supplying a covariance matrix](#supplying-a-covariance-matrix), a covariance matrix built by hand must be in the order of the data. `VarCorr(fitS)$cond$group` is ordered by the levels of `pos`, which are sorted by the coordinates and are therefore not in the order of the data. The example compares the matrix without and with reordering to the covariance that `rotation = "fitted"` uses, and shows what the wrong order does to the test:
 
-If there are several observations per location (e.g. repeated surveys), aggregate the residuals per location with `recalculateResiduals()` before `testSpatialAutocorrelation()`, see the help of the function.
+```{r, eval = hasGlmmTMB}
+SigmaWrong = VarCorr(fitS)$cond$group + sigma(fitS)^2 * diag(nS) # order of levels(datS$pos)
+idx = match(datS$pos, levels(datS$pos))
+SigmaS = VarCorr(fitS)$cond$group[idx, idx] + sigma(fitS)^2 * diag(nS) # order of the data
+c(wrong = max(abs(SigmaWrong - getResponseCovariance(fitS))),
+  reordered = max(abs(SigmaS - getResponseCovariance(fitS))))
+resSWrong = simulateResiduals(fitS, simulateREs = "unconditional",
+                              rotation = SigmaWrong)
+testSpatialAutocorrelation(resSWrong, x = ~cx, y = ~cy, plot = FALSE)
+```
+
+The matrix taken directly from `VarCorr()` differs from the covariance that `rotation = "fitted"` uses (largest absolute difference 0.72), while the reordered matrix is equal to it (largest difference 0). The wrong matrix gives no error or warning, but the rotation then does not remove the spatial dependence, and Moran's I rejects the correct model (observed 0.109, p = 1.7e-09), almost as strongly as for the unrotated residuals. If a test on residuals rotated with your own matrix is clearly significant, check the order of the matrix first.
+
+**The row order of the data.** The rotation uses a triangular (Cholesky) factor, so each rotated residual depends on the observations before it in the data. For time series, this order is natural (see [Rotated residuals](#rotated-residuals)); for space, it is arbitrary. To see its effect, we fit the same model to the data with shuffled rows and compare the residuals of each location between the two fits, without and with rotation:
+
+```{r, eval = hasGlmmTMB}
+ord = sample(nS)
+fitS2 = glmmTMB(y ~ x + exp(pos + 0 | group), data = datS[ord, ])
+resS2 = simulateResiduals(fitS2, simulateREs = "unconditional")
+resSRot2 = simulateResiduals(fitS2, simulateREs = "unconditional",
+                             rotation = "fitted")
+c(unrotated = cor(residuals(resS)[ord], residuals(resS2)),
+  rotated = cor(residuals(resSRot)[ord], residuals(resSRot2)))
+testSpatialAutocorrelation(resSRot2, x = ~cx, y = ~cy, plot = FALSE)
+```
+
+Without rotation, the residuals of each location are almost the same in both fits (correlation 0.997; the small differences come mainly from the random simulations). With rotation, they differ clearly (correlation 0.90), because each rotated residual now combines different observations. Moran's I of the rotated residuals changes as well (p = 0.99 instead of 0.55). For a correct model, the rotated residuals are uncorrelated in any row order, so the test is valid for every order, but its exact result depends on the order. Because the individual rotated residuals change as well, interpret spatial patterns in a map of rotated residuals with care, and choose the row order before looking at the results rather than trying several orders.
+
+If there are several observations per location (e.g. repeated surveys), aggregate the residuals per location with `recalculateResiduals()` before `testSpatialAutocorrelation()`, see `?testSpatialAutocorrelation`.
 
 ## Phylogenetic autocorrelation
 
-Phylogenetic models follow the same pattern. In glmmTMB, a phylogenetic random effect under Brownian motion can be fitted with `propto()`, which uses the phylogenetic covariance matrix from `ape::vcv()` up to a scaling factor estimated from the data. We simulate a trait for 60 species:
+Phylogenetic dependence arises because related species share part of their evolutionary history. Under a Brownian motion model of trait evolution, the covariance between two species is proportional to the branch length they share, from the root to their most recent common ancestor. In glmmTMB, such a phylogenetic random effect can be fitted with `propto()`, which uses this covariance matrix from `ape::vcv()` up to a scaling factor estimated from the data.
+
+The check uses `testPhylogeneticAutocorrelation()`, Moran's I with inverse cophenetic distances as weights, i.e. the same test as `testSpatialAutocorrelation()` with `distMat = cophenetic(tree)` (the row "Other distances" in the table in [Checking for residual autocorrelation](#checking-for-residual-autocorrelation)). What is special is that the residuals are matched to the species of the tree only through their order: `testPhylogeneticAutocorrelation()` assumes that they are in the order of `tree$tip.label`, and a different order gives no error, but a wrong result. The example first shows the check of a correct model, then the equivalence of the two tests, and finally what happens if the data are not in the order of the tree. We simulate a trait for 60 species:
 
 ```{r, eval = hasGlmmTMB}
 library(ape)
@@ -386,7 +471,7 @@ datP$y = datP$x + as.numeric(t(chol(V)) %*% rnorm(nP)) + rnorm(nP, sd = 0.5)
 fitP = glmmTMB(y ~ x + propto(0 + species | group, V), data = datP)
 ```
 
-Here, too, the order matters: for `testPhylogeneticAutocorrelation()`, the data must be in the order of `tree$tip.label`, and the levels of `species` must be in the same order as the rows and columns of `V`. As for `exp()`, only unconditional simulations are available, so set `simulateREs = "unconditional"` explicitly (see note (1) under the [table](#covariance-structures-and-packages)). Again, the unconditional residuals keep the phylogenetic dependence:
+Here, the data are in the order of `tree$tip.label`, and the levels of `species` are in the same order as the rows and columns of `V`, as `propto()` requires. As for `exp()`, only unconditional simulations are available, so set `simulateREs = "unconditional"` explicitly (see note (1) under the [table](#covariance-structures-and-packages)). **The check of the correct model** gives the same picture as for the temporal and spatial models. The unconditional residuals keep the phylogenetic dependence:
 
 ```{r, eval = hasGlmmTMB}
 resP = simulateResiduals(fitP, simulateREs = "unconditional")
@@ -401,6 +486,30 @@ resPRot = simulateResiduals(fitP, simulateREs = "unconditional",
 testPhylogeneticAutocorrelation(resPRot, tree = tree)
 ```
 
-The remark on the row order made for spatial data applies here as well: the individual rotated residuals depend on the order of the species in the data, the tests do not.
+Moran's I is 0.61 (p = 1.0e-12) for the unconditional residuals and -0.066, close to its expected value of -0.017 (p = 0.58), for the rotated residuals.
+
+**The same test with a distance matrix.** Both functions calculate the same Moran's I, so `testSpatialAutocorrelation()` with the cophenetic distances should reproduce the test of the unconditional residuals above:
+
+```{r, eval = hasGlmmTMB}
+testSpatialAutocorrelation(resP, distMat = cophenetic(tree), plot = FALSE)
+```
+
+The result is identical (Moran's I = 0.61, p = 1.0e-12). The distance matrix version is useful when the residuals are not in the order of the tree, as the next example shows.
+
+**Data not in the order of the tree.** If the rows of the data are in a different order, e.g. sorted by another variable, `testPhylogeneticAutocorrelation()` compares each residual with the wrong species. To show this, we fit the model to the same data with shuffled rows and test the unconditional residuals, which contain strong phylogenetic dependence (see above):
+
+```{r, eval = hasGlmmTMB}
+datPShuffled = datP[sample(nP), ]
+fitPShuffled = glmmTMB(y ~ x + propto(0 + species | group, V), data = datPShuffled)
+resPShuffled = simulateResiduals(fitPShuffled, simulateREs = "unconditional")
+testPhylogeneticAutocorrelation(resPShuffled, tree = tree) # wrong: assumes the order of tree$tip.label
+species = as.character(datPShuffled$species)
+testSpatialAutocorrelation(resPShuffled, distMat = cophenetic(tree)[species, species],
+                           plot = FALSE)
+```
+
+With the wrong order, the test does not detect the phylogenetic dependence (observed -0.047, expected -0.017, p = 0.74). With the distance matrix in the order of the data, obtained by indexing `cophenetic(tree)` with the species names, the test finds it again (Moran's I = 0.61, p = 1.3e-12, as for the data in the order of the tree). For data that are not in the order of `tree$tip.label`, either sort the data before fitting, e.g. `datP[match(tree$tip.label, datP$species), ]` (with exactly one row per species and all species of the tree in the data), or use `testSpatialAutocorrelation()` with the reordered distance matrix as shown.
+
+The remark on the row order made for spatial data applies here as well: the individual rotated residuals, and the exact test result, depend on the order of the species in the data. With several observations per species, aggregate the residuals per species with `recalculateResiduals(res, group = ~species)` before testing; the aggregated residuals are then in the order of `levels(species)`, which must be the order of `tree$tip.label`.
 
 *Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).*
