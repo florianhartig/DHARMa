@@ -36,16 +36,18 @@ DHARMa.ecdf <- function (x)
 #'
 #' For discrete data, there are two options implemented.
 #'
-#' The current default (available since DHARMa 0.3.1, in its current form since DHARMa 0.5.2) are probability integral transform (PIT-) residuals (Smith, 1985; Dunn & Smyth, 1996; see also Warton, et al., 2017). With k the number of simulations smaller than the observed value and t the number of simulations equal to it, the residual is (k + U (t + 1)) / (nSim + 1), with U ~ U(0,1), i.e. the rank of the observation among the nSim + 1 values, with ties broken at random, spread uniformly within its cell. Under H0, this rank is uniform on 0, ..., nSim (shown for continuous values by Talts et al., 2018), and spreading it within its cell, as in randomized rank histograms (Heinrich, 2021), makes the residual exactly uniform on (0, 1) for continuous, discrete and mixed distributions, also for small nSim, if observations and simulations come from the same distribution, i.e. for a correct model with known parameters (for fitted models, the estimation of the parameters makes this approximate, as for all residuals). The same formula is the rank-cell randomized PIT of Wang et al. (2026, Eq. 8), and the rank of the observation, with ties broken at random, is the randomized conformal p-value used for outlier tests by Bates et al. (2023, Appendix A.3). Breaking ties at random corresponds to Monte Carlo tests (Dufour, 2006), and the denominator nSim + 1 instead of nSim corresponds to the exact Monte Carlo p-value (cf. Phipson & Smyth, 2010). They are never exactly 0 or 1; observations outside the simulation envelope have residuals < 1/(nSim + 1) or > nSim/(nSim + 1) (see [testOutliers]).
+#' The current default (available since DHARMa 0.3.1, in its current form since DHARMa 0.6.0) are probability integral transform (PIT-) residuals (Smith, 1985; Dunn & Smyth, 1996; see also Warton, et al., 2017). With k the number of simulations smaller than the observed value and t the number of simulations equal to it, the residual is (k + U (t + 1)) / (nSim + 1), with U ~ U(0,1), i.e. the rank of the observation among the nSim + 1 values, with ties broken at random, spread uniformly within its cell. Under H0, this rank is uniform on 0, ..., nSim (shown for continuous values by Talts et al., 2018), and spreading it within its cell, as in randomized rank histograms (Heinrich, 2021), makes the residual exactly uniform on (0, 1) for continuous, discrete and mixed distributions, also for small nSim, if observations and simulations come from the same distribution, i.e. for a correct model with known parameters (for fitted models, the estimation of the parameters makes this approximate, as for all residuals). The same formula is the rank-cell randomized PIT of Wang et al. (2026, Eq. 8), and the rank of the observation, with ties broken at random, is the randomized conformal p-value used for outlier tests by Bates et al. (2023, Appendix A.3). Breaking ties at random corresponds to Monte Carlo tests (Dufour, 2006), and the denominator nSim + 1 instead of nSim corresponds to the exact Monte Carlo p-value (cf. Phipson & Smyth, 2010). They are never exactly 0 or 1; observations outside the simulation envelope have residuals < 1/(nSim + 1) or > nSim/(nSim + 1) (see [testOutliers]).
 #'
 #' Before DHARMa 0.3.1, a different randomization procedure was used, in which a U(-0.5, 0.5) distribution was added on observations and simulations for discrete distributions. For a completely discrete distribution, the two procedures should deliver equivalent results, but the second method has the disadvantage that (a) one has to know if the distribution is discrete (DHARMa tries to recognize this automatically), and (b) that it leads to inefficiencies for some distributions such as the Tweedie, which are partly continuous, partly discrete
 #' (see e.g. [issue #168](https://github.com/florianhartig/DHARMa/issues/168) on DHARMa GitHub page).
+#'
+#' The traditional method remains available, e.g. to reproduce results of DHARMa <= 0.3.0, and is used internally for residuals with refit = TRUE (see below). For refit = FALSE, it is no longer recommended: observations below or above all simulations get residuals of exactly 0 or 1 (with probability 1/(nSim + 1) each under H0), so the residuals are not uniform under H0 (for 8000 observations simulated from the true model and nSim = 50, [testUniformity] rejected in all simulated cases), whereas PIT residuals are exactly uniform. [simulateResiduals], [recalculateResiduals] and [createDHARMa] therefore show a message when method = "traditional" is chosen with refit = FALSE ([issue #660](https://github.com/florianhartig/DHARMa/issues/660)).
 #'
 #' **History of the residual calculation**
 #'
 #' - Up to DHARMa 0.3.0, residuals were calculated with the procedure that is now available as method = "traditional" (see above), with an empirical cumulative distribution function of the simulations that is 0 below and 1 above all simulations and interpolates linearly in between (since DHARMa 0.2.1).
 #' - DHARMa 0.3.1 introduced PIT residuals as default ([issue #168](https://github.com/florianhartig/DHARMa/issues/168)), with ties randomized between k / nSim and (k + t) / nSim and, without ties, the interpolated empirical cumulative distribution function of the traditional method. Because this failed for constant simulations ([issue #195](https://github.com/florianhartig/DHARMa/issues/195)), the interpolation was removed in DHARMa 0.3.3; from 0.3.3 to 0.5.1, residuals without ties were k / nSim, i.e. not randomized within the cells.
-#' - These k / nSim residuals lie on a grid of nSim + 1 values. Under H0, P(residual <= q) = (floor(q nSim) + 1) / (nSim + 1) instead of q (e.g. 0.51 instead of 0.5 for nSim = 50), so they are not uniform even for continuous responses. For 8000 observations simulated from the true model, [testUniformity] rejected in all simulated cases for nSim = 50 and in about 10% for nSim = 250 (alpha = 0.05). For discrete responses, an observation equal to the most extreme of its simulated values fell into the outer cell with probability of about 1/t instead of 1/(t + 1), so that [testOutliers] found too many outliers for a correct model (for 8000 Poisson observations, it rejected in 99.7% of the simulated cases for nSim = 50 and in 31% for nSim = 250). Since DHARMa 0.5.2, PIT residuals are randomized within the cells as described above, which removes this bias for all tests and plots that use the residuals ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)). This does not make every test more powerful: at the same rate of false positives, tests on the old residuals can have more power against some alternatives and less against others, in particular with few simulations or small data sets.
+#' - These k / nSim residuals lie on a grid of nSim + 1 values. Under H0, P(residual <= q) = (floor(q nSim) + 1) / (nSim + 1) instead of q (e.g. 0.51 instead of 0.5 for nSim = 50), so they are not uniform even for continuous responses. For 8000 observations simulated from the true model, [testUniformity] rejected in all simulated cases for nSim = 50 and in about 10% for nSim = 250 (alpha = 0.05). For discrete responses, an observation equal to the most extreme of its simulated values fell into the outer cell with probability of about 1/t instead of 1/(t + 1), so that [testOutliers] found too many outliers for a correct model (for 8000 Poisson observations, it rejected in 99.7% of the simulated cases for nSim = 50 and in 31% for nSim = 250). Since DHARMa 0.6.0, PIT residuals are randomized within the cells as described above, which removes this bias for all tests and plots that use the residuals ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)). This does not make every test more powerful: at the same rate of false positives, tests on the old residuals can have more power against some alternatives and less against others, in particular with few simulations or small data sets.
 #' - Since DHARMa 0.4.1, simulateResiduals(refit = TRUE) calculates residuals with method = "traditional" (since DHARMa 0.5.1, recalculateResiduals() does the same, [issue #589](https://github.com/florianhartig/DHARMa/issues/589)), because the residuals simulated with refits are continuous also for discrete responses, so that PIT does not randomize discrete observations ([issue #272](https://github.com/florianhartig/DHARMa/issues/272)). These residuals are not exactly uniform either: observations outside the simulation envelope get exactly 0 or 1 (with probability 1/(nSim + 1) each under H0). For 8000 observations and nSim = 50, [testUniformity] rejected in all simulated cases.
 #'
 #' **Rotation (optional)**
@@ -100,7 +102,7 @@ getQuantile <- function(simulations, observed, integerResponse,
 
     if(!is.null(rotation)) stop("rotation can only be used with PIT residuals")
 
-    if(integerResponse == F){
+    if(integerResponse == FALSE){
 
       if(any(duplicated(observed))) message("Model family was recognized or set as continuous, but duplicate values were detected in the response. Consider if you are fitting an appropriate model.")
 
@@ -108,7 +110,7 @@ getQuantile <- function(simulations, observed, integerResponse,
       values = values[!is.na(values)] # failed refits give NA simulations
       if(length(values) > 0){
         if(all(values%%1 == 0)){
-          integerResponse = T
+          integerResponse = TRUE
           message("Model family was recognized or set as continuous, but duplicate values were detected in the simulation - changing to integer residuals (see ?simulateResiduals for details).")
         } else {
           message("Duplicate non-integer values found in the simulation. If this is because you are fitting a non-integer valued discrete response model, note that DHARMa does not perform appropriate randomization for such cases.")
@@ -119,7 +121,7 @@ getQuantile <- function(simulations, observed, integerResponse,
 
     scaledResiduals = rep(NA, n)
     for (i in 1:n){
-      if(integerResponse == T){
+      if(integerResponse == TRUE){
         scaledResiduals[i] <- DHARMa.ecdf(simulations[i,] + runif(nSim, -0.5, 0.5))(observed[i] + runif(1, -0.5, 0.5))
       }else{
         scaledResiduals[i] <- DHARMa.ecdf(simulations[i,])(observed[i])
@@ -203,9 +205,9 @@ checkDots <- function(name, default, ...) {
 }
 
 
-securityAssertion <- function(context = "Not provided", stop = F){
+securityAssertion <- function(context = "Not provided", stop = FALSE){
   generalMessage = "Message from DHARMa: During the execution of a DHARMa function, some unexpected conditions occurred. Even if you didn't get an error, your results may not be reliable. Please check with the help if you use the functions as intended. If you think that the error is not on your side, I would be grateful if you could report the problem at https://github.com/florianhartig/DHARMa/issues \n\n Context:"
-  if (stop == F) warning(paste(generalMessage, context))
+  if (stop == FALSE) warning(paste(generalMessage, context))
   else stop(paste(generalMessage, context))
 }
 
@@ -246,11 +248,13 @@ ensurePredictor <- function(simulationOutput,
                             predictor = NULL){
   if(!is.null(predictor)){
 
+    isFormula = inherits(predictor, "formula")
     predictor = getPredictor(simulationOutput, predictor)
 
     if(is.character(predictor)) {
       predictor = factor(predictor)
-      warning("DHARMa:::ensurePredictor: character string was provided as predictor. DHARMa has converted to factor automatically. To remove this warning, please convert to factor before attempting to plot with DHARMa.")
+      # #612: no warning for character variables in the model data (e.g. form = ~.)
+      if(!isFormula) warning("DHARMa: a character vector was provided as predictor and was converted to a factor. To remove this warning, please convert it to a factor before plotting.")
     }
 
   } else {
@@ -283,18 +287,24 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
 
   if(isFormula){
     expr = predictor[[2]]
-    if(is.call(expr) && deparse(expr[[1]]) %in% c("+", "*", ":")) stop("DHARMa: a formula predictor must contain exactly one variable or expression, e.g. ~x, ~log(x) or ~I(a + b). To plot residuals against several predictors, use plotResiduals().")
+    if(is.call(expr) && deparse(expr[[1]]) %in% c("+", "*", ":", if(name != "sel") "|")) stop("DHARMa: a formula ", name, " must contain exactly one variable or expression, e.g. ~x, ~log(x) or ~I(a + b).",
+      if(name == "group") " To group by combinations of several variables, use e.g. ~interaction(a, b)." else " To plot residuals against several predictors (~a + b) or within groups (~x | g), use plotResiduals().", call. = FALSE)
     advice = paste0(" Please provide ", name, " as a vector in the order of the residuals, e.g. data$x instead of ~x.")
+    if(is.null(original$fittedModel)) stop("DHARMa: a formula ", name, " needs the fitted model, which objects created with createDHARMa() do not contain.", advice, call. = FALSE) # #612
     data = tryCatch(getModelData(original$fittedModel, all.vars(expr)), error = function(e) stop("DHARMa: unable to get the data used to fit the model (", conditionMessage(e), ").", advice, call. = FALSE))
     env = environment(predictor)
     predictor = tryCatch(eval(expr, data, env), error = function(e) stop("DHARMa: unable to evaluate the formula predictor (", conditionMessage(e), ").", advice, call. = FALSE))
     if(is.null(getCall(original$fittedModel)$data) && !inherits(original$fittedModel, "brmsfit") && NROW(predictor) > original$nObs) stop("DHARMa: the model has no stored data, so ", name, " given as formula is taken from the environment of the formula, and rows removed in the fit (e.g. because of NAs) cannot be dropped. Fit the model with the data argument, or provide ", name, " as a vector without these rows.", call. = FALSE)
     # matrix-valued terms: one column (e.g. scale(x)) as vector, several columns (e.g. poly(x, 2)) as the untransformed variable
     if(is.matrix(predictor)) predictor = if(ncol(predictor) == 1) as.vector(predictor) else eval(as.name(all.vars(expr)[1]), data, env)
+    # fixes #640 (formula results of the wrong length gave NA predictors after grouping)
+    if(NROW(predictor) != original$nObs) stop("DHARMa: the formula ", name, " returned ", NROW(predictor), " values, but the model has ", original$nObs, " observations.",
+      if(name == "sel") " A formula for sel must return TRUE or FALSE for each observation, e.g. ~x > 0." else " Objects in the formula that are not in the data of the model must have one value per observation.", call. = FALSE)
   }
 
   # fixes #359 (aggregate predictors of grouped residuals)
   nRes = length(simulationOutput$scaledResiduals)
+  if(is.character(predictor) && length(predictor) == 1 && nRes > 1) stop("DHARMa: ", name, " given as a character string (e.g. \"x\") is not supported. Use a formula (e.g. ~x) or a vector (e.g. data$x).", call. = FALSE) # #612
   # vectors with one value per grouped residual are kept (getPredictor() is also applied to its own output, e.g. in testQuantiles)
   if(!is.null(simulationOutput$original) && (isFormula || (length(predictor) == original$nObs && length(predictor) != nRes))){
     group = factor(simulationOutput$group)[simulationOutput$sel]
@@ -409,3 +419,8 @@ interpretTest = function(p, texts, above = TRUE){
 
 # whether an outlier test found more outliers than expected (binomial: null.value, bootstrap: centre of the 95% bootstrap interval)
 moreOutliers = function(test) isTRUE(test$estimate > if(is.null(test$null.value)) mean(test$conf.int) else test$null.value)
+
+# fixes #660 (traditional residuals are exactly 0 or 1 under H0); not called for refit = TRUE, which uses "traditional" internally (#272)
+traditionalMessage = function(method){
+  if(identical(method, "traditional")) message("DHARMa: method = \"traditional\" is no longer recommended for refit = FALSE, because observations below or above all simulations get residuals of exactly 0 or 1, so the residuals are not uniform under H0. The default method = \"PIT\" gives exactly uniform residuals. See ?getQuantile.")
+}

@@ -108,7 +108,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
   a <- list(...)
   a$pch = checkDots("pch", 2, ...)
   a$bty = checkDots("bty", "n", ...)
-  a$logscale = checkDots("logscale", F, ...)
+  a$logscale = checkDots("logscale", FALSE, ...)
   a$col = checkDots("col", "black", ...)
   a$main = checkDots("main", "QQ plot residuals", ...)
   a$cex.main = checkDots("cex.main", 1, ...)
@@ -175,7 +175,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #'
 #' If form is specified as a formula, e.g. \code{form = ~ your_predictor}, NAs will be handled automatically (recommended). Transformations in the formula, e.g. \code{form = ~ log(your_predictor)}, are applied; terms with several columns, e.g. \code{poly(x, 2)}, are plotted against the untransformed variable. If \code{form = ~.}, separate plots for all predictors in the model are produced, using the untransformed variables. If \code{form = ~ predictor1 + predictor2}, a separate plot for each specified predictor is produced (e.g. two plots for \code{~ x + I(x^2)}; one plot per variable for interactions such as \code{x*f} or \code{x:f}). If an additional grouping variable is specified, e.g. \code{form = ~ predictor|group}, a separate plot for the predictor within each grouping level is produced. Be careful with this command: if you have many levels, the plot may not display nicely. If you are interested in a specific group, you can use \code{form = ~ predictor|group == "group_level"}, and for several groups \code{form = ~ predictor|group \%in\% c("level1", "level2")}, which produces a separate plot for each of these levels. If form is **not** a formula, e.g. \code{form = data$predictor}, NAs are **not** handled automatically. For phyr and gamm4$mer models, you need to specify form in this way.
 #'
-#' If the predictor is a factor, a boxplot will be plotted instead of a scatter plot. Individual residuals are added as jittered points (unless smoothScatter = TRUE). The distribution for each factor level should be uniformly distributed, so the box should go from 0.25 to 0.75, with the median line at 0.5 (within-group). To test if deviations from those expectations are significant, KS-tests per group and a Levene test for homogeneity of variances are performed. See [testCategorical] for details.
+#' If the predictor is a factor, a boxplot will be plotted instead of a scatter plot. Individual residuals are added as jittered points (unless smoothScatter = TRUE). The distribution for each factor level should be uniformly distributed, so the box should go from 0.25 to 0.75, with the median line at 0.5 (within-group). To test if deviations from those expectations are significant, KS-tests per group and a Levene test for homogeneity of variances are performed. See [testCategorical] for details. For factor predictors, main, xlim, ylim and horizontal are ignored: the title shows the test results, and the y axis spans 0 to 1.
 #'
 #' @note If nObs > 10,000, the scatter plot is replaced by graphics::smoothScatter(); for categorical predictors, individual residuals are not plotted.
 #'
@@ -228,7 +228,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
 
     } else {
 
-      if(simulationOutput$modelClass == "communityPGLMM") stop("DHARMa: to use plotResiduals with phyr models, please return to the old DHARMa default, e.g. form = your_data$your_predictor.")
+      if(identical(simulationOutput$modelClass, "communityPGLMM")) stop("DHARMa: to use plotResiduals with phyr models, please return to the old DHARMa default, e.g. form = your_data$your_predictor.")
 
       if(form == "~.") {
         predictorNames = getPredictorNames(simulationOutput$fittedModel)

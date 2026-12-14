@@ -15,11 +15,11 @@ recalculateResiduals(simulationOutput, group = NULL, aggregateBy = sum,
 
 \item{aggregateBy}{function for the aggregation. Default is sum. This should only be changed if you know what you are doing. Note in particular that the expected residual distribution might not be flat anymore if you choose general functions, such as sd etc.}
 
-\item{sel}{an optional vector for selecting the data to be aggregated.}
+\item{sel}{an optional selection of the observations to be aggregated: a logical vector, a vector of row indices, or a formula that returns TRUE or FALSE for each observation, e.g. sel = ~x > 0 (formulas that return row indices, such as ~which(x > 0), are not supported).}
 
 \item{seed}{the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value of 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.}
 
-\item{method}{the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0. For residuals simulated with refit = TRUE, "traditional" is always used, as in \link{simulateResiduals}; rotation is then not available. For details, see \link{getQuantile}.}
+\item{method}{the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0 and is no longer recommended for refit = FALSE (it gives a message). For residuals simulated with refit = TRUE, "traditional" is always used, as in \link{simulateResiduals}; rotation is then not available. For details, see \link{getQuantile}.}
 
 \item{rotation}{optional rotation of the residual space to remove residual autocorrelation. See details in \link{simulateResiduals}, section \emph{Residual autocorrelation} for an extended explanation, and \link{getQuantile} for syntax. With "fitted", the covariance of the group sums is calculated from \link{getResponseCovariance} (only for aggregateBy = sum).}
 }

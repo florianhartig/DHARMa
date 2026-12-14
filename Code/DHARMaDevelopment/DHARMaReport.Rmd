@@ -80,7 +80,7 @@ testOutliers(res, type = "binomial")
   }
   
   par(mfrow = c(2,2))
-  for(i in 1:4) DHARMa:::testPDistribution(pVals[,i])
+  for(i in 1:4) {hist(pVals[,i], xlim = c(0,1), breaks = 20, freq = FALSE, main = "p distribution \n expected is flat at 1"); abline(h = 1, col = "red")}
     
 ```
 

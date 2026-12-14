@@ -36,7 +36,7 @@ createData(sampleSize = 100, intercept = 0, fixedEffects = 1,
 
 \item{pZeroInflation}{probability to set any data point to zero.}
 
-\item{binomialTrials}{number of trials for the binomial. Only active if family == binomial.}
+\item{binomialTrials}{number of trials for the binomial. Only active if family == binomial. For binomialTrials > 1, the response is returned as two columns, observedResponse1 (successes) and observedResponse0 (failures), instead of observedResponse.}
 
 \item{temporalAutocorrelation}{strength of temporal autocorrelation.}
 
@@ -47,6 +47,9 @@ createData(sampleSize = 100, intercept = 0, fixedEffects = 1,
 \item{replicates}{number of datasets to create.}
 
 \item{hasNA}{should an NA be added to the environmental predictor (for test purposes).}
+}
+\value{
+a data.frame with the columns ID, observedResponse (or observedResponse1 and observedResponse0, see binomialTrials), the predictors Environment1, Environment2, ..., group, time, the coordinates x and y, and expectedMean (the inverse link of the linear predictor, e.g. the success probability for binomial data); for replicates > 1, a list of such data.frames.
 }
 \description{
 This function creates synthetic dataset with various problems such as overdispersion, zero-inflation, etc.
@@ -78,7 +81,8 @@ testData = createData(sampleSize = 40, intercept = 2, fixedEffects = c(1),
                       overdispersion = 0, family = binomial(), quadraticFixedEffects = c(-3), 
                       randomEffectVariance = 0, binomialTrials = 20)
 
-plot(observedResponse1 / observedResponse0 ~ Environment1, data = testData, ylab = "Proportion 1")
+plot(observedResponse1 / (observedResponse1 + observedResponse0) ~ Environment1, data = testData,
+     ylab = "Proportion of successes")
 
 
 # spatial / temporal correlation

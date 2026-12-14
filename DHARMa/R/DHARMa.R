@@ -58,7 +58,7 @@ residuals.DHARMa <- function(object, quantileFunction = NULL, outlierValues = NU
 #' Returns the outliers of a DHARMa object.
 #'
 #' @param object an object with simulated residuals created by [simulateResiduals].
-#' @param lowerQuantile lower threshold for outliers (residuals <= lowerQuantile). Default NULL = residuals < 1/(nSim + 1), as in [testOutliers]. Note that PIT residuals are never exactly 0 or 1, so lowerQuantile = 0 (the default before DHARMa 0.5.2) returns no outliers.
+#' @param lowerQuantile lower threshold for outliers (residuals <= lowerQuantile). Default NULL = residuals < 1/(nSim + 1), as in [testOutliers]. Note that PIT residuals are never exactly 0 or 1, so lowerQuantile = 0 (the default before DHARMa 0.6.0) returns no outliers.
 #' @param upperQuantile upper threshold for outliers (residuals >= upperQuantile). Default NULL = residuals > nSim/(nSim + 1), as in [testOutliers].
 #' @param return whether to return indices of outliers or a logical vector.
 #' @param strict if TRUE, only observations strictly below or above all simulations are returned (for refit = TRUE: residuals of the fitted model strictly below or above those of all refitted models; rotation is not taken into account). Unlike the default, this set does not depend on the randomization of ties, but for discrete responses it contains fewer observations than expected under H0 (for refit = TRUE, it can also differ from the default set); use it to identify observations, not for testing (see [testOutliers]). Cannot be combined with lowerQuantile or upperQuantile.
@@ -103,7 +103,7 @@ outliers <- function(object, lowerQuantile = NULL, upperQuantile = NULL, return 
 #' @param fittedPredictedResponse optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by [testDispersion] (averaged with the mean simulated value). For Bayesian posterior predictive simulations, using the median posterior prediction as fittedPredictedResponse is recommended. If not provided, the mean simulatedResponse will be used.
 #' @param integerResponse if T, noise will be added at to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in [simulateResiduals], the nature of the data is not automatically detected, so this MUST be set by the user appropriately.
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
-#' @param method the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0. For details, see [getQuantile].
+#' @param method the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0 and is no longer recommended (it gives a message). For details, see [getQuantile].
 #' @param rotation optional rotation of the residual space to remove residual autocorrelation: a covariance matrix of the response (rows and columns in the order of the observations, e.g. from [getResponseCovariance]), or "estimated" (covariance estimated from the observed and simulated data). See details in [simulateResiduals], section *Residual autocorrelation* for an extended explanation, and [getQuantile] for details.
 #' @details The use of this function is to convert simulated residuals (e.g. from a point estimate, or Bayesian p-values) to a DHARMa object, to make use of the plotting / test functions in DHARMa.
 #' @example inst/examples/createDharmaHelp.R
@@ -113,10 +113,12 @@ createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedR
   randomState <-getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   method = match.arg(method)
+  traditionalMessage(method)
 
+  if(is.data.frame(simulatedResponse)) simulatedResponse = as.matrix(simulatedResponse) # #612
   out = list()
   out$simulatedResponse = simulatedResponse
-  out$refit = F
+  out$refit = FALSE
   out$method = method
   out$integerResponse = integerResponse
   out$observedResponse = observedResponse
@@ -143,13 +145,13 @@ createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedR
   }
   out$fittedPredictedResponse = fittedPredictedResponse
   out$randomState = randomState
-  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.5.2 (#653), see ensureDHARMa()
+  out$DHARMaVersion = utils::packageVersion("DHARMa") # residual definition changed in 0.6.0 (#653), see ensureDHARMa()
   class(out) = "DHARMa"
   return(out)
 }
 
 
-# state within a session, e.g. whether the warning for objects from DHARMa < 0.5.2 was shown
+# state within a session, e.g. whether the warning for objects from DHARMa < 0.6.0 was shown
 DHARMaState = new.env()
 
 #' Ensures that an object is of class DHARMa
@@ -162,11 +164,11 @@ ensureDHARMa <- function(simulationOutput,
                          convert = FALSE){
 
   if(inherits(simulationOutput, "DHARMa")){
-    # PIT residuals of objects from DHARMa < 0.5.2 lie on a grid and do not fit the current outlier definition (#653)
+    # PIT residuals of objects from DHARMa < 0.6.0 lie on a grid and do not fit the current outlier definition (#653)
     if(!is.null(simulationOutput$simulatedResponse) && !isTRUE(simulationOutput$refit) && !identical(simulationOutput$method, "traditional") &&
-       (is.null(simulationOutput$DHARMaVersion) || simulationOutput$DHARMaVersion < "0.5.2") && !isTRUE(DHARMaState$oldObjectWarned)){
+       (is.null(simulationOutput$DHARMaVersion) || simulationOutput$DHARMaVersion < "0.6.0") && !isTRUE(DHARMaState$oldObjectWarned)){
       DHARMaState$oldObjectWarned = TRUE
-      warning("DHARMa: the residuals of this object were calculated with DHARMa < 0.5.2. Since 0.5.2, PIT residuals (the default) are calculated differently, and tests and plots assume the new definition. Please recalculate the residuals with simulateResiduals() or createDHARMa(), see news(package = 'DHARMa'). This warning is shown once per session.")
+      warning("DHARMa: the residuals of this object were calculated with DHARMa < 0.6.0. Since 0.6.0, PIT residuals (the default) are calculated differently, and tests and plots assume the new definition. Please recalculate the residuals with simulateResiduals() or createDHARMa(), see news(package = 'DHARMa'). This warning is shown once per session.")
     }
     return(simulationOutput)
   } else {

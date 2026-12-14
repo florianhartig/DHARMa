@@ -45,11 +45,10 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           # rjags=?ignore: rjags >= 5 needs JAGS 5, not available on the Ubuntu runners (rjags is in Enhances, used only in eval = F vignette code)
-          # RcppEigen 0.5 (Eigen 5) fails to compile rstan 2.32.7 and brms models with StanHeaders 2.32; keep 0.3.4 until rstan supports it
+          # RcppEigen 0.5 (Eigen 5) failed to compile rstan 2.32.7 and brms models; keep 0.3.4 until rstan 2.39 is shown to work with it
           extra-packages: |
             any::rcmdcheck
             any::BH
-            StanHeaders@2.32.10
             RcppEigen@0.3.4.0.2
             rjags=?ignore
           needs: check

@@ -83,7 +83,6 @@ reference:
   - runBenchmarks
   - benchmarkRuntime
   - plot.DHARMaBenchmark
-  - testPDistribution
   - createData
   - hurricanes
 - title: Deprecated functions

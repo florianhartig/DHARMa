@@ -16,7 +16,7 @@ runBenchmarks(calculateStatistics, controlValues = NULL, nRep = 10,
 
 \item{alpha}{significance level.}
 
-\item{parallel}{whether to use parallel computations. Possible values are F, T (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.}
+\item{parallel}{whether to use parallel computations. Possible values are FALSE, TRUE (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.}
 
 \item{exportGlobal}{whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.}
 
