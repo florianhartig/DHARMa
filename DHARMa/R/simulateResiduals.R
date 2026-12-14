@@ -250,6 +250,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
                                  rotation = NULL){
 
   simulationOutput = ensureDHARMa(simulationOutput, convert = FALSE)
+  force(group); force(sel) # fixes #661 (evaluate arguments before the seed is set)
   randomState <- getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   method = match.arg(method)

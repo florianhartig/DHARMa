@@ -134,3 +134,20 @@ test_that("recalcuateResiduals works", {
 
 })
 
+
+
+test_that("createDHARMa and recalculateResiduals: random draws in the arguments are not affected by the seed (#661)", {
+
+  a = createDHARMa(matrix(rnorm(100), 10), rnorm(10), fittedPredictedResponse = rep(0, 10))
+  b = createDHARMa(matrix(rnorm(100), 10), rnorm(10), fittedPredictedResponse = rep(0, 10))
+  expect_false(identical(a$observedResponse, b$observedResponse))
+  expect_false(identical(a$simulatedResponse, b$simulatedResponse))
+
+  sim = createDHARMa(matrix(rnorm(400), 40), rnorm(40), fittedPredictedResponse = rep(0, 40))
+  g1 = recalculateResiduals(sim, group = sample(1:20, 40, replace = TRUE))
+  g2 = recalculateResiduals(sim, group = sample(1:20, 40, replace = TRUE))
+  expect_false(identical(g1$group, g2$group))
+  s1 = suppressMessages(recalculateResiduals(sim, sel = sample(40, 20)))
+  s2 = suppressMessages(recalculateResiduals(sim, sel = sample(40, 20)))
+  expect_false(identical(s1$scaledResiduals, s2$scaledResiduals))
+})
