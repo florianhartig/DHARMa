@@ -13,6 +13,8 @@
 # Run from the package folder (DHARMa/) with the development version loaded,
 # e.g. pkgload::load_all("."); last run with R 4.6.2 and DHARMa 0.6.0. Base R
 # graphics; fixed seeds. data-raw/ is excluded from the package build.
+# The committed PNGs were then compressed losslessly (Python, Pillow:
+# Image.open(f).save(f, optimize=True)), which makes them about 15% smaller.
 
 # ?testQuantiles: the two parts of the quantile test
 set.seed(1)
