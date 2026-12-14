@@ -53,7 +53,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
   simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   out <- suppressWarnings(ks.test(simulationOutput$scaledResiduals, 'punif', alternative = alternative))
-  if(plot == TRUE) plotQQunif(simulationOutput = simulationOutput)
+  if(plot == TRUE) plotQQunif(simulationOutput = simulationOutput, testOutliers = !is.null(simulationOutput$nSim), testDispersion = !is.null(simulationOutput$nSim)) # a residual vector has no simulations for these tests
   return(out)
 }
 

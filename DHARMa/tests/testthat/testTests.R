@@ -45,6 +45,8 @@ test_that("tests work", {
                                  alternative = "less"))
   expectTest(testUniformity(simulationOutput, plot = FALSE,
                                  alternative = "greater"))
+  # a residual vector has no simulations for the outlier and dispersion legends of the plot
+  expectTest(testUniformity(simulationOutput$scaledResiduals))
 
   ###### Dispersion tests #######
 
