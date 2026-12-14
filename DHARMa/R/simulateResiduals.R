@@ -43,23 +43,12 @@
 #'
 #' \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both can make a correct model look misspecified, in the autocorrelation tests and in other tests such as [testUniformity]. Instead, simulate unconditionally and rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see [getResponseCovariance]), with a covariance matrix, or with an estimated covariance (rotation = "estimated"). See [getQuantile] for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
-#' \strong{Supported model classes}: the table shows which simulation options each supported model class offers. Other model classes give a warning and may or may not work; the configurations listed below the table stop with an error.
+#' \strong{Supported model classes}
 #'
-#' | Package | Model classes | Unconditional | `refit = TRUE` | Prior weights (1) |
-#' |:--------|:--------------|:--------------|:---------------|:------------------|
-#' | stats | lm, glm | no REs | yes | used, except Poisson |
-#' | MASS | negbin | no REs | yes | ignored |
-#' | lme4 | lmerMod, glmerMod | yes | yes | ignored |
-#' | glmmTMB | glmmTMB | yes | yes | ignored |
-#' | spaMM | HLfit | yes | yes | Gaussian, Gamma: used |
-#' | GLMMadaptive | MixMod | yes | yes | ignored |
-#' | mgcv | gam, bam | no | yes (2) | Gaussian: used |
-#' | phylolm | phylolm, phyloglm | always (3) | yes | none |
-#' | brms (4) | brmsfit | yes (5) | yes, slow | ignored |
+#' ```{r child = "man/rmd/supportedModels.Rmd"}
+#' ```
 #'
-#' Simulations are conditional on the fitted random effects (REs) by default, and unconditional with `simulateREs = "unconditional"`. For the package-specific syntax of `simulateREs = "user-specified"`, see vignette("DHARMa", package = "DHARMa"), section "Conditional vs. unconditional simulations". lmerTest models are supported as lme4 models; for gamm4(), use the `$mer` part (an lme4 model). glmmTMB models with `propto()` or some spatial covariance structures are simulated unconditionally also by default, with a message. Not supported are the `$gam` part of `gamm()` and `gamm4()` models, `phyloglm(method = "poisson_GEE")`, multivariate, categorical and ordinal brms models, binomial models with a `cbind()` response and prior weights, and the mgcv families `mvn()`, `multinom()`, `cox.ph()`, `twlss()`, `cnorm()`, `clog()`, `cpois()` and `gfam()`; without the package mgcViz, only mgcv models with stats families can be simulated (e.g. not nb(), tw() or betar()).
-#'
-#' (1) weights other than the numbers of trials of binomial models, which are used as such for glm, lme4, glmmTMB and mgcv. Ignored weights give a warning, except for spaMM (e.g. Poisson); for glm, the warning comes from `simulate()`. (2) not for models with several linear predictors. (3) the phylogenetic correlation is always re-simulated. (4) only simple models; no Pearson residuals, so that e.g. `testDispersion()` does not work after `refit = TRUE`. (5) not with `mm()`, `gr(cov = )`, `gr(by = )`, non-Gaussian REs, or a grouping variable that is also used outside the REs.
+#' For the package-specific syntax of `simulateREs = "user-specified"`, see vignette("DHARMa", package = "DHARMa"), section "Conditional vs. unconditional simulations".
 #'
 #' @return an S3 class of type "DHARMa". Implemented S3 functions include [plot.DHARMa], [print.DHARMa] and [residuals.DHARMa]. For other functions that can be used on a DHARMa object, see section "See Also" below.
 #'

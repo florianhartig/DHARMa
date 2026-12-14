@@ -1002,13 +1002,12 @@ plot(res3)
 
 # Supported packages and frameworks
 
-## lm and glm
+```{r child = "../man/rmd/supportedModels.Rmd"}
+```
 
-lm and glm and MASS::glm.nb are fully supported.
+The following sections give further details for each package.
 
 ## lme4
-
-lme4 model classes are fully supported.
 
 Possible to condition on specific REs via re.form, see help of predict.merMod, simulate.merMod and ?simulateResiduals.
 
@@ -1018,9 +1017,7 @@ When using mgcv with DHARMa, it is highly recommended to also install mgcViz. Si
 
 Without mgcViz (or with `mgcViz = FALSE`), DHARMa uses the simulate function of the stats package, which works for standard families such as gaussian, poisson, binomial or Gamma; for other families, DHARMa stops with an error.
 
-Models with several linear predictors (a list of formulae, e.g. `gaulss()`) are supported for simulated residuals, but not with `refit = TRUE`. The fitted values used in the plots and tests are the first column of the predictions, which is the mean for `gaulss()` and `gammals()`, but the location parameter for e.g. `gevlss()` and `shash()`. Models with the families `mvn()`, `multinom()` and `cox.ph()` are not supported.
-
-Note that mgcv::gam models allow simulations only conditional on the fitted random effects; unconditional simulations are not possible.
+Models with several linear predictors (a list of formulae, e.g. `gaulss()`) are supported for simulated residuals, but not with `refit = TRUE`. The fitted values used in the plots and tests are the first column of the predictions, which is the mean for `gaulss()` and `gammals()`, but the location parameter for e.g. `gevlss()` and `shash()`.
 
 ## gamm4
 
@@ -1054,8 +1051,7 @@ DHARMa residuals work with phyr, but the correct implementation is not fully tes
 
 ## brms
 
-Simple brms models are supported as of DHARMa version 0.5.0. This means that essentially, all models you could also fit with glmmTMB are possible to check with DHARMa. Multivariate models (multi-response, structural equation models), categorical and ordinal models are not supported; DHARMa stops with an error for them. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>
-`simulateREs = "unconditional"` stops with an error for models with `mm()`, `gr(..., cov = )`, `gr(..., by = )`, non-gaussian random effects or grouping variables that are also used outside the random effects; use `simulateREs = "conditional"` for these. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
+Simple brms models are supported as of DHARMa version 0.5.0. This means that essentially, all models you could also fit with glmmTMB are possible to check with DHARMa. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
 
 ## Unsupported packages
 
