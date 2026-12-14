@@ -78,6 +78,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `recalculateResiduals()` with `rotation` but without `group` and `sel` returned the residuals unrotated; the rotation is now applied (#664).
 
+* mgcv `bam()` models with AR1 errors (`rho`): `simulateResiduals()` gives a message that the simulations do not contain the AR1 errors, so that the residuals keep this autocorrelation and autocorrelation tests reject correct models (#664).
+
 * `getRefit()` / `simulateResiduals(refit = TRUE)` for `glmmTMB` models evaluate the refit in the environment of the model formula; previously, objects such as the matrix of a `propto()` term were looked up from within DHARMa, so that e.g. a matrix named `C` was taken to be `stats::C` (#664).
 
 * `recalculateResiduals()` does not take over the rotation of `simulationOutput`, so rotated residuals became unrotated after grouping or selection unless `rotation` was given again; it now shows a message in this case. DHARMa objects store whether the residuals were rotated in `$rotated` (#664).

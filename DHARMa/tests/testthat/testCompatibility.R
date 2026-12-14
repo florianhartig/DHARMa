@@ -93,6 +93,15 @@ test_that("gam/bam with offsets supplied via the offset argument (#572)", {
 })
 
 
+test_that("bam with AR1 errors (rho) gives a message (#664)", {
+  set.seed(1)
+  testData = data.frame(x = runif(100))
+  testData$y = testData$x + as.numeric(arima.sim(list(ar = 0.5), 100))
+  expect_message(getSimulations(mgcv::bam(y ~ s(x), rho = 0.5, data = testData), nsim = 2), "AR1 errors")
+  expect_no_message(getSimulations(mgcv::bam(y ~ s(x), data = testData), nsim = 2, mgcViz = FALSE))
+})
+
+
 test_that("gam simulations without mgcViz work (#567)", {
   set.seed(1)
   testData = createData(sampleSize = 200, family = binomial(), binomialTrials = 20, randomEffectVariance = 0)

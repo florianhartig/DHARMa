@@ -650,6 +650,8 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
   if(hasWeights(object)) warning(weightsWarning)
 
   checkGamOffset(object)
+  # #664: bam(rho = ) fits AR1 errors, which the simulations do not contain
+  if(isTRUE(object$AR1.rho != 0)) message("DHARMa: the AR1 errors of bam(..., rho = ) are not included in the simulations. Residuals will therefore show the autocorrelation that rho describes, and autocorrelation tests will reject correct models.")
   # fixes #600 (getRefitData() would replace the second formula instead of the response)
   if(type == "refit" && is.list(formula(object))) stop("DHARMa: refit = TRUE is not supported for gam models with several linear predictors (a list of formulae).")
 
