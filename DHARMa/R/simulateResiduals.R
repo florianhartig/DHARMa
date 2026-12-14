@@ -174,12 +174,13 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
     ## check for convergence problems
 
-    dup = sum(duplicated(out$refittedFixedEffects, MARGIN = 2))
+    ok = colSums(!is.na(out$refittedFixedEffects)) > 0 # fixes #592 (failed refits are not duplicate estimates)
+    dup = sum(duplicated(out$refittedFixedEffects[, ok, drop = FALSE], MARGIN = 2))
     if (dup > 0){
-      if (dup < n/3){
-        warning(paste("There were", dup, "of", n ,"duplicate parameter estimates in the refitted models. This may hint towards a problem with optimizer convergence in the fitted models. Results may not be reliable. The suggested action is to not use the refitting procedure, and diagnose with tools available for the normal (not refitted) simulated residuals. If you absolutely require the refitting procedure, try changing tolerance / iterations in the optimizer settings."))
+      if (dup < sum(ok)/3){
+        warning(paste("There were", dup, "of", sum(ok) ,"duplicate parameter estimates in the refitted models. This may hint towards a problem with optimizer convergence in the fitted models. Results may not be reliable. The suggested action is to not use the refitting procedure, and diagnose with tools available for the normal (not refitted) simulated residuals. If you absolutely require the refitting procedure, try changing tolerance / iterations in the optimizer settings."))
       } else {
-        warning(paste("There were", dup, "of", n ,"duplicate parameter estimates in the refitted models. This may hint towards a problem with optimizer convergence in the fitted models. Results are likely not reliable. The suggested action is to not use the refitting procedure, and diagnose with tools available for the normal (not refitted) simulated residuals. If you absolutely require the refitting procedure, try changing tolerance / iterations in the optimizer settings."))
+        warning(paste("There were", dup, "of", sum(ok) ,"duplicate parameter estimates in the refitted models. This may hint towards a problem with optimizer convergence in the fitted models. Results are likely not reliable. The suggested action is to not use the refitting procedure, and diagnose with tools available for the normal (not refitted) simulated residuals. If you absolutely require the refitting procedure, try changing tolerance / iterations in the optimizer settings."))
         out$problems[[length(out$problems)+ 1]] = "error in refit"
       }
     }
@@ -267,6 +268,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
                                  rotation = NULL){
 
   simulationOutput = ensureDHARMa(simulationOutput, convert = FALSE)
+  force(group); force(sel) # fixes #661 (evaluate arguments before the seed is set)
   randomState <- getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   method = match.arg(method)

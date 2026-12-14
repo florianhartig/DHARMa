@@ -362,3 +362,23 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
   expect_error(getResponseCovariance(fit), "zero-inflation")
   expect_error(getResponseCovariance(lm(y ~ x, data = testData)), "not implemented")
 })
+
+
+test_that("refit = TRUE: failed refits are not counted as duplicate parameter estimates (#592)", {
+  set.seed(1)
+  testData = createData(sampleSize = 50, family = poisson())
+  fittedModel = glm(observedResponse ~ Environment1, family = poisson, data = testData)
+  originalRefit = getRefit
+  i = 0
+  local_mocked_bindings(getRefit = function(object, newresp, ...) {
+    i <<- i + 1
+    if(i %% 3 == 0) stop("refit failed")
+    originalRefit(object, newresp, ...)
+  })
+  warnings = character()
+  withCallingHandlers(res <- simulateResiduals(fittedModel, n = 12, refit = TRUE),
+                      warning = function(w) {warnings <<- c(warnings, conditionMessage(w)); invokeRestart("muffleWarning")})
+  expect_equal(sum(is.na(colSums(res$refittedFixedEffects))), 4)
+  expect_true(any(grepl("produced an error", warnings)))
+  expect_false(any(grepl("duplicate", warnings)))
+})

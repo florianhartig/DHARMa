@@ -1,7 +1,7 @@
 # For each package in Imports of DHARMa/DESCRIPTION: which packages (other than
 # base and recommended ones, counting the Import itself) are installed only
 # because of this Import? A large count for an Import that DHARMa uses in few
-# places is a candidate for removal (e.g. gap, #566).
+# places is a candidate for removal (e.g. gap, removed in #648).
 # Uses the current CRAN versions; run from the repository root.
 
 db <- available.packages(repos = "https://cloud.r-project.org")

@@ -74,7 +74,7 @@ simulateLRT<-function(m0, m1, n = 250, seed = 123, plot = TRUE, suppressWarnings
 
     simObserved = out$simulatedResponse[[i]]
 
-    refit = try({
+    refitTry = try({
 
       # for testing
       # if (i==3) stop("x")
@@ -96,13 +96,12 @@ simulateLRT<-function(m0, m1, n = 250, seed = 123, plot = TRUE, suppressWarnings
       out$simulatedLR[i] = logLik(refittedM1) - logLik(refittedM0)
 
     }, silent = TRUE)
-    if(inherits(refit, "try-error")) lastError = conditionMessage(attr(refit, "condition"))
+    if(inherits(refitTry, "try-error")) lastError = attr(refitTry, "condition")$message
   }
 
-  # failed refits are removed from the test, as in testDispersion() (#663)
   failed = is.na(out$simulatedLR)
-  if(all(failed)) stop("DHARMa::simulateLRT: all refits failed. Last error: ", lastError, call. = FALSE)
-  if(any(failed)) warning("DHARMa::simulateLRT: ", sum(failed), " of ", n, " refits failed and were removed. Last error: ", lastError, call. = FALSE)
+  if(all(failed)) stop("DHARMa::simulateLRT: all refits failed. Last error: ", lastError)
+  if(any(failed)) warning("DHARMa::simulateLRT: ", sum(failed), " of ", n, " refits failed and were removed from the p-value calculation. Results may not be reliable. Last error: ", lastError)
 
   out$statistic = out$observedLRT
   names(out$statistic) = "LogL(M1/M0)"

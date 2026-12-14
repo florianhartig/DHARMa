@@ -120,6 +120,7 @@ outliers <- function(object, lowerQuantile = NULL, upperQuantile = NULL, return 
 #' @export
 createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedResponse = NULL, integerResponse = FALSE, seed = 123,  method = c("PIT", "traditional"), rotation = NULL){
 
+  force(simulatedResponse); force(observedResponse); force(fittedPredictedResponse) # fixes #661 (evaluate data arguments before the seed is set)
   randomState <-getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   method = match.arg(method)

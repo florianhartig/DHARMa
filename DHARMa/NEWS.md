@@ -12,15 +12,21 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
 
+* DHARMa no longer imports the package gap, which brought about 40 further packages into a DHARMa installation: `plotQQunif()` now draws the QQ plot with base R (same plot as before). Its arguments `xlab` and `ylab` now work; the gap-specific options `logscale`, `type`, `base`, `ci` and `alpha` are ignored with a warning; `lcol` still sets the color of the 1:1 line (#648).
+
 ## Bugfixes
+
+* `createDHARMa()` and `recalculateResiduals()`: random numbers drawn in the arguments of the call (e.g. `createDHARMa(matrix(rnorm(100), 10), rnorm(10))` or `group = sample(...)`) are no longer affected by the `seed` argument, so repeated calls no longer give identical data (#661).
+
+* `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so failed refits no longer also trigger the warning about optimizer convergence (#592).
+
+* `simulateLRT()`: if some refits fail, the p-value is now calculated from the successful refits with a warning (before: p-value NA without warning); if all refits fail, it stops with the refit error (before: an unclear error from `hist()`) (#642).
 
 * `simulateResiduals()` and `getRefit()` work for `phylolm` and `phyloglm` models fitted inside a function (before: e.g. "object 'tree' not found"); simulations are now drawn with `phylolm::rTrait()` / `rbinTrait()` instead of phylolm's bootstrap (much faster; same results, except for OU models on non-ultrametric trees, where the bootstrap drew from a modified tree and often failed), and use the predictor for `phyloglm` models with one predictor and no intercept (`y ~ x - 1`); `phyloglm(method = "poisson_GEE")` stops with a message that GEE models are not supported (#478).
 
 * `testUniformity()` with a numeric vector of residuals and `plot = TRUE` (default) no longer stops with "missing value where TRUE/FALSE needed"; the plot then shows only the KS test.
 
 * `simulateResiduals()` for Gaussian `gam` and `bam` models with prior weights warned that the weights are ignored in the simulations, although they are used; the warning now appears only for other families (#672).
-
-* `simulateLRT()` returned a p-value of NA if a single refit failed; failed refits are now removed from the test with a warning, as in `testDispersion()` (#672).
 
 * `createData(hasNA = TRUE)` set an NA in the response instead of `Environment1` for `binomialTrials > 1` and stopped with an error for `replicates > 1` (#672).
 
