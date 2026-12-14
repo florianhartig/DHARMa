@@ -57,7 +57,7 @@ If refit = TRUE, the function compares the approximate deviance (via squared Pea
 
 \strong{Analytical dispersion tests (type == "PearsonChisq")}
 
-This is the test described in https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#overdispersion, identical to performance::check_overdispersion. Works only if the fitted model provides df.residual and Pearson residuals.
+This is the test described in https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#overdispersion. Works only if the fitted model provides df.residual and Pearson residuals.
 
 For mixed models, the test statistic is biased to lower values because of the naive calculation of the degrees of freedom of the random effects (Leite et al. 2025), and the test will therefore tend to test significant for underdispersion. It is recommended to use this test only for overdispersion, i.e. use alternative == "greater". Also, obviously, it requires that Pearson residuals are available for the chosen model, which will not be the case for all models / packages.
 }
@@ -107,7 +107,7 @@ testDispersion(simulationOutputAggregated)
 Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalized linear mixed-effects models: a methods comparison and practical guide for ecologists. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testPhylogeneticAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
 }
 \author{
 Florian Hartig

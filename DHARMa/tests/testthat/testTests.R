@@ -582,3 +582,22 @@ test_that("input checks and clear errors (#612)", {
   skip_if_not_installed("glmmTMB")
   expect_error(simulateResiduals(glmmTMB::glmmTMB(observedResponse ~ Environment1 + (1|group), family = poisson, data = testData3), re.form = NA), "not available for glmmTMB")
 })
+
+test_that("simulateLRT() removes failed refits with a warning (#672)", {
+  set.seed(1)
+  d = createData(sampleSize = 100, randomEffectVariance = 0, family = poisson())
+  m0 = glm(observedResponse ~ 1, family = poisson, data = d)
+  m1 = glm(observedResponse ~ Environment1, family = poisson, data = d)
+  orig = getRefit
+  k = 0
+  local_mocked_bindings(getRefit = function(object, newresp, ...){
+    k <<- k + 1
+    if(k == 3) stop("refit failed")
+    orig(object, newresp, ...)
+  })
+  expect_warning(out <- simulateLRT(m0, m1, n = 10), "1 of 10 refits failed and were removed. Last error: refit failed")
+  expect_equal(sum(is.na(out$simulatedLR)), 1)
+  expect_false(is.na(out$p.value))
+  local_mocked_bindings(getRefit = function(...) stop("refit failed"))
+  expect_error(simulateLRT(m0, m1, n = 5), "all refits failed")
+})

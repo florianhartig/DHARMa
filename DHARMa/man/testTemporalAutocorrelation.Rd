@@ -12,7 +12,7 @@ testTemporalAutocorrelation(simulationOutput, time,
 
 \item{time}{time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended).}
 
-\item{alternative}{a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.}
+\item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see \link[lmtest:dwtest]{lmtest::dwtest}).}
 
 \item{plot}{whether to plot output.}
 }
@@ -134,7 +134,7 @@ if (requireNamespace("glmmTMB", quietly = TRUE) &&
 }
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testPhylogeneticAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
 }
 \author{
 Florian Hartig

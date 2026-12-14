@@ -12,7 +12,7 @@ testPhylogeneticAutocorrelation(simulationOutput, tree,
 
 \item{tree}{a phylogenetic tree object.}
 
-\item{alternative}{a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis of no phylogenetic correlation.}
+\item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative phylogenetic autocorrelation (see \link[ape:Moran.I]{ape::Moran.I}).}
 }
 \value{
 an object of class htest with the observed and expected Moran's I and its standard deviation (statistic, a vector with elements observed, expected and sd, see \link[ape:Moran.I]{ape::Moran.I}), p.value, alternative, method and data.name.
@@ -70,7 +70,7 @@ if (requireNamespace("phylolm", quietly = TRUE)) {
 }
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testPhylogeneticAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
 }
 \author{
 Florian Hartig

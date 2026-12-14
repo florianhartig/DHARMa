@@ -12,7 +12,7 @@ testCategorical(simulationOutput, catPred, quantiles = c(0.25, 0.5, 0.75),
 
 \item{catPred}{a categorical predictor, one value per residual (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. catPred = ~group, NAs are handled automatically (recommended).}
 
-\item{quantiles}{whether to draw the quantile lines.}
+\item{quantiles}{the quantiles at which horizontal reference lines are drawn in the plot.}
 
 \item{plot}{if TRUE, the function will create an additional plot.}
 
@@ -31,7 +31,7 @@ This function tests if there are problems in a res ~ group structure. It perform
 \details{
 The function tests for two common problems: are residuals within each group distributed according to model assumptions, and is the variance between groups heterogeneous.
 
-The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red, and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant; as in \link{plotResiduals}, only observations strictly outside the range of all simulations are marked. For information on definition and interpretation of outliers, see \link{testOutliers}.
+The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red (color set by options(DHARMaSignalColor), see \link{plot.DHARMa}), and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant; as in \link{plotResiduals}, only observations strictly outside the range of all simulations are marked. For information on definition and interpretation of outliers, see \link{testOutliers}.
 
 The test for homogeneity of variances is done with a Levene test. A significant p-value means that group variances are not constant. In this case, you should consider modelling variances, e.g. via ~dispformula in glmmTMB.
 }
@@ -81,7 +81,7 @@ spread <- function(x) sd(x) # testing if mean sd fits
 testGeneric(simulationOutput, summary = spread)
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testPhylogeneticAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
 }
 \author{
 Florian Hartig

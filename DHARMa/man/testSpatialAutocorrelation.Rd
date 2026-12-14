@@ -17,7 +17,7 @@ testSpatialAutocorrelation(simulationOutput, x = NULL, y = NULL,
 
 \item{distMat}{optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.}
 
-\item{alternative}{a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.}
+\item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative spatial autocorrelation (see \link[ape:Moran.I]{ape::Moran.I}).}
 
 \item{plot}{if TRUE, and if x and y is provided, plot the output (see details).}
 }
@@ -126,7 +126,7 @@ testSpatialAutocorrelation(res, x = ~x, y = ~y)
 
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testPhylogeneticAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
 }
 \author{
 Florian Hartig

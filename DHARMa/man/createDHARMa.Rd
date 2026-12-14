@@ -15,7 +15,7 @@ createDHARMa(simulatedResponse, observedResponse,
 
 \item{fittedPredictedResponse}{optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by \link{testDispersion} (averaged with the mean simulated value). For Bayesian posterior predictive simulations, using the median posterior prediction as fittedPredictedResponse is recommended. If not provided, the mean simulatedResponse will be used.}
 
-\item{integerResponse}{if TRUE, noise will be added to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in \link{simulateResiduals}, the nature of the data is not automatically detected, so this MUST be set by the user appropriately.}
+\item{integerResponse}{only used for method = "traditional" (see \link{getQuantile}): if TRUE, noise is added to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in \link{simulateResiduals}, it is not detected automatically. Not needed for the default PIT residuals.}
 
 \item{seed}{the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.}
 
@@ -30,7 +30,7 @@ an object of class DHARMa (see \link{simulateResiduals}), without a fitted model
 Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations
 }
 \details{
-The use of this function is to convert simulated residuals (e.g. from a point estimate, or Bayesian p-values) to a DHARMa object, to make use of the plotting / test functions in DHARMa.
+The use of this function is to convert simulations from a fitted model (e.g. from a point estimate, or posterior predictive simulations of a Bayesian model) to a DHARMa object, to make use of the plotting / test functions in DHARMa.
 }
 \examples{
 ## READING IN HAND-CODED SIMULATIONS

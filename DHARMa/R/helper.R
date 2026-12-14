@@ -30,7 +30,7 @@ DHARMa.ecdf <- function (x)
 #' @param method the quantile randomization method used. See details.
 #' @param rotation optional rotation of the residuals: either the covariance matrix of the response (e.g. from [getResponseCovariance]), or "estimated", in which case the covariance is estimated from the observed and simulated data. In [simulateResiduals] and [recalculateResiduals], "fitted" calculates the covariance with [getResponseCovariance]. See details.
 #'
-#' @details The function calculates residual quantiles from the simulated data. For continuous distributions and method = "traditional", this will simply be the value of the ecdf.
+#' @details The function calculates residual quantiles from the simulated data. For continuous distributions and method = "traditional", this is the value of a linearly interpolated empirical distribution function of the simulations (see the history section).
 #'
 #' **Randomization procedure for discrete data**
 #'

@@ -156,9 +156,9 @@ getFixedEffects <- function(object, ...){
 #'
 #' @param object a fitted model.
 #' @param newresp the new response that should be used to refit the model.
-#' @param ... additional parameters to be passed on to the refit or update class that is used to refit the model.
+#' @param ... additional parameters to be passed on to the refit or update function that is used to refit the model.
 #'
-#' @details The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB: since version 1.0, glmmTMB has a refit function, but this didn't work, so I switched back to this implementation, which is a hack based on the update function.
+#' @details The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB, the model call is evaluated again with the new response in the environment of the model formula.
 #'
 #' Refits based on update use the data stored in the model if available (e.g. glm, GLMMadaptive), otherwise the data object of the model call, which must not be changed after fitting. If the refit detects that rows or values used in the fit were changed, it stops with an error.
 #'
@@ -206,10 +206,10 @@ getPartialRefit.default <- function (object, newresp, ...) {
 #'
 #' For mgcv models with several linear predictors (e.g. gaulss), the first column of the predictions is returned. This is the mean for gaulss and gammals, but the location parameter for gevlss and shash.
 #'
-#' If you implement this function for a new model class, you should include an option to modify which random effects (REs) are included in the predictions. If this option is not available, it is essential that predictions are provided marginally/unconditionally, i.e. without the RE estimates (because of https://github.com/florianhartig/DHARMa/issues/43), which corresponds to re-form = ~0 in lme4.
+#' If you implement this function for a new model class, you should include an option to modify which random effects (REs) are included in the predictions. If this option is not available, it is essential that predictions are provided marginally/unconditionally, i.e. without the RE estimates (because of https://github.com/florianhartig/DHARMa/issues/43), which corresponds to re.form = ~0 in lme4.
 #'
 #' @param object a fitted model.
-#' @param ... additional parameters to be passed on, usually to the simulate function of the respective model class.
+#' @param ... additional parameters, passed on only for brms models (to brms::posterior_epred) and gam models with several linear predictors (to predict).
 #'
 #' @return a numeric vector with the fitted values on the response scale, one per observation.
 #'

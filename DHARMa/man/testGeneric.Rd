@@ -28,14 +28,14 @@ an object of class htest with the ratio of the observed summary to the mean of t
 This function tests if a user-defined summary differs when applied to simulated / observed data.
 }
 \details{
-This function applies a user-defined summary to the simulated / observed data of a DHARMa object and then performs a hypothesis test using the ratio Obs / Sim as the test statistic.
+This function applies a user-defined summary to the simulated / observed data of a DHARMa object and compares the observed summary with the distribution of the simulated summaries; the reported statistic is the ratio of the observed summary to the mean simulated summary.
 
 The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary (x - predictions), as done in \link{testDispersion}.
 }
 \note{
-The summary function you specify will be applied to the data as it appears in your fitted model, which may not always be what you want.
+The summary function is applied to the response on the scale of \link{getObservedResponse}, which may not always be what you want.
 
-As an example, consider the case where we want to test for n-inflation in k/n data. If you provide your data via cbind (k, n-k), you have to test for n-inflation, but if you provide your data via k/n and weights = n, you should test for 1-inflation. When in doubt, check how the data is represented internally in model.frame(model) or via simulate(model).
+As an example, consider the case where we want to test for n-inflation in k/n data. The summary is applied to the observed and simulated responses as stored in the DHARMa object (simulationOutput$observedResponse, simulationOutput$simulatedResponse), i.e. on the scale of \link{getObservedResponse}: for binomial models with more than one trial (cbind() or proportions with weights), the number of successes. To test for n-inflation, use e.g. summary = function(x) sum(x == data$n), with n the number of trials.
 }
 \examples{
 testData = createData(sampleSize = 100, overdispersion = 0.5, randomEffectVariance = 0)
@@ -83,7 +83,7 @@ spread <- function(x) sd(x) # testing if mean sd fits
 testGeneric(simulationOutput, summary = spread)
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testPhylogeneticAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
 }
 \author{
 Florian Hartig

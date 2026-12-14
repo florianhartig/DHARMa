@@ -25,7 +25,7 @@ a numeric vector of residuals between 0 and 1, one per observation (row of simul
 Calculates residual quantiles from a given simulation.
 }
 \details{
-The function calculates residual quantiles from the simulated data. For continuous distributions and method = "traditional", this will simply be the value of the ecdf.
+The function calculates residual quantiles from the simulated data. For continuous distributions and method = "traditional", this is the value of a linearly interpolated empirical distribution function of the simulations (see the history section).
 
 \strong{Randomization procedure for discrete data}
 
