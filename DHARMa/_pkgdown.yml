@@ -33,6 +33,7 @@ reference:
   - createDHARMa
   - recalculateResiduals
   - getQuantile
+  - getResponseCovariance
   - residuals.DHARMa
   - outliers
   - print.DHARMa

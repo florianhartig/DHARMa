@@ -249,3 +249,116 @@ test_that("seed: same residuals in fresh sessions and with extra random draws (#
   expect_equal(residuals(simulateResiduals(fittedModel, n = 50)), res)
   expect_equal(residuals(simulateResiduals(fittedModel, n = 10, refit = TRUE)), resRefit)
 })
+
+
+test_that("rotation = \"estimated\": residuals uniform also with few simulations (#664)", {
+  # observation and simulations from the same multivariate normal distribution
+  set.seed(1)
+  n = 30
+  L = t(chol(0.7^abs(outer(1:n, 1:n, "-")) + 0.5 * diag(n)))
+  res = replicate(100, {
+    sims = L %*% matrix(rnorm(n * 40), n)
+    suppressMessages(getQuantile(sims, as.vector(L %*% rnorm(n)), integerResponse = FALSE, rotation = "estimated"))
+  })
+  # residuals are uniform on (0, 1) (variance 1 / 12); covariance estimated from the simulations only gave 0.13 here
+  expect_equal(var(as.vector(res)), 1 / 12, tolerance = 0.05)
+  expect_equal(mean(res), 0.5, tolerance = 0.02)
+  expect_message(getQuantile(L %*% matrix(rnorm(n * 40), n), rnorm(n), integerResponse = FALSE, rotation = "estimated"), "fewer than 5 simulations per residual")
+  expect_no_message(getQuantile(L %*% matrix(rnorm(n * 150), n), rnorm(n), integerResponse = FALSE, rotation = "estimated"))
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = diag(n - 1)), "one row and one column per residual")
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = "fitted"), "only available in simulateResiduals")
+  # degenerate covariance (#664)
+  infCov = diag(n); infCov[1, 2] = infCov[2, 1] = Inf
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = infCov), "degenerate.*Inf, NaN or NA.*rotation = \"estimated\"")
+  nanCov = diag(n); nanCov[3, 3] = NaN
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = nanCov), "Inf, NaN or NA")
+  singularCov = matrix(1, n, n) # correlation 1
+  expect_error(getQuantile(L %*% matrix(rnorm(n * 10), n), rnorm(n), integerResponse = FALSE, rotation = singularCov), "degenerate.*not positive definite")
+})
+
+
+test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  testData = data.frame(g = factor(rep(1:3, each = 10)), times = factor(rep(1:10, 3)), x = runif(30),
+                        site = factor(sample(1:4, 30, replace = TRUE)))
+  latent = rnorm(30, sd = 0.7)
+  testData$y = testData$x + latent + rnorm(30, sd = 0.5)
+  testData$count = rpois(30, exp(1 + testData$x + latent))
+
+  # Gaussian: Z G Z' + sigma^2 I, with Z G Z' built from VarCorr()
+  fit = glmmTMB::glmmTMB(y ~ x + ar1(times + 0 | g) + (1 | site), data = testData)
+  vc = glmmTMB::VarCorr(fit)$cond
+  Zsite = model.matrix(~ site - 1, testData)
+  expected = kronecker(diag(3), unname(as.matrix(vc$g))) + Zsite %*% (vc$site[1, 1] * diag(4)) %*% t(Zsite) +
+    glmmTMB::sigma(fit)^2 * diag(30)
+  expect_equal(getResponseCovariance(fit), unname(expected), tolerance = 1e-8)
+
+  # Poisson: log-normal moments, and agreement with the covariance of unconditional simulations
+  fit = glmmTMB::glmmTMB(count ~ x + ar1(times + 0 | g), family = poisson, data = testData)
+  V = getResponseCovariance(fit)
+  S = kronecker(diag(3), unname(as.matrix(glmmTMB::VarCorr(fit)$cond$g)))
+  m = exp(predict(fit, re.form = NA) + diag(S) / 2)
+  expect_equal(V, outer(m, m) * (exp(S) - 1) + diag(m), tolerance = 1e-8, ignore_attr = TRUE)
+  sims = getSimulations(fit, nsim = 20000, simulateREs = "unconditional")
+  expect_lt(max(abs(cov(t(sims)) - V)) / max(V), 0.1)
+
+  # rotation = "fitted" is the same as the matrix
+  res1 = simulateResiduals(fit, simulateREs = "unconditional", rotation = "fitted")
+  res2 = simulateResiduals(fit, simulateREs = "unconditional", rotation = V)
+  expect_equal(residuals(res1), residuals(res2))
+  expect_warning(simulateResiduals(fit, rotation = "fitted"), "simulateREs = \"unconditional\"")
+
+  # recalculateResiduals: covariance of the group sums
+  grouped1 = recalculateResiduals(res1, group = testData$times, rotation = "fitted")
+  A = t(model.matrix(~ times - 1, testData))
+  grouped2 = recalculateResiduals(res1, group = testData$times, rotation = A %*% V %*% t(A))
+  expect_equal(residuals(grouped1), residuals(grouped2))
+  expect_error(recalculateResiduals(res1, group = testData$times, aggregateBy = mean, rotation = "fitted"), "aggregateBy = sum")
+  # the rotation is not taken over: message if it is not given again
+  expect_true(res1$rotated)
+  expect_true(grouped1$rotated)
+  expect_message(grouped3 <- recalculateResiduals(res1, group = testData$times), "rotation is not given")
+  expect_false(grouped3$rotated)
+  expect_no_message(recalculateResiduals(grouped1, group = testData$times, rotation = "fitted"))
+  # also for an unrotated object that was rotated by recalculateResiduals()
+  resU0 = simulateResiduals(fit, simulateREs = "unconditional")
+  expect_message(recalculateResiduals(recalculateResiduals(resU0, rotation = "fitted"), group = testData$times), "rotation is not given")
+  # without group and sel, the rotation is applied as well (previously ignored)
+  resU = simulateResiduals(fit, simulateREs = "unconditional")
+  expect_false(resU$rotated)
+  expect_no_message(recalculateResiduals(resU, group = testData$times))
+  expect_false(isTRUE(all.equal(residuals(recalculateResiduals(resU, rotation = V)), residuals(resU))))
+  expect_false(isTRUE(all.equal(residuals(recalculateResiduals(resU, rotation = V)), residuals(recalculateResiduals(resU, group = 1:30)))))
+  resCreate = createDHARMa(sims[, 1:50], testData$count, integerResponse = TRUE)
+  expect_error(recalculateResiduals(resCreate, group = testData$times, rotation = "fitted"), "requires a fitted model")
+
+  # na.action = na.exclude: observations with NA response are excluded
+  testData$countNA = testData$count
+  testData$countNA[5] = NA
+  fitNA = glmmTMB::glmmTMB(countNA ~ x + ar1(times + 0 | g), family = poisson, data = testData, na.action = na.exclude)
+  expect_equal(dim(getResponseCovariance(fitNA)), c(29, 29))
+  expect_no_error(simulateResiduals(fitNA, n = 10, simulateREs = "unconditional", rotation = "fitted"))
+
+  # propto: conditional simulations fall back to unconditional with a message
+  skip_if_not_installed("ape")
+  tree = ape::rcoal(30)
+  C = ape::vcv(tree)
+  testData$sp = factor(rownames(C), levels = rownames(C))
+  testData$dummy = factor(1)
+  testData$yPhylo = testData$x + as.numeric(t(chol(C)) %*% rnorm(30)) + rnorm(30, sd = 0.3)
+  fit = glmmTMB::glmmTMB(yPhylo ~ x + propto(0 + sp | dummy, C), data = testData)
+  expect_message(simulateResiduals(fit, n = 10), "propto")
+  # refit finds the matrix C in the environment of the model, not stats::C
+  expect_equal(glmmTMB::fixef(getRefit(fit, testData$yPhylo))$cond, glmmTMB::fixef(fit)$cond, tolerance = 1e-4)
+  expect_no_error(getPartialRefit(fit, testData$yPhylo)) # also for refits with fixed parameters
+  expect_no_message(res <- simulateResiduals(fit, n = 10, simulateREs = "unconditional", rotation = "fitted"))
+
+  # unsupported models
+  testData$bin = rbinom(30, 1, 0.5)
+  fit = glmmTMB::glmmTMB(bin ~ x + ar1(times + 0 | g), family = binomial, data = testData)
+  expect_error(getResponseCovariance(fit), "not supported")
+  fit = glmmTMB::glmmTMB(count ~ x, ziformula = ~1, family = poisson, data = testData)
+  expect_error(getResponseCovariance(fit), "zero-inflation")
+  expect_error(getResponseCovariance(lm(y ~ x, data = testData)), "not implemented")
+})

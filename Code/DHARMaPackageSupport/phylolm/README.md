@@ -14,7 +14,7 @@ Checked on 2026-11-09 with DHARMa 0.5.2 (master), phylolm 2.6.5 and R 4.6.2. Evi
 | `phyloglm(method = "poisson_GEE")` | not supported, `simulateResiduals()` stops (#478) | checks.R, *poisson_GEE* |
 | Simulations | parametric bootstrap of phylolm (`update(boot = nsim, save = TRUE)`), i.e. one model fit per simulation; phylolm warnings from these fits are passed on | checks.R, *Model classes*, *Simulations* |
 | `simulateREs` | no effect; the phylogenetic structure is always re-simulated | checks.R, *Simulations* |
-| Residual correlation | residuals stay correlated (simulations re-simulate the phylogeny), so the uniformity test rejects too often for correct models. `rotation = m$sigma2 * vcv(tree)` (`model = "BM"`, tip order) fixes this; `rotation = "estimated"` runs, but with the default `n = 250` it is strongly anti-conservative (#489) | checks.R, *Residual correlation*; #489 |
+| Residual correlation | residuals stay correlated (simulations re-simulate the phylogeny), so the uniformity test rejects too often for correct models. `rotation = m$sigma2 * vcv(tree)` (`model = "BM"`, tip order) fixes this; `rotation = "estimated"` also works since 0.6.0 (uniform for any n; use at least 5 simulations per observation) (#489, #664) | checks.R, *Residual correlation*; #489 |
 | `refit = TRUE` | supported; refit reproduces the fit when the response is given in tree tip order, as returned by `getObservedResponse()` | checks.R, *Model classes*, *Refit* |
 | Order of residuals | order of the tree tips, not of the data (see Known problems) | checks.R, *Order of residuals* |
 | Pearson residuals | not available: `testDispersion(type = "PearsonChisq")` stops; the default `testDispersion()` is supported | checks.R, *Pearson residuals and dispersion tests* |
