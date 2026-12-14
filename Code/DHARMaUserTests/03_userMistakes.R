@@ -33,7 +33,7 @@ chk("quantiles outside 0-1", testQuantiles(so1, quantiles = c(0.5, 1.2), plot = 
 chk("form as character string", plotResiduals(so1, form = "Environment1"), expect = "error")
 chk("sel removes all residuals", recalculateResiduals(so1, sel = rep(FALSE, 100)), expect = "error")
 sims = replicate(100, rpois(100, 3)); obs = rpois(100, 3)
-chk("createDHARMa with a data.frame of simulations", createDHARMa(as.data.frame(sims), obs, integerResponse = TRUE), expect = "error")
+chk("createDHARMa with a data.frame of simulations (accepted since #612)", createDHARMa(as.data.frame(sims), obs, integerResponse = TRUE))
 chk("createDHARMa, formula predictor (no model data)", plotResiduals(createDHARMa(sims, obs, integerResponse = TRUE), form = ~x), expect = "error")
 
 # model instead of DHARMa object
