@@ -24,6 +24,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `simulateResiduals()` and `getRefit()` work for `phylolm` and `phyloglm` models fitted inside a function (before: e.g. "object 'tree' not found"); simulations are now drawn with `phylolm::rTrait()` / `rbinTrait()` instead of phylolm's bootstrap (much faster; same results, except for OU models on non-ultrametric trees, where the bootstrap drew from a modified tree and often failed), and use the predictor for `phyloglm` models with one predictor and no intercept (`y ~ x - 1`); `phyloglm(method = "poisson_GEE")` stops with a message that GEE models are not supported (#478).
 
+* `testUniformity()`, `testDispersion()`, `testZeroInflation()` and `testResiduals()` show the name of the object passed in after "data:" in the printed output (before: "simulationOutput" or "simulationOutput$scaledResiduals"); `testDispersion(type = "PearsonChisq")` on objects created with `createDHARMa()` stops with a clear message (before: "Non-numeric argument to mathematical function").
+
 * `testUniformity()` with a numeric vector of residuals and `plot = TRUE` (default) no longer stops with "missing value where TRUE/FALSE needed"; the plot then shows only the KS test.
 
 * `simulateResiduals()` for Gaussian `gam` and `bam` models with prior weights warned that the weights are ignored in the simulations, although they are used; the warning now appears only for other families (#672).

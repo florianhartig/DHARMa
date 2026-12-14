@@ -37,6 +37,7 @@ testResiduals <- function(simulationOutput, plot = TRUE){
   out$uniformity = testUniformity(simulationOutput, plot = plot)
   out$dispersion = testDispersion(simulationOutput, plot = plot)
   out$outliers = testOutliers(simulationOutput, plot = plot)
+  for(i in names(out)) out[[i]]$data.name = deparse(substitute(simulationOutput))
 
   #print(out) # do we need it?
   return(out)
@@ -72,9 +73,11 @@ testSimulatedResiduals <- function(simulationOutput){
 #' @export
 testUniformity <- function(simulationOutput, alternative = c("two.sided", "less", "greater"), plot = TRUE){
 
+  data.name = deparse(substitute(simulationOutput))
   simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   out <- suppressWarnings(ks.test(simulationOutput$scaledResiduals, 'punif', alternative = alternative))
+  out$data.name = data.name
   if(plot == TRUE) plotQQunif(simulationOutput = simulationOutput, testOutliers = !is.null(simulationOutput$nSim), testDispersion = !is.null(simulationOutput$nSim)) # a residual vector has no simulations for these tests
   return(out)
 }
@@ -592,7 +595,8 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
   type <- match.arg(type)
 
   out = list()
-  out$data.name = deparse(substitute(simulationOutput))
+  data.name = deparse(substitute(simulationOutput))
+  out$data.name = data.name
 
   if(type %in% c("DHARMa", "partialRefit")){
 
@@ -608,6 +612,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
       simulationOutput$simulatedResponse = sim + (sim - rowMeans(sim)) / (2 * (ncol(sim) - 1))
       spread <- function(x) var(x - fitted) / expectedVar
       out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via sd of residuals fitted vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
+      out$data.name = data.name
       names(out$statistic) = "dispersion"
     } else {
 
@@ -658,6 +663,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
       model = simulationOutput$fittedModel
     }
     else model = simulationOutput
+    if(is.null(model)) stop("DHARMa::testDispersion: type = 'PearsonChisq' needs the fitted model, which objects created with createDHARMa() do not contain. Use type = 'DHARMa' instead.")
 
     if(!alternative == "greater" & class(model)[1] %in% c("lmerMod", "lmerModLmerTest", "glmerMod", "bam", "glmmTMB", "HLfit", "MixMod")) {
       message("Note that the Chi2 test on Pearson residuals is biased for MIXED models towards underdispersion. Tests with alternative = two.sided or less are therefore not reliable. If you have random effects in your model, we recommend to test only with alternative = 'greater', i.e. test for overdispersion, or else use the DHARMa default tests. See help for details.")}
@@ -737,10 +743,13 @@ testOverdispersionParametric <- function(...){
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testPhylogeneticAutocorrelation], [testQuantiles], [testCategorical]
 #' @export
 testZeroInflation <- function(simulationOutput, ...){
+  data.name = deparse(substitute(simulationOutput))
   countZeros <- function(x) sum( x == 0)
   simulationOutput = ensureDHARMa(simulationOutput, convert = "Model")
   if(!any(simulationOutput$observedResponse == 0, na.rm = TRUE) && !any(simulationOutput$simulatedResponse == 0, na.rm = TRUE)) message("DHARMa::testZeroInflation: neither the observed nor the simulated data contain zeros, so the test is not informative (p = 1).") # #612
-  testGeneric(simulationOutput = simulationOutput, summary = countZeros, methodName = "DHARMa zero-inflation test via comparison to expected zeros with simulation under H0 = fitted model", interpretation = testTexts$zeroInflation, ... )
+  out = testGeneric(simulationOutput = simulationOutput, summary = countZeros, methodName = "DHARMa zero-inflation test via comparison to expected zeros with simulation under H0 = fitted model", interpretation = testTexts$zeroInflation, ... )
+  out$data.name = data.name
+  out
 }
 
 
