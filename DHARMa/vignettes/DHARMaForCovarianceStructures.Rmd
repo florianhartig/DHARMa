@@ -77,7 +77,9 @@ The Durbin-Watson statistic is 2 for uncorrelated residuals, below 2 for positiv
 
 For a model without random effects, conditional and unconditional simulations (explained in the next section) are identical, so the default can be used here. If there are several observations per time step, aggregate the residuals per time step with `recalculateResiduals()` before testing (see `?testTemporalAutocorrelation`).
 
-If the test indicates autocorrelation, consider adding a covariance structure (or a missing predictor that varies in time / space). Whether the covariance structure then accounts for the dependence is checked as explained in the next section.
+If the test indicates autocorrelation, first check whether a trend or a predictor that varies in time or space is missing, e.g. by plotting the residuals against time, the coordinates and the predictors (`plotResiduals(res0, form = ~time)`). A covariance structure fitted on top of a misspecified trend absorbs the misfit and makes it look like random correlation, so include such trends in the model first. If the autocorrelation remains, add a covariance structure. Whether it then accounts for the dependence is checked as explained in the next section.
+
+Further graphical checks help to choose the structure: the partial autocorrelation function of the residuals sorted by time (e.g. `pacf(residuals(res0)[order(dat$time)])`) can give hints on the order of an autoregressive process (with observation noise, it does not cut off sharply after this order), and a variogram of the residuals (e.g. `variogram()` in the package 'gstat', also per direction to detect anisotropy) shows how the spatial correlation decays with distance.
 
 # Checking a model with a covariance structure
 
