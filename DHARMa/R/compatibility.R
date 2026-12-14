@@ -468,7 +468,7 @@ getFixedEffects.default <- function(object, ...){
 #' @export
 getFitted.default <- function (object,...){
   out = predict(object, type = "response", re.form = ~0)
-  out = as.vector(out) # introduced because of phyr error
+  as.vector(out) # introduced because of phyr error
 }
 
 #' @rdname getFittedResponse
@@ -1234,7 +1234,7 @@ getFamily.phyloglm <- function (object,...){
 getRefit.brmsfit <- function(object, newresp, ...){
   newData = model.frame(object)
   newData[,1] = newresp
-  refittedModel = update(object, newdata = newData, ...)
+  update(object, newdata = newData, ...)
 }
 
 
