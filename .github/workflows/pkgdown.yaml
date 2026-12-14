@@ -1,0 +1,76 @@
+# Builds the pkgdown site and deploys it with GitHub Pages (Settings > Pages > Source: "GitHub Actions").
+# The generated site is not committed to the repository.
+# The site shows the released version: it is built when a GitHub release is published, or by hand
+# ("Run workflow", choose a release tag); Settings > Environments > github-pages must allow tags v*.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+name: pkgdown
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          # rjags: see R-CMD-check.yaml
+          extra-packages: |
+            any::pkgdown
+            local::.
+            rjags=?ignore
+          needs: website
+          working-directory: DHARMa
+
+      # pkgdown looks for the home page and other .md pages inside the package folder; reuse the pages
+      # of the repository and point links to files outside the site to GitHub
+      - name: Home page and community pages
+        run: |
+          mkdir -p DHARMa/pkgdown DHARMa/.github
+          sed 's/^```{r}/```r/' README.md > DHARMa/pkgdown/index.md
+          cp CONTRIBUTING.md CODE_OF_CONDUCT.md ADDING_PACKAGES.md MAINTAINING.md AGENTS.md DHARMa/.github/
+          sed -i -e 's#](DHARMa/NEWS.md)#](news/index.html)#g' \
+            -e 's#](Code/#](https://github.com/florianhartig/DHARMa/blob/HEAD/Code/#g' \
+            DHARMa/pkgdown/index.md DHARMa/.github/*.md
+
+      - name: Build site
+        run: pkgdown::build_site_github_pages(pkg = "DHARMa", new_process = FALSE, install = FALSE)
+        shell: Rscript {0}
+
+      # the "Source" links of the community pages point to their copies; link the originals instead
+      - name: Source links of community pages
+        run: sed -i -e 's#blob/HEAD/DHARMa/.github/#blob/HEAD/#g' -e 's#<code>.github/#<code>#g' DHARMa/docs/*.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: DHARMa/docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
