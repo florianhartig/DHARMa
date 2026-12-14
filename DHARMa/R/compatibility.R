@@ -783,7 +783,7 @@ getPartialRefit.glmmTMB <- function(object, newresp, ...) {
   start = env$parList(object$fit$par, env$last.par.best)
   start = start[setdiff(names(start), unique(names(env$last.par)[env$random]))] # all parameters except the random effects
   start = start[lengths(start) > 0]
-  getRefit.lm(object, newresp, start = start, map = lapply(start, function(p) factor(rep(NA, length(p)))), ...)
+  getRefit.glmmTMB(object, newresp, start = start, map = lapply(start, function(p) factor(rep(NA, length(p)))), ...)
 }
 
 

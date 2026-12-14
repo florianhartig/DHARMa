@@ -145,7 +145,7 @@ getQuantile <- function(simulations, observed, integerResponse,
         rotation = as.matrix(rotation)
         # fixes #664 (degenerate fitted covariance, e.g. correlation -> 1 with a very large variance, gave Inf / NaN and an uninformative chol() error)
         L = if(all(is.finite(rotation))) tryCatch(t(chol(rotation)), error = function(e) NULL) else NULL
-        if(is.null(L)) stop("DHARMa::getQuantile - the covariance matrix for the rotation is degenerate (", if(all(is.finite(rotation))) "not positive definite" else "contains Inf or NaN values", "). This happens, e.g., if the fitted covariance structure has a correlation near 1 or a very large variance. Check the convergence and the specification of the model. As a fallback, use rotation = \"estimated\".")
+        if(is.null(L)) stop("DHARMa::getQuantile - the covariance matrix for the rotation is degenerate (", if(all(is.finite(rotation))) "not positive definite" else "contains Inf, NaN or NA values", "). This happens, e.g., if the fitted covariance structure has a correlation near 1 or a very large variance. Check the convergence and the specification of the model. As a fallback, use rotation = \"estimated\".")
       }
       else if(is.character(rotation) && identical(rotation, "fitted")) stop("DHARMa::getQuantile - rotation = \"fitted\" is only available in simulateResiduals() and recalculateResiduals(). Otherwise, provide the covariance matrix, e.g. from getResponseCovariance().")
       else stop("DHARMa::getQuantile - wrong argument to rotation parameter.")
