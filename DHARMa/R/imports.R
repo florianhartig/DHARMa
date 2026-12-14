@@ -37,12 +37,3 @@ leveneTest_formula <- function(y, data, ...) {
   }
   leveneTest_default(y=y, group=group, ...)
 }
-
-
-leveneTest_lm <- function(y, ...) {
-  m <- model.frame(y)
-  m$..y <- model.response(m)
-  f <- formula(y)
-  f[2] <- expression(..y)
-  leveneTest_formula(f, data=m, ...)
-}

@@ -34,9 +34,9 @@
 #'
 #'
 #' @keywords internal
-checkModel <- function(fittedModel, stop = F){
+checkModel <- function(fittedModel, stop = FALSE){
 
-  out = T
+  out = TRUE
 
   if(!(class(fittedModel)[1] %in% getPossibleModels())){
     if(stop == FALSE) warning("DHARMa: fittedModel not in class of supported models. Absolutely no guarantee that this will work!")
@@ -44,9 +44,18 @@ checkModel <- function(fittedModel, stop = F){
 
   }
 
-  if(class(fittedModel)[1] == "brmsfit") warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. This includes all models you could also fit with glmmTMB. Multivariate models (multi-response, structural equation models, multinomial) are not supported. DHARMa doesn't check if your model can reliably be checked or not. ")
+  if(class(fittedModel)[1] == "brmsfit") {
+    # #612 (these models stopped later with unclear errors); family()$family is NULL for multivariate models
+    brmsFamily = family(fittedModel)$family
+    if(is.null(brmsFamily) || brmsFamily %in% c("categorical", "multinomial", "dirichlet", "dirichlet2", "logistic_normal", "cumulative", "sratio", "cratio", "acat", "hurdle_cumulative"))
+      stop("DHARMa: multivariate, categorical and ordinal brms models are not supported.")
+    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. This includes all models you could also fit with glmmTMB. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
+  }
 
-  if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && fittedModel$family$family %in% c("Multivariate normal", "multinom", "Cox PH")) stop("DHARMa: gam models with the families mvn(), multinom() and cox.ph() are not supported.")
+  if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
+
+  # #612: gamm()$gam and gamm4()$gam lack the random effects of random = (and the glm class of gam() fits)
+  if(inherits(fittedModel, "gam") && !inherits(fittedModel, "glm")) stop("DHARMa: the $gam part of gamm() and gamm4() models is not supported, because it does not contain the random effects specified in random =. For gamm4(), use the $mer part (see the vignette, section gamm4); alternatively, fit the random effects in gam() with s(group, bs = \"re\").")
 
   # #565: earlier GLMMadaptive versions simulate one trial for grouped beta-binomial responses.
   if(inherits(fittedModel, "MixMod") && getFamily(fittedModel)$family == "beta binomial" &&
@@ -513,6 +522,7 @@ getPredictorNames.default <- function (object,...){
 getRefit.lm <- function(object, newresp, ...){
   refitData = getRefitData(object, newresp)
   object$call$subset = NULL # fixes #599 (subset would be applied twice)
+  object$call$model = NULL # #612 (with model = FALSE, model.frame() of the refit cannot find refitData)
   update(object, formula. = refitData$formula, data = refitData$data, ...)
 }
 
@@ -587,7 +597,7 @@ getFitted.gam <- function(object, ...){
   # unconditional predictions, excluding random effects and factor smooth interactions (fixes issue #544)
   isRE = sapply(object$smooth, function(x) any(class(x) %in% c("random.effect", "fs.interaction")))
   if(any(isRE)) excludeREs = sapply(object$smooth[isRE], `[[`, "label") else excludeREs =  NULL
-  fam = object$family # also for gamm()$gam, which has no family() method
+  fam = object$family
   if(is.matrix(object$linear.predictors)){
     out = predict(object, type = "response", exclude = excludeREs, ...)
     # fixes #600 (one column per linear predictor, e.g. gaulss)
@@ -716,7 +726,7 @@ getSimulations.merMod <- function (object, nsim = 1, simulateREs = c("conditiona
   checkBinomialMatrixWeights(object)
   if(hasWeights(object)) warning(weightsWarning)
 
-  if(simulateREs != "user-specified" & "re.form" %in% names(list(...))) stop("DHARMa: If you want to specify certain random effects to condition on, you need to set simulateREs = \"user-specified\".")
+  if(simulateREs != "user-specified" & any(c("re.form", "use.u") %in% names(list(...)))) stop("DHARMa: If you want to specify certain random effects to condition on, you need to set simulateREs = \"user-specified\".") # use.u: #612
 
   out = NULL
 
@@ -769,6 +779,7 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
 
   checkBinomialMatrixWeights(object)
   if(hasWeights(object)) warning(weightsWarning)
+  if("re.form" %in% names(list(...))) stop("DHARMa: re.form is not available for glmmTMB models. Use simulateREs = \"conditional\" or \"unconditional\" to choose which random effects are re-simulated, see ?simulateResiduals.") # #612
 
   out = NULL
 
@@ -943,12 +954,12 @@ getSimulations.MixMod <- function(object, nsim = 1, simulateREs = c("conditional
 
   # conditional
   if (simulateREs == "conditional"){
-    out = simulate(object, nsim = nsim , type = "subject_specific", new_RE = F, ...)
+    out = simulate(object, nsim = nsim , type = "subject_specific", new_RE = FALSE, ...)
   }
 
   # unconditional
   if (simulateREs == "unconditional"){
-    out = simulate(object, nsim = nsim , type = "subject_specific", new_RE = T, ...)
+    out = simulate(object, nsim = nsim , type = "subject_specific", new_RE = TRUE, ...)
   }
 
 
@@ -1142,6 +1153,8 @@ getSimulations.brmsfit <- function (object, nsim = 1, simulateREs = c("condition
 
   simulateREs <- match.arg(simulateREs)
   type <- match.arg(type)
+  if(!is.null(brms::brmsterms(object$formula)$adforms$weights)) warning(weightsWarning) # fixes #638 (posterior_predict() ignores weights)
+  if(any(c("draw_ids", "ndraws") %in% names(list(...)))) stop("DHARMa: for brms models, DHARMa chooses the posterior draws itself (one per simulation, set by n); draw_ids and ndraws cannot be passed.")
 
   out = NULL
 

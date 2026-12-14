@@ -216,9 +216,6 @@ test_that("correlation tests work", {
   expectTest(testTemporalAutocorrelation(simulationOutput, plot = FALSE,
                                               time =  testData$time, alternative = "greater"))
 
-  # error if time is forgotten
-  expect_error(testTemporalAutocorrelation(simulationOutput))
-
 })
 
 
@@ -286,8 +283,8 @@ test_that("testOutliers", {
   sims = matrix(rpois(200 * 50, 3), 200)
   obs = rpois(200, 3)
   pit = createDHARMa(sims, obs, fittedPredictedResponse = rep(3, 200), integerResponse = TRUE)
-  trad = createDHARMa(sims, obs, fittedPredictedResponse = rep(3, 200), integerResponse = TRUE, method = "traditional")
-  tradCont = createDHARMa(sims + rnorm(200 * 50), obs + rnorm(200), fittedPredictedResponse = rep(3, 200), method = "traditional")
+  trad = suppressMessages(createDHARMa(sims, obs, fittedPredictedResponse = rep(3, 200), integerResponse = TRUE, method = "traditional"))
+  tradCont = suppressMessages(createDHARMa(sims + rnorm(200 * 50), obs + rnorm(200), fittedPredictedResponse = rep(3, 200), method = "traditional"))
   expect_equal(testOutliers(pit, plot = F)$method, "DHARMa outlier test based on exact binomial test")
   expect_equal(testOutliers(trad, plot = F)$method, "DHARMa outlier test based on exact binomial test")
   expect_equal(testOutliers(tradCont, plot = F)$method, "DHARMa outlier test based on exact binomial test")
@@ -432,6 +429,16 @@ test_that("formula predictors: transformations, grouped residuals, model order (
   expect_error(testQuantiles(simulationOutput, predictor = ~Environment1 * f), "exactly one variable")
   expect_error(plotResiduals(simulationOutput, form = ~doesNotExist), "DHARMa: unable to evaluate")
   expect_error(recalculateResiduals(simulationOutput, group = 1:10), "residuals and group do not have the same length")
+  # #640: formula results need one value per observation; panels only in plotResiduals()
+  resGroup = recalculateResiduals(simulationOutput, group = ~group)
+  z = rnorm(7)
+  expect_error(testQuantiles(resGroup, predictor = ~z, plot = FALSE), "returned 7 values")
+  gv = rnorm(10)
+  expect_error(testQuantiles(resGroup, predictor = ~gv, plot = FALSE), "returned 10 values")
+  expect_error(recalculateResiduals(simulationOutput, sel = ~which(Environment1 > 0)), "TRUE or FALSE")
+  expect_error(testQuantiles(simulationOutput, predictor = ~Environment1 | group, plot = FALSE), "within groups")
+  expect_error(recalculateResiduals(simulationOutput, group = ~group + f), "interaction")
+  expect_error(recalculateResiduals(simulationOutput, sel = rep(FALSE, 100)), "number of residuals < 2")
 
   # #359: formula predictors are aggregated per group, in the order of the grouped residuals
   resYear = recalculateResiduals(simulationOutput, group = ~year)
@@ -535,4 +542,42 @@ test_that("testQuantiles: calibrated p-values, also for small data (#185)", {
   # intercept-only model: constant predictor
   simulationOutput = simulateResiduals(glm(observedResponse ~ 1, family = poisson, data = testData))
   expect_false(is.na(suppressMessages(testQuantiles(simulationOutput, plot = FALSE))$p.value))
+})
+
+test_that("input checks and clear errors (#612)", {
+  set.seed(1)
+  testData = createData(sampleSize = 100, family = poisson(), numGroups = 1, randomEffectVariance = 0)
+  fittedModel = glm(observedResponse ~ Environment1, family = poisson, data = testData)
+  res = simulateResiduals(fittedModel, n = 50)
+  expect_error(testTemporalAutocorrelation(res), "please provide time")
+  expect_error(testTemporalAutocorrelation(res, time = NULL), "please provide time")
+  expect_error(testTemporalAutocorrelation(res, time = as.character(1:100), plot = FALSE), "alphabetical")
+  expect_error(testTemporalAutocorrelation(res, time = replace(1:100, 50, NA), plot = FALSE), "NA values")
+  expect_error(testSpatialAutocorrelation(res, x = replace(testData$x, 50, NA), y = testData$y, plot = FALSE), "NA values")
+  expect_equal(testSpatialAutocorrelation(res, distMat = dist(cbind(testData$x, testData$y)), plot = FALSE)$p.value,
+               testSpatialAutocorrelation(res, distMat = as.matrix(dist(cbind(testData$x, testData$y))), plot = FALSE)$p.value)
+  expect_error(createData(sampleSize = 15), "multiple of numGroups")
+  expect_error(simulateResiduals(fittedModel, n = 10.5), "whole number")
+  expect_error(simulateResiduals(fittedModel, n = "100"), "whole number")
+  expect_error(plotResiduals(res, form = "Environment1"), "character string")
+  sims = replicate(50, rpois(100, 3))
+  expect_s3_class(suppressMessages(createDHARMa(as.data.frame(sims), testData$observedResponse, integerResponse = TRUE)), "DHARMa")
+  resNoModel = suppressMessages(createDHARMa(sims, testData$observedResponse, integerResponse = TRUE))
+  expect_error(plotResiduals(resNoModel, form = ~Environment1), "createDHARMa")
+  testData2 = createData(sampleSize = 100, family = gaussian())
+  expect_message(testZeroInflation(simulateResiduals(lm(observedResponse ~ Environment1, data = testData2), n = 50), plot = FALSE), "not informative")
+  m = lm(observedResponse ~ Environment1, data = testData, model = FALSE)
+  expect_equal(simulateResiduals(m, refit = TRUE, n = 5)$scaledResiduals,
+               simulateResiduals(update(m, model = TRUE), refit = TRUE, n = 5)$scaledResiduals)
+  testData$habitat = sample(c("forest", "meadow"), 100, replace = TRUE)
+  res3 = simulateResiduals(glm(observedResponse ~ Environment1 + habitat, family = poisson, data = testData), n = 50)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  expect_no_warning(plotResiduals(res3, form = ~habitat))
+  expect_warning(plotResiduals(res3, form = testData$habitat), "converted to a factor")
+  skip_if_not_installed("lme4")
+  testData3 = createData(sampleSize = 100, family = poisson())
+  expect_error(simulateResiduals(lme4::glmer(observedResponse ~ Environment1 + (1|group), family = poisson, data = testData3), use.u = TRUE), "user-specified")
+  skip_if_not_installed("glmmTMB")
+  expect_error(simulateResiduals(glmmTMB::glmmTMB(observedResponse ~ Environment1 + (1|group), family = poisson, data = testData3), re.form = NA), "not available for glmmTMB")
 })

@@ -20,7 +20,7 @@ testCategorical(simulationOutput, catPred, quantiles = c(0.25, 0.5, 0.75),
 
 \item{jitterPoints}{horizontal jitter of the plotted residuals. TRUE (default) = random shift of up to 0.3 times the distance between neighbouring boxes to either side. A positive number replaces the 0.3; FALSE = no jitter. The jitter uses a fixed random seed and does not change the user's random state.}
 
-\item{...}{additional arguments to boxplot.}
+\item{...}{additional arguments to boxplot. main, xlim, ylim and horizontal are ignored: the title shows the test results, and the y axis spans 0 to 1.}
 }
 \description{
 This function tests if there are problems in a res ~ group structure. It performs two tests: test for within-group uniformity, and test for between-group homogeneity of variances.

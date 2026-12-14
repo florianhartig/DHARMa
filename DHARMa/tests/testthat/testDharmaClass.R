@@ -23,10 +23,17 @@ test_that("createDHARMa works", {
 
   # method is stored, as testOutliers(type = "bootstrap") uses it (#634)
   expect_equal(sim$method, "PIT")
-  sim3 = createDHARMa(simulatedResponse = simulatedResponse, observedResponse = truth,
+  expect_message(sim3 <- createDHARMa(simulatedResponse = simulatedResponse, observedResponse = truth,
                       fittedPredictedResponse = pred, integerResponse = T,
-                      method = "traditional")
+                      method = "traditional"), "no longer recommended")
   expect_equal(sim3$method, "traditional")
+
+  # message for method = "traditional" only with refit = FALSE (#660)
+  expect_message(simulateResiduals(fittedModel, n = 10, method = "traditional"), "no longer recommended")
+  expect_message(suppressWarnings(recalculateResiduals(simulationOutput, group = testData$group, method = "traditional")), "no longer recommended")
+  expect_silent(simulateResiduals(fittedModel, n = 10))
+  expect_no_message(refitted <- simulateResiduals(fittedModel, n = 5, refit = TRUE, method = "traditional"))
+  expect_no_message(suppressWarnings(recalculateResiduals(refitted, group = testData$group, method = "traditional")))
 
 })
 
@@ -109,16 +116,16 @@ test_that("recalcuateResiduals works", {
   simulationOutput3 = suppressWarnings(recalculateResiduals(simulationOutput,
     group = NULL, sel = c(1:5,8,9), method = "PIT"))
 
-  simulationOutput3 = suppressWarnings(recalculateResiduals(simulationOutput,
-    group = NULL, sel = c(1:5,8,9), method = "traditional"))
+  simulationOutput3 = suppressMessages(suppressWarnings(recalculateResiduals(simulationOutput,
+    group = NULL, sel = c(1:5,8,9), method = "traditional")))
   expect_true(length(residuals(simulationOutput3)) ==
                 length(simulationOutput3$sel))
 
   # checking for
-  expect_no_error(recalculateResiduals(simulationOutput,
+  expect_no_error(suppressMessages(recalculateResiduals(simulationOutput,
                                            group = 1:simulationOutput$nObs,
                       sel = simulationOutput$nObs/2:simulationOutput$nObs,
-                      method = "traditional"))
+                      method = "traditional")))
 
   expect_no_error(recalculateResiduals(simulationOutput,
                                            group = 1:simulationOutput$nObs,
