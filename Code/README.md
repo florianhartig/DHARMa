@@ -18,4 +18,4 @@ Scripts and material that are not part of the package. Except for `DHARMaTests/`
 
 ## Adding files
 
-Code for an issue (except tests) goes to `DHARMaIssues/<issue number>.R`, with data files under the same number (e.g., `392.R`, `392.csv`), and starts with a comment that says what it shows. Other code goes to the matching folder above. Older files do not all follow these rules.
+Code for an issue (except tests) goes to `DHARMaIssues/<issue number>.R`, with data files under the same number (e.g., `392.R`, `392.csv`), and starts with a comment that says what it shows. Other code goes to the matching folder above; figures of the help pages are drawn by `DHARMa/data-raw/helpFigures.R` (run from `DHARMa/`). Older files do not all follow these rules.

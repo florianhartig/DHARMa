@@ -42,7 +42,9 @@ testTemporalAutocorrelation(res, time = testData$time[testData$location == 1])
 # model; rotated unconditional residuals do not. See
 # vignette("DHARMaForCovarianceStructures", package = "DHARMa")
 
-\dontrun{
+\donttest{
+if (requireNamespace("glmmTMB", quietly = TRUE) &&
+    requireNamespace("MASS", quietly = TRUE)) {
 
   library(glmmTMB)
   set.seed(123)
@@ -62,23 +64,23 @@ testTemporalAutocorrelation(res, time = testData$time[testData$location == 1])
   # narrow, even though the model is correct
   res = simulateResiduals(model, simulateREs = "conditional")
   res2 = recalculateResiduals(res, group = dat0$times)
-  testTemporalAutocorrelation(res2, time = 1:n)
+  print(testTemporalAutocorrelation(res2, time = 1:n))
 
   # unconditional residuals still contain the fitted autocorrelation
   res = simulateResiduals(model, simulateREs = "unconditional")
   res2 = recalculateResiduals(res, group = dat0$times)
-  testTemporalAutocorrelation(res2, time = 1:n)
+  print(testTemporalAutocorrelation(res2, time = 1:n))
 
   # recommended: rotate unconditional residuals with the covariance of the
   # response implied by the fitted model (here: of the sums per time point)
   res3 = recalculateResiduals(res, group = dat0$times, rotation = "fitted")
-  testTemporalAutocorrelation(res3, time = 1:n)
+  print(testTemporalAutocorrelation(res3, time = 1:n))
 
   # alternatively, estimate the covariance from the observed and simulated
   # data; this needs at least 5 simulations per residual
   res = simulateResiduals(model, n = 1000, simulateREs = "unconditional")
   res4 = recalculateResiduals(res, group = dat0$times, rotation = "estimated")
-  testTemporalAutocorrelation(res4, time = 1:n)
+  print(testTemporalAutocorrelation(res4, time = 1:n))
 
   # Poisson: VarCorr() gives the covariance on the scale of the linear
   # predictor, not of the data, so rotating with it over-corrects.
@@ -88,5 +90,6 @@ testTemporalAutocorrelation(res, time = testData$time[testData$location == 1])
   modelP = glmmTMB(y ~ ar1(times + 0 | group), data = datP, family = poisson)
   resP = simulateResiduals(modelP, simulateREs = "unconditional")
   resP2 = recalculateResiduals(resP, group = datP$times, rotation = "fitted")
-  testTemporalAutocorrelation(resP2, time = 1:n)
+  print(testTemporalAutocorrelation(resP2, time = 1:n))
+}
 }

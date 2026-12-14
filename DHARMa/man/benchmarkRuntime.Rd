@@ -13,6 +13,9 @@ benchmarkRuntime(createModel, evaluationFunctions, n)
 
 \item{n}{number of replicates.}
 }
+\value{
+a numeric vector with the elapsed time in seconds for applying each of the evaluationFunctions to all n models (the models are created before the timing).
+}
 \description{
 Benchmark runtimes of several functions
 }
@@ -44,6 +47,9 @@ c = function(m){
 evaluationFunctions = list(a,b, c)
 
 benchmarkRuntime(createModel, evaluationFunctions, 2)
+}
+\seealso{
+\link{runBenchmarks}
 }
 \author{
 Florian Hartig

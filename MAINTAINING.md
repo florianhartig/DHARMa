@@ -5,6 +5,7 @@ This page is for the DHARMa team (maintainers and collaborators with write acces
 ## Issues and pull requests
 
 - Set the target release as the milestone of the issue or pull request.
+- Give every new issue at least one type label (`bug`, `enhancement`, `question` or `Statistical question`) and, where it applies, labels for the package or topic (e.g. `glmmTMB`, `mgcv`, `covariance`, `dispersion test`).
 - When a pull request or commit closes an issue automatically, add a short comment to the issue for its reporter: what users see now, the pull request or commit, and the release that will contain it.
 - Team members may merge their own pull requests. If in doubt, request a review from another team member first.
 - Team members can mention `@claude` in a pull request comment or review to get a review or an answer from Claude Code (`.github/workflows/claude.yml`, secret `ANTHROPIC_API_KEY`). It can comment but not push; whoever asked checks its replies.

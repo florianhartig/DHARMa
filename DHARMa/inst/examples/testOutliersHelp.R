@@ -12,8 +12,8 @@ testOutliers(simulationOutput, type = "binomial")
 testOutliers(simulationOutput, type = "bootstrap") 
 
 # note that default is to test outliers at BOTH margins for both an excess AND a lack
-# of outliers. In the case above, the test reported an excess of outliers (you)
-# can see this because expected frequency < observed. Moreover, if we plot the residuals
+# of outliers. In the case above, the test reported an excess of outliers (you
+# can see this because expected frequency < observed). Moreover, if we plot the residuals
 
 plotResiduals(simulationOutput, quantreg = FALSE)
 
@@ -24,8 +24,8 @@ plotResiduals(simulationOutput, quantreg = FALSE)
 
 testOutliers(simulationOutput, margin = "lower", plot = FALSE)
 
-# OK, now the frequency of outliers is 0, so we have too few, but this is n.s. against
-# the expectation
+# Only 3 of the 15 outliers are at the lower margin; this is still more than
+# expected, but most of the excess is at the upper margin
 
 # just for completeness, what would have happened if we would have checked both
 # margins, but just for a lack of outliers (sign of underdispersion)

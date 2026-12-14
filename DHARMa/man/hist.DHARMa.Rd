@@ -24,6 +24,9 @@
 
 \item{...}{other arguments to be passed on to hist().}
 }
+\value{
+an object of class histogram of the transformed residuals (see \link[graphics:hist]{graphics::hist}), invisibly; called for the plot.
+}
 \description{
 The function produces a histogram from a DHARMa output. Outliers are marked in red.
 }
@@ -42,7 +45,7 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 ######### main plotting function #############
 
 plot(simulationOutput)
-# for all functions, quantreg = T (default) will be more informative
+# for all functions, quantreg = TRUE (default) will be more informative
 # but slower. Alternative:
 
 plot(simulationOutput, quantreg = FALSE)

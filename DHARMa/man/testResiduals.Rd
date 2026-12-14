@@ -11,11 +11,31 @@ testResiduals(simulationOutput, plot = TRUE)
 
 \item{plot}{if TRUE, plot functions of the tests are called.}
 }
+\value{
+a list with the results of \link{testUniformity} (uniformity), \link{testDispersion} (dispersion) and \link{testOutliers} (outliers), each an object of class htest.
+}
 \description{
 Calls uniformity, dispersion and outliers tests.
 }
 \details{
-This function is a wrapper for the various test functions implemented in DHARMa. Currently, this function calls the functions \link{testUniformity}, \link{testDispersion}, and \link{testOutliers}. All other tests (see list below) have to be called by hand.
+This function is a wrapper for the various test functions implemented in DHARMa. Currently, this function calls the functions \link{testUniformity}, \link{testDispersion}, and \link{testOutliers}. All other tests (see the table below) have to be called by hand.
+\subsection{Overview of the tests}{\tabular{lll}{
+   Test \tab What it checks \tab Plot (plot = TRUE) \cr
+   \code{\link[=testUniformity]{testUniformity()}} \tab overall distribution (KS test) \tab QQ plot, left panel of \code{plot()} \cr
+   \code{\link[=testDispersion]{testDispersion()}} \tab over- or underdispersion \tab histogram of simulated statistic (1) \cr
+   \code{\link[=testOutliers]{testOutliers()}} \tab number of outliers \tab histogram of residuals \cr
+   \code{\link[=testZeroInflation]{testZeroInflation()}} \tab number of zeros \tab histogram of simulated statistic \cr
+   \code{\link[=testGeneric]{testGeneric()}} \tab any summary statistic \tab histogram of simulated statistic \cr
+   \code{\link[=testQuantiles]{testQuantiles()}} \tab quantiles along a predictor \tab quantile lines, right panel of \code{plot()} \cr
+   \code{\link[=testCategorical]{testCategorical()}} \tab uniformity and variance per group \tab box plots per group \cr
+   \code{\link[=testTemporalAutocorrelation]{testTemporalAutocorrelation()}} \tab temporal autocorrelation \tab residuals against time, ACF \cr
+   \code{\link[=testSpatialAutocorrelation]{testSpatialAutocorrelation()}} \tab spatial autocorrelation \tab map of residuals (if x, y given) \cr
+   \code{\link[=testPhylogeneticAutocorrelation]{testPhylogeneticAutocorrelation()}} \tab phylogenetic autocorrelation \tab none \cr
+}
+
+
+Histograms of a simulated statistic show the simulated values in gray and the observed value in red. (1) not for type = "PearsonChisq".
+}
 }
 \examples{
 testData = createData(sampleSize = 100, overdispersion = 0.5, randomEffectVariance = 0)
@@ -63,7 +83,7 @@ spread <- function(x) sd(x) # testing if mean sd fits
 testGeneric(simulationOutput, summary = spread)
 }
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}, \link{testPhylogeneticAutocorrelation}
 }
 \author{
 Florian Hartig

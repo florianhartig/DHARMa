@@ -408,6 +408,20 @@ test_that("brms: unsupported models, weights and draws give clear messages (#612
   expect_error(getSimulations(m, nsim = 2, ndraws = 2), "draw_ids and ndraws cannot be passed")
 })
 
+test_that("gam: prior weights warning only if the simulations ignore them (#672)", {
+  skip_if_not_installed("mgcv")
+  set.seed(1)
+  d = data.frame(x = runif(100), w = rep(c(1, 25), 50))
+  d$y = rnorm(100, sd = 1 / sqrt(d$w))
+  d$k = rpois(100, 2)
+  m = mgcv::gam(y ~ s(x), data = d, weights = w)
+  expect_no_warning(sims <- getSimulations(m, nsim = 200))
+  # Gaussian weights are used: simulations of weight 25 vary much less
+  expect_lt(mean(apply(sims[d$w == 25, ], 1, var)) / mean(apply(sims[d$w == 1, ], 1, var)), 0.2)
+  m = mgcv::gam(k ~ s(x), family = poisson, data = d, weights = w)
+  expect_warning(getSimulations(m, nsim = 2), "prior weights")
+})
+
 test_that("gamm()$gam and mgcv families without simulations stop with a clear message (#612)", {
   skip_if_not_installed("mgcViz")
   set.seed(1)

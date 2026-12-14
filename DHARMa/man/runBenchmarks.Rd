@@ -23,7 +23,7 @@ runBenchmarks(calculateStatistics, controlValues = NULL, nRep = 10,
 \item{...}{additional parameters to calculateStatistics.}
 }
 \value{
-an object with list structure of class DHARMaBenchmark. Contains entry simulations with a matrix of simulations, and entry summaries with an list of summaries (significant (T/F), mean, p-value for KS-test uniformity). Can be plotted with \link{plot.DHARMaBenchmark}.
+an object with list structure of class DHARMaBenchmark. Contains entry simulations with a data.frame of the calculated statistics (one row per replicate and value of controlValues, with one column per statistic and the columns replicate and controlValues, which is "N" if no controlValues are given), and entry summaries with a list of data.frames with summaries per value of the control parameter (propSignificant: proportion of values < alpha; meanP: mean; isUnifP: p-value of a KS test for uniformity). Can be plotted with \link{plot.DHARMaBenchmark}.
 }
 \description{
 This function runs statistical benchmarks, including Power / Type I error simulations for an arbitrary test with a control parameter

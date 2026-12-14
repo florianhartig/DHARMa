@@ -12,7 +12,10 @@ testPhylogeneticAutocorrelation(simulationOutput, tree,
 
 \item{tree}{a phylogenetic tree object.}
 
-\item{alternative}{a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis of no phylogenetic correlation.}
+\item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative phylogenetic autocorrelation (see \link[ape:Moran.I]{ape::Moran.I}).}
+}
+\value{
+an object of class htest with the observed and expected Moran's I and its standard deviation (statistic, a vector with elements observed, expected and sd, see \link[ape:Moran.I]{ape::Moran.I}), p.value, alternative, method and data.name.
 }
 \description{
 This function performs a Moran's I test for phylogenetic autocorrelation on the calculated quantile residuals.
@@ -30,7 +33,8 @@ For models with a temporal, spatial or phylogenetic covariance structure (e.g. a
 To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in \link{simulateResiduals} and \link{recalculateResiduals}, see \link{getQuantile}): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see \link{getResponseCovariance}); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals (here the order of tree$tip.label). For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate. See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 }
 \examples{
-\dontrun{
+\donttest{
+if (requireNamespace("phylolm", quietly = TRUE)) {
 
   library(DHARMa)
   library(phylolm)
@@ -45,27 +49,28 @@ To check whether the covariance structure accounts for the dependence in the dat
   dat = data.frame(trait = y, pred = x)
 
   fit = lm(trait ~ pred, data = dat)
-  res = simulateResiduals(fit, plot = T)
+  res = simulateResiduals(fit, plot = TRUE)
 
-  testPhylogeneticAutocorrelation(res, tree = tre)
+  print(testPhylogeneticAutocorrelation(res, tree = tre))
 
 
   fit = phylolm(trait ~ pred, data = dat, phy = tre, model = "BM")
-  summary(fit)
+  print(summary(fit))
 
   # phylogenetic autocorrelation still present in residuals
-  res = simulateResiduals(fit, plot = T)
+  res = simulateResiduals(fit, plot = TRUE)
 
   # with "rotation" the residual autocorrelation is gone, see ?getQuantile.
   # "estimated" needs at least 5 simulations per observation; alternatively,
   # provide the covariance matrix of the fitted model
-  res = simulateResiduals(fit, n = 1000, plot = T, rotation = "estimated")
-  testPhylogeneticAutocorrelation(res, tree = tre)
+  res = simulateResiduals(fit, n = 1000, plot = TRUE, rotation = "estimated")
+  print(testPhylogeneticAutocorrelation(res, tree = tre))
 
 }
 }
+}
 \seealso{
-\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
+\link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testPhylogeneticAutocorrelation}, \link{testQuantiles}, \link{testCategorical}
 }
 \author{
 Florian Hartig

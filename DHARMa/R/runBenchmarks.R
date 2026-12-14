@@ -10,7 +10,7 @@
 #' @param exportGlobal whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.
 #' @param ... additional parameters to calculateStatistics.
 #' @note The benchmark functions in DHARMa are intended for development purposes, and for users that want to test / confirm the properties of functions in DHARMa. If you are running an applied data analysis, they are probably of little use.
-#' @return an object with list structure of class DHARMaBenchmark. Contains entry simulations with a matrix of simulations, and entry summaries with an list of summaries (significant (T/F), mean, p-value for KS-test uniformity). Can be plotted with [plot.DHARMaBenchmark].
+#' @return an object with list structure of class DHARMaBenchmark. Contains entry simulations with a data.frame of the calculated statistics (one row per replicate and value of controlValues, with one column per statistic and the columns replicate and controlValues, which is "N" if no controlValues are given), and entry summaries with a list of data.frames with summaries per value of the control parameter (propSignificant: proportion of values < alpha; meanP: mean; isUnifP: p-value of a KS test for uniformity). Can be plotted with [plot.DHARMaBenchmark].
 #' @export
 #' @author Florian Hartig
 #' @seealso [plot.DHARMaBenchmark]
@@ -117,10 +117,11 @@ runBenchmarks <- function(calculateStatistics, controlValues = NULL, nRep = 10, 
 #'
 #' @details The function will create two types of plots, depending on whether the run contains only a single value (or no value) of the control parameter, or whether a vector of control values is provided:
 #'
-#' If a single or no value of the control parameter is provided, the function will create boxplots of the estimated p-values, with the number of significant p-values plotted to the left.
+#' If a single or no value of the control parameter is provided, the function will create boxplots of the estimated p-values, with the proportion of significant p-values plotted to the left.
 #'
 #' If a control parameter is provided, the function will plot the proportion of significant p-values against the control parameter, with 95% CIs based on the performed replicates displayed as confidence bands.
 #'
+#' @return No return value, called for side effects (the plot).
 #' @seealso [runBenchmarks]
 #' @export
 plot.DHARMaBenchmark <- function(x, ...){
@@ -155,6 +156,8 @@ plot.DHARMaBenchmark <- function(x, ...){
 #' @param evaluationFunctions a list of functions that are to be evaluated on the fitted models.
 #' @param n number of replicates.
 #' @details This is a small helper function designed to benchmark runtimes of several operations that are to be performed on a list of fitted models. In the example, this is used to benchmark the runtimes of several DHARMa tests.
+#' @return a numeric vector with the elapsed time in seconds for applying each of the evaluationFunctions to all n models (the models are created before the timing).
+#' @seealso [runBenchmarks]
 #' @author Florian Hartig
 #' @example inst/examples/benchmarkRuntimeHelp.R
 #' @export

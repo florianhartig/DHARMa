@@ -20,6 +20,9 @@ getPearsonResiduals(object, ...)
 
 \item{...}{additional parameters to be passed on, usually to the residual function of the respective model class.}
 }
+\value{
+a numeric vector with the Pearson residuals, one per observation.
+}
 \description{
 Wrapper to get the Pearson residuals of a fitted model.
 }
@@ -56,6 +59,15 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 
 # get data frame that was used to fit the model
 getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)
 }
 \seealso{
 \link{getObservedResponse}, \link{getSimulations}, \link{getRefit}, \link{getFixedEffects}, \link{getFitted}

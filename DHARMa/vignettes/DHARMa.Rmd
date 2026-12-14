@@ -107,6 +107,7 @@ References for these paragraphs (for Dunn & Smyth, 1996, see below):
 The following figure shows these calculations for one observation and nSim = 9 simulations. The black steps show the number of simulations below each value, divided by nSim + 1. (a) For a continuous response, k = 6 simulations are smaller than the observed value, and the residual is drawn uniformly within the 7th of the 10 cells, i.e. (6 + U) / 10. (b) For a discrete response, k = 5 simulations are smaller than and t = 3 equal to the observed value, and the residual is drawn uniformly over t + 1 = 4 cells (the observation counts as one of the tied values). Residuals in the outer cells (red) are simulation outliers (see `?testOutliers`), so an observation equal to the smallest or largest simulated value is an outlier only with probability 1 / (t + 1); therefore, plots mark only observations outside the range of all simulations as outliers (`outliers(strict = TRUE)`). (c) With `method = "traditional"`, the residual is the value of the linearly interpolated empirical cumulative distribution of the simulations at the observed value, which is exactly 0 or 1 outside the simulations; for integer responses, the observed and each simulated value are first shifted by an independent U(-0.5, 0.5) (red bar: possible values of the shifted observation). (d) With `refit = TRUE`, the model is refitted to each simulated data set, and the (response) residual of the fitted model is compared in the same way with the residuals of the refitted models.
 
 ```{r residualCalculation, echo = FALSE, fig.width = 8, fig.height = 7.2}
+# data-raw/helpFigures.R evaluates this chunk for the figure in ?getQuantile: keep it self-contained and redraw that figure after changes
 # fixed values instead of random draws, so that later chunks keep their random numbers
 nSim = 9
 cells = (0:(nSim + 1)) / (nSim + 1)
@@ -330,7 +331,7 @@ There are a few important technical details regarding how the simulations are pe
 
 ### Refit
 
-```{r, eval= FALSE}
+```{r, eval = FALSE}
 simulationOutput <- simulateResiduals(fittedModel = fittedModel, refit = TRUE)
 ```
 
@@ -373,7 +374,7 @@ Summary of the syntax for supported packages (this is only relevant for simulate
 | lme4               | `re.form = NA` (default)| `re.form = NULL`             | `re.form = ~(1 | group)`      |
 | spaMM              | `re.form = NA` (default)| `re.form = NULL`             | `re.form = ~(1 | group)`      |
 | glmmTMB            | `set_simcodes(model$obj, val = "random", terms = "ALL")`, then `simulate(model)` (default)| `set_simcodes(model$obj, val = "fix", terms = "ALL")`, then `simulate(model)`            | not available|
-| GLMMadaptive       | `type = "subject_specific"`, `new_RE = T` | `type = "subject_specific"` (default) |not available|
+| GLMMadaptive       | `type = "subject_specific"`, `new_RE = TRUE` | `type = "subject_specific"` (default) |not available|
 | mgcv               | not available           | default                      |not available|
 | brms                | new group levels, `sample_new_levels = "gaussian"` | `re_formula = NULL` (default)    | not available               |
 
@@ -391,7 +392,7 @@ DHARMa currently implements two procedures for randomization. The default proced
 
 In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use the `recalculateResiduals()` function, together with a grouping variable (group) or a subsetting variable (sel), which can also be used in combination.
 
-```{r, eval= FALSE}
+```{r, eval = FALSE}
 simulationOutput = recalculateResiduals(simulationOutput, group = ~group)
 ```
 
@@ -537,7 +538,7 @@ testZeroInflation(simulationOutput)
 
 This test is likely better suited for detecting zero-inflation than the standard plot, but note that also overdispersion will lead to excess zeros, so only seeing too many zeros is not a reliable diagnostic for moving towards a zero-inflated model. A reliable differentiation between overdispersion and zero-inflation will usually only be possible when directly comparing alternative models, e.g. through residual comparison / model selection of a model with / without zero-inflation, or by simply fitting a model with zero-inflation and looking at the parameter estimate for the zero-inflation. A good option is the R package glmmTMB, which is also supported by DHARMa. We can use this to fit
 
-```{r, eval= FALSE}
+```{r, eval = FALSE}
 # requires glmmTMB
 fittedModel <- glmmTMB(observedResponse ~ Environment1 + I(Environment1^2),
                        ziformula = ~1 , family = "poisson", 
@@ -593,7 +594,7 @@ testCategorical(simulationOutput, catPred = ~group)
 Another way to visualize potential heteroscedasticity is to plot the residuals against the model predictors, using the `absoluteDeviation = TRUE`: it switches from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as `2 * abs(res - 0.5)`). 
 
 ```{r}
-plotResiduals(simulationOutput, form= ~Environment1, absoluteDeviation = T)
+plotResiduals(simulationOutput, form= ~Environment1, absoluteDeviation = TRUE)
 ```
 
 To remove this pattern, you would need to apply a transformation to the data or make the dispersion parameter dependent on a predictor, which can be done in `glmmTMB` with the `dispformula`:
@@ -605,7 +606,7 @@ fittedModel2 <- glmmTMB(observedResponse ~ Environment1,
                    data = testData)
 simulationOutput2 <- simulateResiduals(fittedModel2)
 plot(simulationOutput2)
-plotResiduals(simulationOutput2, form= ~Environment1, absoluteDeviation = T)
+plotResiduals(simulationOutput2, form= ~Environment1, absoluteDeviation = TRUE)
 ```
 
 
@@ -1002,13 +1003,12 @@ plot(res3)
 
 # Supported packages and frameworks
 
-## lm and glm
+```{r child = "../man/rmd/supportedModels.Rmd"}
+```
 
-lm and glm and MASS::glm.nb are fully supported.
+The following sections give further details for each package.
 
 ## lme4
-
-lme4 model classes are fully supported.
 
 Possible to condition on specific REs via re.form, see help of predict.merMod, simulate.merMod and ?simulateResiduals.
 
@@ -1018,9 +1018,7 @@ When using mgcv with DHARMa, it is highly recommended to also install mgcViz. Si
 
 Without mgcViz (or with `mgcViz = FALSE`), DHARMa uses the simulate function of the stats package, which works for standard families such as gaussian, poisson, binomial or Gamma; for other families, DHARMa stops with an error.
 
-Models with several linear predictors (a list of formulae, e.g. `gaulss()`) are supported for simulated residuals, but not with `refit = TRUE`. The fitted values used in the plots and tests are the first column of the predictions, which is the mean for `gaulss()` and `gammals()`, but the location parameter for e.g. `gevlss()` and `shash()`. Models with the families `mvn()`, `multinom()` and `cox.ph()` are not supported.
-
-Note that mgcv::gam models allow simulations only conditional on the fitted random effects; unconditional simulations are not possible.
+Models with several linear predictors (a list of formulae, e.g. `gaulss()`) are supported for simulated residuals, but not with `refit = TRUE`. The fitted values used in the plots and tests are the first column of the predictions, which is the mean for `gaulss()` and `gammals()`, but the location parameter for e.g. `gevlss()` and `shash()`.
 
 ## gamm4
 
@@ -1054,8 +1052,7 @@ DHARMa residuals work with phyr, but the correct implementation is not fully tes
 
 ## brms
 
-Simple brms models are supported as of DHARMa version 0.5.0. This means that essentially, all models you could also fit with glmmTMB are possible to check with DHARMa. Multivariate models (multi-response, structural equation models), categorical and ordinal models are not supported; DHARMa stops with an error for them. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>
-`simulateREs = "unconditional"` stops with an error for models with `mm()`, `gr(..., cov = )`, `gr(..., by = )`, non-gaussian random effects or grouping variables that are also used outside the random effects; use `simulateREs = "conditional"` for these. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
+Simple brms models are supported as of DHARMa version 0.5.0. This means that essentially, all models you could also fit with glmmTMB are possible to check with DHARMa. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
 
 ## Unsupported packages
 

@@ -16,6 +16,9 @@
 
 \item{...}{optional arguments for compatibility with the generic function, no function implemented.}
 }
+\value{
+a numeric vector with the scaled residuals (one per observation, or per group after \link{recalculateResiduals}), transformed with quantileFunction if provided.
+}
 \description{
 Return residuals of a DHARMa simulation
 }
@@ -23,7 +26,7 @@ Return residuals of a DHARMa simulation
 The function accesses the slot $scaledResiduals in a fitted DHARMa object, and optionally transforms the standard DHARMa quantile residuals (which have a uniform distribution) to a particular pdf.
 }
 \note{
-Some of the papers on simulated quantile residuals transforming the residuals (which are natively uniform) back to a normal distribution. I presume this is because of the larger familiarity of most users with normal residuals. Personally, I never considered this desirable, for the reasons explained in https://github.com/florianhartig/DHARMa/issues/39, but with this function, I wanted to give users the option to plot normal residuals if they so wish.
+Some papers on simulated quantile residuals transform the residuals (which are natively uniform) back to a normal distribution. I presume this is because of the larger familiarity of most users with normal residuals. Personally, I never considered this desirable, for the reasons explained in https://github.com/florianhartig/DHARMa/issues/39, but with this function, I wanted to give users the option to plot normal residuals if they so wish.
 }
 \examples{
 library(lme4)
@@ -87,4 +90,7 @@ simulationOutput9 = recalculateResiduals(simulationOutput1, group = ~group, sel 
 # (note: order of rows is based on residuals, not on original dataframe)
 # so be careful with NAs!
 simulationOutput10 = recalculateResiduals(simulationOutput1, sel = 1:20)
+}
+\seealso{
+\link{simulateResiduals}, \link{getQuantile}
 }

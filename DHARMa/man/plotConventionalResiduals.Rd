@@ -9,6 +9,12 @@ plotConventionalResiduals(fittedModel)
 \arguments{
 \item{fittedModel}{a fitted model object}
 }
+\value{
+No return value, called for side effects (the plot).
+}
 \description{
 Convenience function to draw conventional residual plots
+}
+\seealso{
+\link{plotResiduals}, \link{plot.DHARMa}
 }

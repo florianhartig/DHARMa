@@ -40,7 +40,7 @@ testData = createData(sampleSize = 200, family = poisson())
 m1 <- glm(observedResponse ~ Environment1, 
                      family = "poisson", data = testData)
 
-res <- simulateResiduals(m1, plot = T)
+res <- simulateResiduals(m1, plot = TRUE)
 ```
 
 and read the help of ?simulateResiduals and the vignette to understand what you can do with the object `res`. If you want to ask questions about DHARMa or report a bug, please first read [how to ask for help and report issues](CONTRIBUTING.md#asking-for-help-and-reporting-issues), then use the [DHARMa GitHub issue page](https://github.com/florianhartig/DHARMa/issues).
@@ -51,7 +51,7 @@ New features in DHARMa will typically be available on GitHub 1-2 months before t
 
 ```{r}
 devtools::install_github(repo = "florianhartig/DHARMa", subdir = "DHARMa", 
-dependencies = T, build_vignettes = T)
+dependencies = TRUE, build_vignettes = TRUE)
 ```
 Below the status of the automatic tests via GitHub Actions
 
@@ -65,7 +65,7 @@ To install a specific (older) release, or a particular branch, decide for the ve
 
 ```{r}
 devtools::install_github(repo = "florianhartig/DHARMa", subdir = "DHARMa", 
-ref = "v0.5.0", dependencies = T, build_vignettes = T)
+ref = "v0.5.0", dependencies = TRUE, build_vignettes = TRUE)
 ```
 with the appropriate version number / branch as argument to ref. 
 

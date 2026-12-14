@@ -17,6 +17,9 @@ getFittedResponse(object, ...)
 
 \item{...}{additional parameters to be passed on, usually to \link{getFitted}.}
 }
+\value{
+a numeric vector with the fitted values on the scale of the observed response, one per observation.
+}
 \description{
 Wrapper to get the fitted/predicted values of the model on the same scale as the observed response (\link{getObservedResponse}) and the simulations (\link{getSimulations}).
 }
@@ -52,6 +55,15 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 
 # get data frame that was used to fit the model
 getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)
 }
 \seealso{
 \link{getFitted}, \link{getObservedResponse}, \link{getSimulations}

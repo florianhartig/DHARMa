@@ -18,9 +18,15 @@ plotResidualsAll(simulationOutput, predictorNames,
 
 \item{...}{further options for \link{plotResiduals}.}
 }
+\value{
+No return value, called for side effects (the plot).
+}
 \description{
 DEPRECATED, use \link{plotResiduals} with \code{form = ~.}, \code{~a + b}, \code{~x | group} or \code{~x | group \%in\% c(...)} instead
 }
 \note{
 This function is deprecated. Use \link{plotResiduals}
+}
+\seealso{
+\link{plotResiduals}
 }

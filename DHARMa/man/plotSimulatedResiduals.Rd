@@ -11,6 +11,9 @@ plotSimulatedResiduals(simulationOutput, ...)
 
 \item{...}{further options for \link{plotResiduals}. Consider in particular parameters quantreg, rank and asFactor. xlab, ylab and main passed here only change the right panel (the residual plot); use \link{plotResiduals} and \link{plotQQunif} to fully control the labels of the individual plots.}
 }
+\value{
+No return value, called for side effects (the plot).
+}
 \description{
 DEPRECATED, use plot() instead
 }

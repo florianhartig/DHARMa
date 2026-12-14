@@ -11,6 +11,12 @@
 
 \item{...}{optional arguments for compatibility with the generic function, no function implemented.}
 }
+\value{
+x, invisibly; called for printing a short summary of the residuals.
+}
 \description{
 Print simulated residuals
+}
+\seealso{
+\link{simulateResiduals}, \link{residuals.DHARMa}
 }

@@ -2,16 +2,22 @@
 % Please edit documentation in R/tests.R
 \name{testOverdispersionParametric}
 \alias{testOverdispersionParametric}
-\title{Parametric overdisperstion tests (deprecated)}
+\title{Parametric overdispersion tests (deprecated)}
 \usage{
 testOverdispersionParametric(...)
 }
 \arguments{
-\item{...}{arguments will be ignored, the parametric tests is no longer recommend}
+\item{...}{arguments will be ignored, the parametric test is no longer recommended}
+}
+\value{
+0; the function only shows a message that it is deprecated.
 }
 \description{
-Parametric overdisperstion tests (deprecated)
+Parametric overdispersion tests (deprecated)
 }
 \details{
 Deprecated, switch your code to using the \link{testDispersion} function.
+}
+\seealso{
+\link{testDispersion}
 }
