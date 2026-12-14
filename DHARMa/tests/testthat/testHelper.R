@@ -182,7 +182,7 @@ test_that("PIT residuals are exactly uniform, outliers are the outer cells (#653
   expect_error(getQuantile(sims, rnorm(50), integerResponse = FALSE, method = "PIT"), "NA values")
 })
 
-test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.5.2 (#653)", {
+test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.6.0 (#653)", {
   # rows: strictly below, tied with minimum, inside, tied with maximum, strictly above, NA
   sims = matrix(rep(c(1, 2, 3, 4, 4, 3, 2, 1, 2, 3), each = 6), nrow = 6)
   obs = c(0, 1, 2.5, 4, 5, NA)
@@ -198,7 +198,7 @@ test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.5.2 (
   expect_silent(ensureDHARMa(res))
   old = res; old$DHARMaVersion = NULL
   DHARMaState$oldObjectWarned = FALSE
-  expect_warning(ensureDHARMa(old), "DHARMa < 0.5.2")
+  expect_warning(ensureDHARMa(old), "DHARMa < 0.6.0")
   expect_silent(ensureDHARMa(old)) # once per session
   DHARMaState$oldObjectWarned = FALSE
   old$method = "traditional"

@@ -12,12 +12,13 @@
 #' @param cor correlation between predictors.
 #' @param roundPoissonVariance if set, this creates a uniform noise on the Poisson response. The aim of this is to create heteroscedasticity.
 #' @param pZeroInflation probability to set any data point to zero.
-#' @param binomialTrials number of trials for the binomial. Only active if family == binomial.
+#' @param binomialTrials number of trials for the binomial. Only active if family == binomial. For binomialTrials > 1, the response is returned as two columns, observedResponse1 (successes) and observedResponse0 (failures), instead of observedResponse.
 #' @param temporalAutocorrelation strength of temporal autocorrelation.
 #' @param spatialAutocorrelation strength of spatial autocorrelation.
 #' @param factorResponse should the response be transformed to a factor (intended to be used for 0/1 data).
 #' @param replicates number of datasets to create.
 #' @param hasNA should an NA be added to the environmental predictor (for test purposes).
+#' @return a data.frame with the columns ID, observedResponse (or observedResponse1 and observedResponse0, see binomialTrials), the predictors Environment1, Environment2, ..., group, time, the coordinates x and y, and expectedMean (the inverse link of the linear predictor, e.g. the success probability for binomial data); for replicates > 1, a list of such data.frames.
 #' @export
 #' @example /inst/examples/createDataHelp.R
 createData <- function(sampleSize = 100, intercept = 0, fixedEffects = 1,
@@ -29,6 +30,7 @@ createData <- function(sampleSize = 100, intercept = 0, fixedEffects = 1,
                        spatialAutocorrelation = 0, factorResponse = FALSE,
                        replicates = 1, hasNA = FALSE){
 
+  if(sampleSize %% numGroups != 0) stop("DHARMa::createData: sampleSize (", sampleSize, ") must be a multiple of numGroups (", numGroups, ").") # #612
   nPredictors = length(fixedEffects)
 
   out = list()

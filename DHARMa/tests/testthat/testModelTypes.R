@@ -71,9 +71,9 @@ runEverything = function(fittedModel, testData, DHARMaData = T, phy = NULL,
                            plot = doPlots)$p.value, 0.001)
   expect_gt(testZeroInflation(simulationOutput = simulationOutput,
                               plot = doPlots)$p.value, 0.001)
-  expect_gt(testTemporalAutocorrelation(simulationOutput = simulationOutput,
+  if(!is.null(testData$time)) expect_gt(testTemporalAutocorrelation(simulationOutput = simulationOutput,
                                         time = testData$time,
-                                        plot = doPlots)$p.value, 0.001)
+                                        plot = doPlots)$p.value, 0.001) # time is required since #612
   expect_gt(testSpatialAutocorrelation(simulationOutput = simulationOutput,
                                        x = testData$x, y = testData$y,
                                        plot = F)$p.value, 0.001)

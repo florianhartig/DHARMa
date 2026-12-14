@@ -24,7 +24,8 @@ testData = createData(sampleSize = 40, intercept = 2, fixedEffects = c(1),
                       overdispersion = 0, family = binomial(), quadraticFixedEffects = c(-3), 
                       randomEffectVariance = 0, binomialTrials = 20)
 
-plot(observedResponse1 / observedResponse0 ~ Environment1, data = testData, ylab = "Proportion 1")
+plot(observedResponse1 / (observedResponse1 + observedResponse0) ~ Environment1, data = testData,
+     ylab = "Proportion of successes")
 
 
 # spatial / temporal correlation

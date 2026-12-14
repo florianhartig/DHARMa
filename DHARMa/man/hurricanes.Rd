@@ -28,7 +28,7 @@ A 'data.frame': 92 obs. of  14 variables
 A dataset on hurricane strength and fatalities in the US between 1950 and 2012. The data originates from the study by Jung et al., PNAS, 2014, who claim that the masculinity / femininity of a hurricane name has a causal effect on fatalities, presumably through a different perception of danger caused by the names.
 }
 \examples{
-\dontrun{
+\donttest{
 # Loading hurricanes dataset
 
 library(DHARMa)
@@ -37,6 +37,7 @@ data(hurricanes)
 str(hurricanes)
 
 # this is the model fit by Jung et al.
+if(requireNamespace("glmmTMB", quietly = TRUE)){
 library(glmmTMB)
 originalModelGAM = glmmTMB(alldeaths ~ scale(MasFem) *
                              (scale(Minpressure_Updated_2014) + scale(NDAM)),
@@ -56,6 +57,7 @@ testTemporalAutocorrelation(res2, time = sort(unique(hurricanes$Year)))
 
 # task: try to address these issues - in many instances, this will 
 # make the MasFem predictor n.s.
+}
 }
 }
 \references{

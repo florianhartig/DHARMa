@@ -10,7 +10,7 @@ outliers(object, lowerQuantile = NULL, upperQuantile = NULL,
 \arguments{
 \item{object}{an object with simulated residuals created by \link{simulateResiduals}.}
 
-\item{lowerQuantile}{lower threshold for outliers (residuals <= lowerQuantile). Default NULL = residuals < 1/(nSim + 1), as in \link{testOutliers}. Note that PIT residuals are never exactly 0 or 1, so lowerQuantile = 0 (the default before DHARMa 0.5.2) returns no outliers.}
+\item{lowerQuantile}{lower threshold for outliers (residuals <= lowerQuantile). Default NULL = residuals < 1/(nSim + 1), as in \link{testOutliers}. Note that PIT residuals are never exactly 0 or 1, so lowerQuantile = 0 (the default before DHARMa 0.6.0) returns no outliers.}
 
 \item{upperQuantile}{upper threshold for outliers (residuals >= upperQuantile). Default NULL = residuals > nSim/(nSim + 1), as in \link{testOutliers}.}
 

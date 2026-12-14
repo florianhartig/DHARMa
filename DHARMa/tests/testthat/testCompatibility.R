@@ -346,6 +346,34 @@ test_that("getData works for brms models with a data expression (#621)", {
 })
 
 
+test_that("brms: unsupported models, weights and draws give clear messages (#612, #638)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  set.seed(1)
+  d = data.frame(x = runif(50, -1, 1), y1 = rnorm(50), y2 = rnorm(50), w = runif(50))
+  d$yOrd = cut(d$x + rlogis(50), c(-Inf, -0.5, 0.5, Inf), labels = FALSE)
+  d$y = rpois(50, 2)
+  expect_error(checkModel(brms::brm(yOrd ~ x, family = brms::cumulative(), data = d, empty = TRUE)), "ordinal brms models are not supported")
+  expect_error(checkModel(brms::brm(brms::bf(brms::mvbind(y1, y2) ~ x) + brms::set_rescor(TRUE), data = d, empty = TRUE)), "multivariate")
+  # empty models: the checks run before posterior_predict(), which then fails
+  m = brms::brm(y | weights(w) ~ x, family = poisson, data = d, empty = TRUE)
+  expect_error(expect_warning(getSimulations(m, nsim = 2), "prior weights"))
+  m = brms::brm(y ~ x, family = poisson, data = d, empty = TRUE)
+  expect_error(getSimulations(m, nsim = 2, draw_ids = 1:2), "draw_ids and ndraws cannot be passed")
+  expect_error(getSimulations(m, nsim = 2, ndraws = 2), "draw_ids and ndraws cannot be passed")
+})
+
+test_that("gamm()$gam and mgcv families without simulations stop with a clear message (#612)", {
+  skip_if_not_installed("mgcViz")
+  set.seed(1)
+  d = createData(sampleSize = 100, family = poisson())
+  m = mgcv::gamm(observedResponse ~ s(Environment1), random = list(group = ~1), family = poisson, data = d, verbosePQL = FALSE)
+  expect_error(simulateResiduals(m$gam), "gamm4")
+  expect_error(simulateResiduals(mgcv::gam(observedResponse ~ s(Environment1), family = mgcv::cpois(), data = d)), "not supported")
+  yc = cbind(pmin(d$observedResponse, 5), ifelse(d$observedResponse > 5, Inf, pmin(d$observedResponse, 5)))
+  expect_error(simulateResiduals(mgcv::gam(yc ~ s(Environment1), family = mgcv::cnorm(), data = d)), "not supported")
+})
+
 test_that("GEE models give a warning (#339)", {
   testData = createData(sampleSize = 50)
   m = glm(observedResponse ~ Environment1, family = poisson, data = testData)
