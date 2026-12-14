@@ -367,7 +367,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   if(is.null(quantreg)) {
     if (length(res) > 10000) {
       quantreg = FALSE
-      if(!is.factor(pred)) message("plotResiduals() for datasets larger than 10,000 displays a spline instead of quantile regression lines for the sake of speed. To switch back to quantile regression lines, use the argument quantreg = T and have in mind that the function may take a while to compute and display the lines.")
+      if(!is.factor(pred)) message("plotResiduals() for datasets larger than 10,000 displays a spline instead of quantile regression lines for the sake of speed. To switch back to quantile regression lines, use the argument quantreg = TRUE and have in mind that the function may take a while to compute and display the lines.")
     }
     else quantreg = TRUE
   }

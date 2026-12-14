@@ -20,7 +20,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `simulateResiduals()` for Gaussian `gam` and `bam` models with prior weights warned that the weights are ignored in the simulations, although they are used; the warning now appears only for other families (#672).
 
-* `getFitted()` returned its result invisibly for most model classes, and `getRefit()` for brms models; both now return it visibly.
+* `getFitted()` returned its result invisibly for most model classes, and `getRefit()` for brms models; both now return it visibly (#672).
 
 * `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
 

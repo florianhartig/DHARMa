@@ -73,7 +73,7 @@ Unconditional simulations test, e.g., whether REs are correlated with a predicto
    MASS \tab negbin \tab no REs \tab yes \tab ignored \cr
    lme4 \tab lmerMod, glmerMod \tab yes \tab yes \tab ignored \cr
    glmmTMB \tab glmmTMB \tab yes \tab yes \tab ignored \cr
-   spaMM \tab HLfit \tab yes \tab yes \tab Gaussian: used \cr
+   spaMM \tab HLfit \tab yes \tab yes \tab Gaussian, Gamma: used \cr
    GLMMadaptive \tab MixMod \tab yes \tab yes \tab ignored \cr
    mgcv \tab gam, bam \tab no \tab yes (2) \tab Gaussian: used \cr
    phylolm \tab phylolm, phyloglm \tab always (3) \tab yes \tab none \cr
@@ -83,7 +83,7 @@ Unconditional simulations test, e.g., whether REs are correlated with a predicto
 
 Simulations are conditional on the fitted random effects (REs) by default, and unconditional with \code{simulateREs = "unconditional"}. For the package-specific syntax of \code{simulateREs = "user-specified"}, see vignette("DHARMa", package = "DHARMa"), section "Conditional vs. unconditional simulations". lmerTest models are supported as lme4 models; for gamm4(), use the \verb{$mer} part (an lme4 model). glmmTMB models with \code{propto()} or some spatial covariance structures are simulated unconditionally also by default, with a message. Not supported are the \verb{$gam} part of \code{gamm()} and \code{gamm4()} models, \code{phyloglm(method = "poisson_GEE")}, multivariate, categorical and ordinal brms models, binomial models with a \code{cbind()} response and prior weights, and the mgcv families \code{mvn()}, \code{multinom()}, \code{cox.ph()}, \code{twlss()}, \code{cnorm()}, \code{clog()}, \code{cpois()} and \code{gfam()}; without the package mgcViz, only mgcv models with stats families can be simulated (e.g. not nb(), tw() or betar()).
 
-(1) weights other than the numbers of trials of binomial models, which are used as such for glm, lme4, glmmTMB and mgcv. Ignored weights give a warning, except for spaMM; for glm, the warning comes from \code{simulate()}. (2) not for models with several linear predictors. (3) the phylogenetic correlation is always re-simulated. (4) only simple models; no Pearson residuals, so that e.g. \code{testDispersion()} does not work after \code{refit = TRUE}. (5) not with \code{mm()}, \code{gr(cov = )}, \code{gr(by = )}, non-Gaussian REs, or a grouping variable that is also used outside the REs.
+(1) weights other than the numbers of trials of binomial models, which are used as such for glm, lme4, glmmTMB and mgcv. Ignored weights give a warning, except for spaMM (e.g. Poisson); for glm, the warning comes from \code{simulate()}. (2) not for models with several linear predictors. (3) the phylogenetic correlation is always re-simulated. (4) only simple models; no Pearson residuals, so that e.g. \code{testDispersion()} does not work after \code{refit = TRUE}. (5) not with \code{mm()}, \code{gr(cov = )}, \code{gr(by = )}, non-Gaussian REs, or a grouping variable that is also used outside the REs.
 }
 \examples{
 library(lme4)
