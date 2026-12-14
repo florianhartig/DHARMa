@@ -198,6 +198,7 @@ test_that("test plots interpret results with the threshold p < 0.05 (#650)",
 
 
 test_that("plotQQunif draws with base R; options of gap::qqunif() give a warning (#648)", {
+  set.seed(1)
   simulationOutput = simulateResiduals(glm(observedResponse ~ Environment1, family = "poisson", data = createData(50)))
   expect_no_warning(plotQQunif(simulationOutput, xlab = "x", ylab = "y"))
   expect_no_warning(plotQQunif(simulationOutput, logscale = FALSE))

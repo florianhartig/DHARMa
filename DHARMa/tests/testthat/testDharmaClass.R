@@ -137,6 +137,7 @@ test_that("recalcuateResiduals works", {
 
 
 test_that("createDHARMa and recalculateResiduals: random draws in the arguments are not affected by the seed (#661)", {
+  set.seed(1)
 
   a = createDHARMa(matrix(rnorm(100), 10), rnorm(10), fittedPredictedResponse = rep(0, 10))
   b = createDHARMa(matrix(rnorm(100), 10), rnorm(10), fittedPredictedResponse = rep(0, 10))

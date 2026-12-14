@@ -365,6 +365,7 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
 
 
 test_that("refit = TRUE: failed refits are not counted as duplicate parameter estimates (#592)", {
+  set.seed(1)
   testData = createData(sampleSize = 50, family = poisson())
   fittedModel = glm(observedResponse ~ Environment1, family = poisson, data = testData)
   originalRefit = getRefit

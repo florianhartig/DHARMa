@@ -159,7 +159,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
     ## check for convergence problems
 
-    ok = !apply(is.na(out$refittedFixedEffects), 2, all) # fixes #592 (failed refits are not duplicate estimates)
+    ok = colSums(!is.na(out$refittedFixedEffects)) > 0 # fixes #592 (failed refits are not duplicate estimates)
     dup = sum(duplicated(out$refittedFixedEffects[, ok, drop = FALSE], MARGIN = 2))
     if (dup > 0){
       if (dup < sum(ok)/3){

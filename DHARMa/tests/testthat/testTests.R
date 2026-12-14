@@ -585,6 +585,7 @@ test_that("input checks and clear errors (#612)", {
 
 
 test_that("simulateLRT: failed refits are removed with a warning, all failed stops (#642)", {
+  set.seed(1)
   testData = createData(sampleSize = 50, family = poisson())
   m0 = glm(observedResponse ~ 1, family = poisson, data = testData)
   m1 = glm(observedResponse ~ Environment1, family = poisson, data = testData)
