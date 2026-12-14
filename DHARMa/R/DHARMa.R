@@ -4,6 +4,8 @@
 #' @references vignette("DHARMa", package="DHARMa")
 #' @details
 #' To get started with the package, look at the vignette and start with [simulateResiduals]
+#'
+#' An overview of the tests is in [testResiduals], the supported model classes are listed in [simulateResiduals].
 #' @section Funding: Development and maintenance of the DHARMa package has been supported by the **Deutsche Forschungsgemeinschaft (DFG)**, project number \href{https://gepris.dfg.de/project/528747641}{528747641} (2024-now).
 #' @example inst/examples/dharma-package.R
 "_PACKAGE"
@@ -67,7 +69,7 @@ residuals.DHARMa <- function(object, quantileFunction = NULL, outlierValues = NU
 #' @param return whether to return indices of outliers or a logical vector.
 #' @param strict if TRUE, only observations strictly below or above all simulations are returned (for refit = TRUE: residuals of the fitted model strictly below or above those of all refitted models; rotation is not taken into account). Unlike the default, this set does not depend on the randomization of ties, but for discrete responses it contains fewer observations than expected under H0 (for refit = TRUE, it can also differ from the default set); use it to identify observations, not for testing (see [testOutliers]). Cannot be combined with lowerQuantile or upperQuantile.
 #'
-#' @details First of all, note that the standard definition of outlier in the DHARMa plots and outlier tests is an observation that is outside the simulation envelope (for discrete responses, also a randomly chosen share of the observations tied with the most extreme simulations, so the returned set depends on the seed; to identify individual observations, use strict = TRUE, see [testOutliers]). How far outside that is depends a lot on how many simulations you do. If you have 100 data points and do 100 simulations, you would expect to have about two "outliers" on average (one at each margin), even with a perfectly fitting model. This is in fact what the outlier test tests.
+#' @details The figure in [getQuantile] shows the outer cells in which outliers fall. First of all, note that the standard definition of outlier in the DHARMa plots and outlier tests is an observation that is outside the simulation envelope (for discrete responses, also a randomly chosen share of the observations tied with the most extreme simulations, so the returned set depends on the seed; to identify individual observations, use strict = TRUE, see [testOutliers]). How far outside that is depends a lot on how many simulations you do. If you have 100 data points and do 100 simulations, you would expect to have about two "outliers" on average (one at each margin), even with a perfectly fitting model. This is in fact what the outlier test tests.
 #'
 #' Thus, keep in mind that for a small number of simulations, outliers are mostly a technical term: these are points that are outside our simulations, but we don't know how far away they are.
 #'

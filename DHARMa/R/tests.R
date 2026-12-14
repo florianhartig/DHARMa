@@ -2,13 +2,31 @@
 #'
 #' Calls uniformity, dispersion and outliers tests.
 #'
-#' This function is a wrapper for the various test functions implemented in DHARMa. Currently, this function calls the functions [testUniformity], [testDispersion], and [testOutliers]. All other tests (see list below) have to be called by hand.
+#' This function is a wrapper for the various test functions implemented in DHARMa. Currently, this function calls the functions [testUniformity], [testDispersion], and [testOutliers]. All other tests (see the table below) have to be called by hand.
+#'
+#' @details
+#' ## Overview of the tests
+#'
+#' | Test | What it checks | Plot (plot = TRUE) |
+#' |:-----|:---------------|:-------------------|
+#' | [testUniformity()] | overall distribution (KS test) | QQ plot, left panel of `plot()` |
+#' | [testDispersion()] | over- or underdispersion | histogram of simulated statistic (1) |
+#' | [testOutliers()] | number of outliers | histogram of residuals |
+#' | [testZeroInflation()] | number of zeros | histogram of simulated statistic |
+#' | [testGeneric()] | any summary statistic | histogram of simulated statistic |
+#' | [testQuantiles()] | quantiles along a predictor | quantile lines, right panel of `plot()` |
+#' | [testCategorical()] | uniformity and variance per group | box plots per group |
+#' | [testTemporalAutocorrelation()] | temporal autocorrelation | residuals against time, ACF |
+#' | [testSpatialAutocorrelation()] | spatial autocorrelation | map of residuals (if x, y given) |
+#' | [testPhylogeneticAutocorrelation()] | phylogenetic autocorrelation | none |
+#'
+#' Histograms of a simulated statistic show the simulated values in gray and the observed value in red. (1) not for type = "PearsonChisq".
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param plot if TRUE, plot functions of the tests are called.
 #' @return a list with the results of [testUniformity] (uniformity), [testDispersion] (dispersion) and [testOutliers] (outliers), each an object of class htest.
 #' @author Florian Hartig
-#' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical]
+#' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testQuantiles], [testCategorical], [testPhylogeneticAutocorrelation]
 #' @example inst/examples/testsHelp.R
 #' @export
 testResiduals <- function(simulationOutput, plot = TRUE){

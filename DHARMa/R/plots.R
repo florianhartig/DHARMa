@@ -8,6 +8,19 @@
 #'
 #' @details The function creates a plot with two panels. The left panel is a uniform qq plot (calling [plotQQunif]), and the right panel shows residuals against predicted values (calling [plotResiduals]), with outliers (observations outside the range of all simulations) as a star/asterisk and highlighted in red if outlier test is significant (default color but see Note).
 #'
+#' \if{html}{\figure{plotDHARMa.png}{options: width="800" alt="Standard DHARMa residual plot with eight numbered elements"}}\if{latex}{\figure{plotDHARMa.png}{options: width=6in}}
+#'
+#' The figure shows the plot for a Poisson GLM fitted to slightly overdispersed data with a quadratic effect of the predictor that the model misses (data from [createData]). Its elements are:
+#'
+#' 1. the observed quantiles of the residuals against their expected quantiles under a correctly specified model (uniform distribution);
+#' 2. the 1:1 line, on which the points lie for a correctly specified model;
+#' 3. the results of [testUniformity] (KS test), [testDispersion] and [testOutliers], in red if significant;
+#' 4. the residuals against the predictions of the model (rank transformed, see argument rank of [plotResiduals]);
+#' 5. quantile regressions of the residuals for the quantiles 0.25, 0.5 and 0.75, with pointwise 95% confidence bands (gray), in red if the test for this quantile and the combined test of [testQuantiles] are significant (here, because the quadratic effect is missing);
+#' 6. the expected locations of these quantiles (dashed lines);
+#' 7. outliers (stars): observations outside the range of all simulations, in red if the outlier test is significant;
+#' 8. the result of the combined quantile test.
+#'
 #' Very briefly, we would expect that a correctly specified model shows:
 #'
 #' a) a straight 1-1 line, as well as non-significance of the displayed tests in the qq-plot (left) -> evidence for a correct overall residual distribution (for more details on the interpretation of this plot, see [plotQQunif])
@@ -102,7 +115,7 @@ plotSimulatedResiduals <- function(simulationOutput, ...){
 #' @param testDispersion if TRUE, the function [testDispersion] will be called and the result will be added to the plot.
 #' @param ... arguments to be passed on to [gap::qqunif].
 #'
-#' @details The function calls qqunif() from the R package gap to create a quantile-quantile plot for a uniform distribution, and overlays tests for particular distributional problems as specified.
+#' @details The elements of this plot are labelled in the figure in [plot.DHARMa]. The function calls qqunif() from the R package gap to create a quantile-quantile plot for a uniform distribution, and overlays tests for particular distributional problems as specified.
 #' When tests are displayed, significant p-values are highlighted in the color red by default. This can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
 #' @return No return value, called for side effects (the plot).
 #' @seealso [plot.DHARMa], [plotResiduals]
@@ -168,7 +181,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #' @param quantiles for a quantile regression, which quantiles should be plotted. Default is 0.25, 0.5, 0.75.
 #' @param absoluteDeviation if TRUE, switch from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as 2 * abs(res - 0.5)). The purpose of this is to test explicitly for heteroskedasticity, see details.
 #' @param ... additional arguments to plot / boxplot. Ignored if several panels are plotted.
-#' @details The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with [testQuantiles].
+#' @details The elements of this plot are labelled in the figure in [plot.DHARMa]. The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with [testQuantiles].
 #'
 #' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). Only observations strictly outside the range of all simulations are marked ([outliers] with strict = TRUE); the outlier test also counts a random share of the observations tied with the most extreme simulations. See the note below to change the highlighting color of the outliers.
 #'

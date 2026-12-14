@@ -37,7 +37,7 @@ If quantile tests are performed, the function returns them invisibly. If several
 The function creates a generic residual plot with either spline or quantile regression to highlight patterns in the residuals. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant.
 }
 \details{
-The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95\% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with \link{testQuantiles}.
+The elements of this plot are labelled in the figure in \link{plot.DHARMa}. The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95\% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with \link{testQuantiles}.
 
 Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see \link{testOutliers}). Only observations strictly outside the range of all simulations are marked (\link{outliers} with strict = TRUE); the outlier test also counts a random share of the observations tied with the most extreme simulations. See the note below to change the highlighting color of the outliers.
 

@@ -330,7 +330,7 @@ There are a few important technical details regarding how the simulations are pe
 
 ### Refit
 
-```{r, eval= FALSE}
+```{r, eval = FALSE}
 simulationOutput <- simulateResiduals(fittedModel = fittedModel, refit = TRUE)
 ```
 
@@ -373,7 +373,7 @@ Summary of the syntax for supported packages (this is only relevant for simulate
 | lme4               | `re.form = NA` (default)| `re.form = NULL`             | `re.form = ~(1 | group)`      |
 | spaMM              | `re.form = NA` (default)| `re.form = NULL`             | `re.form = ~(1 | group)`      |
 | glmmTMB            | `set_simcodes(model$obj, val = "random", terms = "ALL")`, then `simulate(model)` (default)| `set_simcodes(model$obj, val = "fix", terms = "ALL")`, then `simulate(model)`            | not available|
-| GLMMadaptive       | `type = "subject_specific"`, `new_RE = T` | `type = "subject_specific"` (default) |not available|
+| GLMMadaptive       | `type = "subject_specific"`, `new_RE = TRUE` | `type = "subject_specific"` (default) |not available|
 | mgcv               | not available           | default                      |not available|
 | brms                | new group levels, `sample_new_levels = "gaussian"` | `re_formula = NULL` (default)    | not available               |
 
@@ -391,7 +391,7 @@ DHARMa currently implements two procedures for randomization. The default proced
 
 In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use the `recalculateResiduals()` function, together with a grouping variable (group) or a subsetting variable (sel), which can also be used in combination.
 
-```{r, eval= FALSE}
+```{r, eval = FALSE}
 simulationOutput = recalculateResiduals(simulationOutput, group = ~group)
 ```
 
@@ -537,7 +537,7 @@ testZeroInflation(simulationOutput)
 
 This test is likely better suited for detecting zero-inflation than the standard plot, but note that also overdispersion will lead to excess zeros, so only seeing too many zeros is not a reliable diagnostic for moving towards a zero-inflated model. A reliable differentiation between overdispersion and zero-inflation will usually only be possible when directly comparing alternative models, e.g. through residual comparison / model selection of a model with / without zero-inflation, or by simply fitting a model with zero-inflation and looking at the parameter estimate for the zero-inflation. A good option is the R package glmmTMB, which is also supported by DHARMa. We can use this to fit
 
-```{r, eval= FALSE}
+```{r, eval = FALSE}
 # requires glmmTMB
 fittedModel <- glmmTMB(observedResponse ~ Environment1 + I(Environment1^2),
                        ziformula = ~1 , family = "poisson", 
@@ -593,7 +593,7 @@ testCategorical(simulationOutput, catPred = ~group)
 Another way to visualize potential heteroscedasticity is to plot the residuals against the model predictors, using the `absoluteDeviation = TRUE`: it switches from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as `2 * abs(res - 0.5)`). 
 
 ```{r}
-plotResiduals(simulationOutput, form= ~Environment1, absoluteDeviation = T)
+plotResiduals(simulationOutput, form= ~Environment1, absoluteDeviation = TRUE)
 ```
 
 To remove this pattern, you would need to apply a transformation to the data or make the dispersion parameter dependent on a predictor, which can be done in `glmmTMB` with the `dispformula`:
@@ -605,7 +605,7 @@ fittedModel2 <- glmmTMB(observedResponse ~ Environment1,
                    data = testData)
 simulationOutput2 <- simulateResiduals(fittedModel2)
 plot(simulationOutput2)
-plotResiduals(simulationOutput2, form= ~Environment1, absoluteDeviation = T)
+plotResiduals(simulationOutput2, form= ~Environment1, absoluteDeviation = TRUE)
 ```
 
 

@@ -22,6 +22,20 @@ This S3 function creates standard plots for the simulated residuals contained in
 \details{
 The function creates a plot with two panels. The left panel is a uniform qq plot (calling \link{plotQQunif}), and the right panel shows residuals against predicted values (calling \link{plotResiduals}), with outliers (observations outside the range of all simulations) as a star/asterisk and highlighted in red if outlier test is significant (default color but see Note).
 
+\if{html}{\figure{plotDHARMa.png}{options: width="800" alt="Standard DHARMa residual plot with eight numbered elements"}}\if{latex}{\figure{plotDHARMa.png}{options: width=6in}}
+
+The figure shows the plot for a Poisson GLM fitted to slightly overdispersed data with a quadratic effect of the predictor that the model misses (data from \link{createData}). Its elements are:
+\enumerate{
+\item the observed quantiles of the residuals against their expected quantiles under a correctly specified model (uniform distribution);
+\item the 1:1 line, on which the points lie for a correctly specified model;
+\item the results of \link{testUniformity} (KS test), \link{testDispersion} and \link{testOutliers}, in red if significant;
+\item the residuals against the predictions of the model (rank transformed, see argument rank of \link{plotResiduals});
+\item quantile regressions of the residuals for the quantiles 0.25, 0.5 and 0.75, with pointwise 95\% confidence bands (gray), in red if the test for this quantile and the combined test of \link{testQuantiles} are significant (here, because the quadratic effect is missing);
+\item the expected locations of these quantiles (dashed lines);
+\item outliers (stars): observations outside the range of all simulations, in red if the outlier test is significant;
+\item the result of the combined quantile test.
+}
+
 Very briefly, we would expect that a correctly specified model shows:
 
 a) a straight 1-1 line, as well as non-significance of the displayed tests in the qq-plot (left) -> evidence for a correct overall residual distribution (for more details on the interpretation of this plot, see \link{plotQQunif})

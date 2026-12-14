@@ -17,8 +17,16 @@
 #'
 #' \strong{Re-simulating random effects / hierarchical structure}: in a hierarchical or RE model, we have several stochastic processes on top of each other. For example, in a typical Poisson GLMM, we have a lower level normal distribution (random effect), whose result enters at the next hierarchical level into a Poisson distribution. For other hierarchical models such as state-space models, similar considerations apply. When simulating new data in such a situation, we have to decide if we want to re-simulate all stochastic levels (unconditional), only the top level conditional on all other levels (conditional), or if we want to re-simulate a specific subset of REs while conditioning on the others. As of DHARMa 0.5.0, the default was changed to simulating conditionally on all fitted REs. If this is not what you want, you can switch simulateREs to either "unconditional", or "user-specified", which allows to condition on a user-specified set of REs. With "user-specified", if no additional arguments are set, this results in the package behavior previous to version 0.5.0. Note that the syntax to change the behavior is different for each package. Also, specific packages may lack certain functionalities. For further details, please see vignette, [getSimulations] and refer to the help of the different simulate functions (e.g. ?simulate.merMod).
 #' 
-#' **When to use conditional and unconditional simulations**: If the model is correctly specified, the simulated residuals should be flat regardless which hierarchical levels you re-simulate. Re-simulating all levels (unconditional) can be advantageous because it tests the model structure as a whole. If REs are correlated with a predictor, for example, this will show up in the residuals. A potential drawback is that re-simulating the lower-level random effects creates more variability and correlation structures in the residuals, which may reduce power for detecting problems in the upper-level stochastic processes and, in some cases, can lead to inflated type I error rates through the induced correlations. In particular dispersion tests may produce different results when switching from conditional to unconditional simulations, and often the conditional simulation is more sensitive. The default was therefore switched to conditional in DHARMa 0.5.0 which we consider to be more safe, but it can make sense to overrule this default for specific tests.  
-#' 
+#' **When to use conditional and unconditional simulations**: in principle, the residuals of a correctly specified model are flat regardless which hierarchical levels are re-simulated (for an exception, see below). The options differ in what they test:
+#'
+#' | simulateREs | Re-simulated | Advantage | Drawback |
+#' |:------------|:-------------|:----------|:---------|
+#' | "conditional" (default) | observation level only | often more power, e.g. for dispersion | RE distribution not tested |
+#' | "unconditional" | all levels, incl. REs | tests the whole model structure | less power for upper levels |
+#' | "user-specified" | set by package arguments | condition on some REs | syntax differs by package |
+#'
+#' Unconditional simulations test, e.g., whether REs are correlated with a predictor, but re-simulating the lower-level REs creates more variability and correlation in the residuals, which can reduce power and in some cases inflate type I error rates. In particular, dispersion tests can give different results for conditional and unconditional simulations. With conditional simulations and few observations per RE level, residuals of correct models concentrate around 0.5. The default was switched to conditional in DHARMa 0.5.0, which we consider safer, but it can make sense to overrule it for specific tests.
+#'
 #' \strong{Refitting or not}: a third issue is how residuals are calculated. simulateResiduals has two options that are controlled by the refit parameter:
 #'
 #' 1. if refit = FALSE (default), new data is simulated from the fitted model, and residuals are calculated by comparing the observed data to the new data.
@@ -34,6 +42,24 @@
 #' \strong{Integer responses}: this is only relevant if method = "traditional", in which case it activates the randomization of the residuals. Usually, this does not need to be changed, as DHARMa sets integerResponse = TRUE if all simulated values are whole numbers. In addition, DHARMa checks the simulation results for repeated values, and will change the distribution type if repeated values are found (a message is displayed in this case).
 #'
 #' \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both can make a correct model look misspecified, in the autocorrelation tests and in other tests such as [testUniformity]. Instead, simulate unconditionally and rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see [getResponseCovariance]), with a covariance matrix, or with an estimated covariance (rotation = "estimated"). See [getQuantile] for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#'
+#' \strong{Supported model classes}: the table shows which simulation options each supported model class offers. Other model classes give a warning and may or may not work; the configurations listed below the table stop with an error.
+#'
+#' | Package | Model classes | Unconditional | `refit = TRUE` | Prior weights (1) |
+#' |:--------|:--------------|:--------------|:---------------|:------------------|
+#' | stats | lm, glm | no REs | yes | used, except Poisson |
+#' | MASS | negbin | no REs | yes | ignored |
+#' | lme4 | lmerMod, glmerMod | yes | yes | ignored |
+#' | glmmTMB | glmmTMB | yes | yes | ignored |
+#' | spaMM | HLfit | yes | yes | Gaussian: used |
+#' | GLMMadaptive | MixMod | yes | yes | ignored |
+#' | mgcv | gam, bam | no | yes (2) | Gaussian: used |
+#' | phylolm | phylolm, phyloglm | always (3) | yes | none |
+#' | brms (4) | brmsfit | yes (5) | yes, slow | ignored |
+#'
+#' Simulations are conditional on the fitted random effects (REs) by default, and unconditional with `simulateREs = "unconditional"`. For the package-specific syntax of `simulateREs = "user-specified"`, see vignette("DHARMa", package = "DHARMa"), section "Conditional vs. unconditional simulations". lmerTest models are supported as lme4 models; for gamm4(), use the `$mer` part (an lme4 model). glmmTMB models with `propto()` or some spatial covariance structures are simulated unconditionally also by default, with a message. Not supported are the `$gam` part of `gamm()` and `gamm4()` models, `phyloglm(method = "poisson_GEE")`, multivariate, categorical and ordinal brms models, binomial models with a `cbind()` response and prior weights, and the mgcv families `mvn()`, `multinom()`, `cox.ph()`, `twlss()`, `cnorm()`, `clog()`, `cpois()` and `gfam()`; without the package mgcViz, only mgcv models with stats families can be simulated (e.g. not nb(), tw() or betar()).
+#'
+#' (1) weights other than the numbers of trials of binomial models, which are used as such for glm, lme4, glmmTMB and mgcv. Ignored weights give a warning, except for spaMM; for glm, the warning comes from `simulate()`. (2) not for models with several linear predictors. (3) the phylogenetic correlation is always re-simulated. (4) only simple models; no Pearson residuals, so that e.g. `testDispersion()` does not work after `refit = TRUE`. (5) not with `mm()`, `gr(cov = )`, `gr(by = )`, non-Gaussian REs, or a grouping variable that is also used outside the REs.
 #'
 #' @return an S3 class of type "DHARMa". Implemented S3 functions include [plot.DHARMa], [print.DHARMa] and [residuals.DHARMa]. For other functions that can be used on a DHARMa object, see section "See Also" below.
 #'

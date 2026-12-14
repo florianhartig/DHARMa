@@ -2,12 +2,12 @@
 % Please edit documentation in R/helper.R
 \name{DHARMa.ecdf}
 \alias{DHARMa.ecdf}
-\title{Modified ECDF function.}
+\title{Modified ECDF function}
 \usage{
 DHARMa.ecdf(x)
 }
 \description{
-Modified ECDF function.
+Modified ECDF function
 }
 \details{
 Ensures symmetric ECDF (standard ECDF is <), and that 0 / 1 values are only produced if the data is strictly < > than the observed data.

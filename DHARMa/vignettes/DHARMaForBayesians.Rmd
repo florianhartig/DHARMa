@@ -18,7 +18,7 @@ editor_options:
 knitr::opts_chunk$set(fig.width=8.5, fig.height=5.5, fig.align='center', warning=FALSE, message=FALSE)
 ```
 
-```{r, echo = F, message = F}
+```{r, echo = FALSE, message = FALSE}
 library(DHARMa)
 set.seed(123)
 ```
@@ -39,7 +39,7 @@ This is more easy than it sounds. For the major Bayesian samplers (e.g. BUGS, JA
 
 Here is an example, with JAGS
 
-```{r, eval = F}
+```{r, eval = FALSE}
 library(rjags)
 library(BayesianTools)
 
@@ -79,7 +79,7 @@ colnames(x) # problem: all the variables are in one array - this is better in ST
 posteriorPredDistr = x[,3:202] # this is the uncertainty of the mean prediction (lambda)
 posteriorPredSim = x[,203:402] # these are the simulations 
 
-sim = createDHARMa(simulatedResponse = t(posteriorPredSim), observedResponse = dat$observedResponse, fittedPredictedResponse = apply(posteriorPredDistr, 2, median), integerResponse = T)
+sim = createDHARMa(simulatedResponse = t(posteriorPredSim), observedResponse = dat$observedResponse, fittedPredictedResponse = apply(posteriorPredDistr, 2, median), integerResponse = TRUE)
 plot(sim)
 ```
 
@@ -98,7 +98,7 @@ And check how the residuals improve.
 
 The most important consideration in using DHARMa with Bayesian models is how to create the simulations. You can see in my Jags code that the block
 
-```{r, eval=F}
+```{r, eval = FALSE}
   # Posterior predictive simulations 
   for (i in 1:nobs) {
     observedResponseSim[i]~dpois(lambda[i])
@@ -111,7 +111,7 @@ When we move to hierarchical or multi-level models, including GLMMs, the issue o
 
 As an example, imagine we add a RE in the likelihood of the previous model, to account for the group structure in the data. 
 
-```{r, eval = F}
+```{r, eval = FALSE}
   for(i in 1:nobs){
     observedResponse[i] ~ dpois(lambda[i])  # poisson error distribution
     lambda[i] <- exp(eta[i]) # inverse link function
@@ -125,7 +125,7 @@ As an example, imagine we add a RE in the likelihood of the previous model, to a
 
 The predictions lambda[i] now depend on a lower-level stochastic effect, which is described by RE[j] ~ dnorm(0,tauRE). We can now decide to create posterior predictive simulations conditional on posterior estimates RE[j] (conditional simulations), in which case we would have to change nothing in the block for the posterior predictive simulations. Alternatively, we can decide that we want to re-simulate the RE (unconditional simulations), in which case we have to copy the entire structure of the likelihood in the predictions
 
-```{r, eval=F}
+```{r, eval = FALSE}
   for(j in 1:nGroups){
    RESim[j] ~ dnorm(0,tauRE)  
   }

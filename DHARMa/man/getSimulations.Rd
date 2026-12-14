@@ -77,7 +77,7 @@ a matrix with simulations (type = "normal"), or a data.frame with one simulation
 Wrapper to simulate from a fitted model.
 }
 \details{
-The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way.
+The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way. The supported model classes and their simulation options (incl. prior weights) are listed in \link{simulateResiduals}.
 
 One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects. The setting "unconditional" re-simulates all REs.
 

@@ -119,7 +119,7 @@ getObservedResponse <- function (object, ...) {
 #'
 #' @seealso [getObservedResponse], [getRefit], [getFixedEffects], [getFitted]
 #'
-#' @details The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way.
+#' @details The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way. The supported model classes and their simulation options (incl. prior weights) are listed in [simulateResiduals].
 #'
 #' One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects. The setting "unconditional" re-simulates all REs.
 #'
@@ -678,7 +678,7 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
   if(simulateREs == "unconditional") warning("DHARMa: Unconditional simulations are not available for gam. Note that simulations from your model will be conditional on the fitted random effects.")
 
   checkBinomialMatrixWeights(object)
-  if(hasWeights(object)) warning(weightsWarning)
+  if(hasWeights(object) && object$family$family != "gaussian") warning(weightsWarning) # #672: Gaussian simulations use the weights
 
   checkGamOffset(object)
   # #664, #671: bam(rho = ) fits AR1 errors, which the simulations do not contain
