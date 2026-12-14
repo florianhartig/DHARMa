@@ -546,7 +546,7 @@ getRefitData <- function(object, newresp){
 # fixes #611 (data changed after fitting): stops if the data lack rows or contain other values than the model frame.
 # Each column is evaluated on the full data and then restricted to the rows used in the fit, as in model.frame()
 checkRefitData <- function(object, data, rows, mf){
-  msg = "DHARMa: the data found for the fitted model do not match the data used for fitting, probably because they were changed after fitting or the model was fitted inside a function. DHARMa needs the original data for simulations of some model classes, refits and formula predictors: restore them or fit the model again."
+  msg = "DHARMa: the data found for the fitted model do not match the data used for fitting, probably because they were changed after fitting or the model was fitted inside a function. Refits and formula predictors need the original data: restore them or fit the model again."
   i = match(rows, rownames(data))
   if(anyNA(i)) stop(msg, " Rows used in the fit are missing.", call. = FALSE)
   # expressions of the model-frame columns, named as in model.frame.default()
@@ -1022,8 +1022,13 @@ getSimulations.phylolm <- function(object, nsim = 1, simulateREs = c("conditiona
   type <- match.arg(type)
   simulateREs <- match.arg(simulateREs)
 
-  fitBoot = updatePhylo(object, boot = nsim, save = TRUE, ...)
-  out = fitBoot$bootdata
+  # fixes #478: draws as in the bootstrap of phylolm(), without its refits. For OU models on non-ultrametric trees, the
+  # bootstrap extends the external edges (sometimes to negative lengths); simulations here use the tree of the fit.
+  model = if(object$model %in% c("OUrandomRoot", "OUfixedRoot")) "OU" else object$model
+  parameters = list(sigma2 = object$sigma2)
+  if(!model %in% c("BM", "trend")) parameters[[switch(model, OU = "alpha", EB = "rate", model)]] = unname(object$optpar)
+  out = object$fitted.values + phylolm::rTrait(n = nsim, phy = getPhylo(object), model = model, parameters = parameters)
+  if(isTRUE(object$sigma2_error > 0)) out = out + stats::rnorm(nsim * length(object$y), sd = sqrt(object$sigma2_error))
 
   if(type == "normal"){
     if(!is.matrix(out)) out = data.matrix(out)
@@ -1062,6 +1067,18 @@ updatePhylo <- function(object, ...){
   eval(call, env)
 }
 
+# tree of a phylolm or phyloglm model as used in the fit (without tips without data, in pruningwise order)
+getPhylo <- function(object){
+  phy = getCallArg(object, "phy", "DHARMa: cannot locate the tree (argument phy) of the fitted model, probably because you are fitting your model inside a function.", check = function(x) inherits(x, "phylo"))
+  tips = names(object$fitted.values)
+  if(all(tips %in% phy$tip.label)){
+    if(length(tips) < length(phy$tip.label)) phy = ape::drop.tip(phy, setdiff(phy$tip.label, tips))
+    ok = identical(phy$tip.label, tips)
+  } else ok = length(tips) == length(phy$tip.label) # data without names: same order as the tips
+  if(!ok) stop("DHARMa: the tree found for the fitted model does not match the tree used for fitting, probably because it was changed after fitting. Restore it or fit the model again.")
+  stats::reorder(phy, "pruningwise")
+}
+
 
 
 #' @rdname getFitted
@@ -1095,9 +1112,23 @@ getSimulations.phyloglm <- function(object, nsim = 1,
                                     simulateREs = c("conditional", "unconditional", "user-specified"),
                                     type = c("normal", "refit"), ...){
   type <- match.arg(type)
+  if(object$method == "poisson_GEE") checkModel(object) # stops
 
-  fitBoot = updatePhylo(object, boot = nsim, save = TRUE, ...)
-  out = fitBoot$bootdata
+  # fixes #478: draws as in the bootstrap of phyloglm(), without its refits, with the tips extended as in phyloglm()
+  phy = getPhylo(object)
+  n = length(phy$tip.label)
+  dis = phylolm::pruningwise.distFromRoot(phy)[1:n]
+  D = max(dis) - dis
+  D = D - mean(D)
+  external = phy$edge[, 2] <= n
+  phy$edge.length[external] = phy$edge.length[external] + D[phy$edge[external, 2]]
+  X = object$X
+  beta = object$coefficients
+  if(ncol(X) == 1 && any(X != 1)){ # y ~ x - 1, which rbinTrait() (and phyloglm's bootstrap) would treat as an intercept
+    X = cbind(0, X)
+    beta = c(0, beta)
+  }
+  out = phylolm::rbinTrait(n = nsim, phy = phy, beta = beta, alpha = object$alpha, X = if(ncol(X) == 1) NULL else X, model = "LogReg")
 
   if(type == "normal"){
     if(!is.matrix(out)) out = data.matrix(out)

@@ -14,7 +14,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Bugfixes
 
-* `simulateResiduals()` and `getRefit()` work for `phylolm` and `phyloglm` models fitted inside a function (before: e.g. "object 'tree' not found") and stop if the data were changed after fitting; `phyloglm(method = "poisson_GEE")` now stops with a message that GEE models are not supported (#478).
+* `simulateResiduals()` and `getRefit()` work for `phylolm` and `phyloglm` models fitted inside a function (before: e.g. "object 'tree' not found"); simulations are now drawn with `phylolm::rTrait()` / `rbinTrait()` instead of phylolm's bootstrap (much faster; same results, except for OU models on non-ultrametric trees, where the bootstrap drew from a modified tree and often failed), and use the predictor for `phyloglm` models with one predictor and no intercept (`y ~ x - 1`); `phyloglm(method = "poisson_GEE")` stops with a message that GEE models are not supported (#478).
 
 * `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
 

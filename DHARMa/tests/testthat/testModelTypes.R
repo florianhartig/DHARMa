@@ -634,7 +634,25 @@ test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops
               }
               # refits of refits
               expect_equal(coef(getRefit(getRefit(fittedModel, fittedModel$y), fittedModel$y)), coef(fittedModel), tolerance = 1e-4)
+              # simulations equal the bootstrap data of phylolm, which refits the model for each simulation
+              set.seed(2)
+              simulations = getSimulations(fittedModel, nsim = 3)
+              set.seed(2)
+              expect_equal(simulations, updatePhylo(fittedModel, boot = 3, save = TRUE)$bootdata, ignore_attr = TRUE)
             }
+            # OU with measurement error and tips without data, on an ultrametric tree: simulations equal the bootstrap data of phylolm
+            ultrametricTree = ape::rcoal(40, tip.label = tree$tip.label)
+            fittedModel = suppressWarnings(phylolm::phylolm(y ~ x, data = dat[-(1:3), ], phy = ultrametricTree, model = "OUfixedRoot", measurement_error = TRUE))
+            set.seed(2)
+            simulations = getSimulations(fittedModel, nsim = 3)
+            set.seed(2)
+            expect_equal(simulations, suppressWarnings(updatePhylo(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
+            expect_error(getSimulations(fittedModel, nsim = 3), NA)
+            ultrametricTree = ape::rcoal(40)
+            expect_error(getSimulations(fittedModel, nsim = 3), "does not match the tree used for fitting")
+            # y ~ x - 1: simulations use the predictor
+            fittedModel = phylolm::phyloglm(yb ~ x - 1, data = dat, phy = tree)
+            expect_equal(rowMeans(getSimulations(fittedModel, nsim = 2000)), fittedModel$fitted.values, tolerance = 0.05, ignore_attr = TRUE)
             fittedModel = phylolm::phyloglm(yc ~ x, data = dat, phy = tree, method = "poisson_GEE")
             expect_error(simulateResiduals(fittedModel), "method = \"poisson_GEE\" are not supported")
           })
