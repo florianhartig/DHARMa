@@ -204,3 +204,11 @@ test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.6.0 (
   old$method = "traditional"
   expect_silent(ensureDHARMa(old))
 })
+
+test_that("createData(hasNA = TRUE) sets the first value of Environment1 to NA (#672)", {
+  d = createData(sampleSize = 20, binomialTrials = 5, hasNA = TRUE)
+  expect_true(is.na(d$Environment1[1]))
+  expect_false(anyNA(d$observedResponse1))
+  d = createData(sampleSize = 20, replicates = 2, hasNA = TRUE)
+  expect_true(all(sapply(d, function(x) is.na(x$Environment1[1]))))
+})

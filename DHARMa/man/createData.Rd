@@ -26,13 +26,13 @@ createData(sampleSize = 100, intercept = 0, fixedEffects = 1,
 
 \item{overdispersion}{if this is a numeric value, it will be used as the sd of a random normal variate that is added to the linear predictor. Alternatively, a random function can be provided that takes as input the linear predictor.}
 
-\item{family}{a family function for the error distribution and link function to be used in the model to simulate data from. (See \code{\link[stats:family]{stats::family()}} for details of family functions for GLMs.)}
+\item{family}{the family of the response: gaussian(), binomial(), poisson() or MASS::negative.binomial(theta).}
 
-\item{scale}{scale if the distribution has a scale (e.g. sd for the Gaussian).}
+\item{scale}{standard deviation of the Gaussian distribution (only used for family = gaussian()).}
 
-\item{cor}{correlation between predictors.}
+\item{cor}{weight (0-1) of a component shared by all predictors; 0 = independent predictors. The resulting correlation is cor^2 / ((1 - cor)^2 + cor^2).}
 
-\item{roundPoissonVariance}{if set, this creates a uniform noise on the Poisson response. The aim of this is to create heteroscedasticity.}
+\item{roundPoissonVariance}{if set, the response is drawn as round(rnorm(mean = expected value, sd = roundPoissonVariance)) instead of from a Poisson distribution, i.e. with constant instead of mean-dependent variance (used to create heteroscedasticity relative to a Poisson model).}
 
 \item{pZeroInflation}{probability to set any data point to zero.}
 
@@ -46,7 +46,7 @@ createData(sampleSize = 100, intercept = 0, fixedEffects = 1,
 
 \item{replicates}{number of datasets to create.}
 
-\item{hasNA}{should an NA be added to the environmental predictor (for test purposes).}
+\item{hasNA}{if TRUE, the first value of Environment1 is set to NA (for test purposes).}
 }
 \value{
 a data.frame with the columns ID, observedResponse (or observedResponse1 and observedResponse0, see binomialTrials), the predictors Environment1, Environment2, ..., group, time, the coordinates x and y, and expectedMean (the inverse link of the linear predictor, e.g. the success probability for binomial data); for replicates > 1, a list of such data.frames.
@@ -92,4 +92,7 @@ testData = createData(sampleSize = 100, family = poisson(), spatialAutocorrelati
 
 plot(log(observedResponse) ~ time, data = testData)
 plot(log(observedResponse) ~ x, data = testData)
+}
+\seealso{
+\link{simulateResiduals}
 }

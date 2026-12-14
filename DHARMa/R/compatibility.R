@@ -92,6 +92,8 @@ weightsWarning = "Model was fit with prior weights. These will be ignored in the
 #' @param object a fitted model.
 #' @param ... additional parameters.
 #'
+#' @return a vector with the observed response, on the scale of the simulations of [getSimulations] (e.g. the number of successes for binomial models with more than one trial, 0 / 1 for a factor response).
+#'
 #' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getRefit], [getSimulations], [getFixedEffects], [getFitted]
@@ -117,7 +119,7 @@ getObservedResponse <- function (object, ...) {
 #'
 #' @seealso [getObservedResponse], [getRefit], [getFixedEffects], [getFitted]
 #'
-#' @details The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way.
+#' @details The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way. The supported model classes and their simulation options (incl. prior weights) are listed in [simulateResiduals].
 #'
 #' One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects. The setting "unconditional" re-simulates all REs.
 #'
@@ -139,6 +141,7 @@ getSimulations <- function (object, nsim = 1, simulateREs = c("conditional", "un
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters.
+#' @return a named numeric vector with the estimated fixed effects (for glmmTMB and GLMMadaptive models, of the conditional / main model).
 #' @example inst/examples/wrappersHelp.R
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFitted]
 #' @export
@@ -153,11 +156,13 @@ getFixedEffects <- function(object, ...){
 #'
 #' @param object a fitted model.
 #' @param newresp the new response that should be used to refit the model.
-#' @param ... additional parameters to be passed on to the refit or update class that is used to refit the model.
+#' @param ... additional parameters to be passed on to the refit or update function that is used to refit the model.
 #'
-#' @details The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB: since version 1.0, glmmTMB has a refit function, but this didn't work, so I switched back to this implementation, which is a hack based on the update function.
+#' @details The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB, the model call is evaluated again with the new response in the environment of the model formula.
 #'
 #' Refits based on update use the data stored in the model if available (e.g. glm, GLMMadaptive), otherwise the data object of the model call, which must not be changed after fitting. If the refit detects that rows or values used in the fit were changed, it stops with an error.
+#'
+#' @return the model refitted to newresp.
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -201,10 +206,12 @@ getPartialRefit.default <- function (object, newresp, ...) {
 #'
 #' For mgcv models with several linear predictors (e.g. gaulss), the first column of the predictions is returned. This is the mean for gaulss and gammals, but the location parameter for gevlss and shash.
 #'
-#' If you implement this function for a new model class, you should include an option to modify which random effects (REs) are included in the predictions. If this option is not available, it is essential that predictions are provided marginally/unconditionally, i.e. without the RE estimates (because of https://github.com/florianhartig/DHARMa/issues/43), which corresponds to re-form = ~0 in lme4.
+#' If you implement this function for a new model class, you should include an option to modify which random effects (REs) are included in the predictions. If this option is not available, it is essential that predictions are provided marginally/unconditionally, i.e. without the RE estimates (because of https://github.com/florianhartig/DHARMa/issues/43), which corresponds to re.form = ~0 in lme4.
 #'
 #' @param object a fitted model.
-#' @param ... additional parameters to be passed on, usually to the simulate function of the respective model class.
+#' @param ... additional parameters, passed on only for brms models (to brms::posterior_epred) and gam models with several linear predictors (to predict).
+#'
+#' @return a numeric vector with the fitted values on the response scale, one per observation.
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -227,6 +234,8 @@ getFitted <- function (object, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to [getFitted].
 #'
+#' @return a numeric vector with the fitted values on the scale of the observed response, one per observation.
+#'
 #' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getFitted], [getObservedResponse], [getSimulations]
@@ -244,6 +253,8 @@ getFittedResponse <- function (object, ...) {
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
+#'
+#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]), and as proportions for binomial models with more than one trial.
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -265,6 +276,7 @@ getResiduals <- function (object, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
 #'
+#' @return a numeric vector with the Pearson residuals, one per observation.
 #' @note Pearson residuals are not supported for `brms` models.
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -282,6 +294,10 @@ getPearsonResiduals <- function (object, ...) {
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on.
+#'
+#' @return the family of the model, usually an object of class family (see [stats::family]); for phylolm and phyloglm models, a list with the element family.
+#'
+#' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFixedEffects], [getFitted]
 #'
@@ -301,6 +317,10 @@ getFamily <- function (object, ...) {
 #'
 #' @note  The data is retrieved from the environment where the model was fit, which is usually your current environment. If you delete the data from the environment or change it after fitting the model this function will probably not work or get the wrong dataset, respectively. For models fitted without data argument, it stops with an error. For spaMM models, the data stored in the model object is returned (only the rows used in the fit, i.e. rows with NAs in model variables are removed).
 #'
+#' @return the data used to fit the model, usually a data.frame.
+#'
+#' @example inst/examples/wrappersHelp.R
+#'
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFixedEffects], [getFitted]
 #'
 #' @author Florian Hartig
@@ -317,6 +337,10 @@ getData <- function (object, ...) {
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on.
+#'
+#' @return a character vector with the names of the predictors (for most model classes, the columns of the model frame except the response).
+#'
+#' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFixedEffects], [getFitted]
 #'
@@ -444,7 +468,7 @@ getFixedEffects.default <- function(object, ...){
 #' @export
 getFitted.default <- function (object,...){
   out = predict(object, type = "response", re.form = ~0)
-  out = as.vector(out) # introduced because of phyr error
+  as.vector(out) # introduced because of phyr error
 }
 
 #' @rdname getFittedResponse
@@ -654,7 +678,7 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
   if(simulateREs == "unconditional") warning("DHARMa: Unconditional simulations are not available for gam. Note that simulations from your model will be conditional on the fitted random effects.")
 
   checkBinomialMatrixWeights(object)
-  if(hasWeights(object)) warning(weightsWarning)
+  if(hasWeights(object) && object$family$family != "gaussian") warning(weightsWarning) # #672: Gaussian simulations use the weights
 
   checkGamOffset(object)
   # #664, #671: bam(rho = ) fits AR1 errors, which the simulations do not contain
@@ -1210,7 +1234,7 @@ getFamily.phyloglm <- function (object,...){
 getRefit.brmsfit <- function(object, newresp, ...){
   newData = model.frame(object)
   newData[,1] = newresp
-  refittedModel = update(object, newdata = newData, ...)
+  update(object, newdata = newData, ...)
 }
 
 

@@ -39,7 +39,8 @@ Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with \c
 Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson AR1 models, \link{testTemporalAutocorrelation} on rotated residuals rejected in 5-9 \% of the data sets with fitted parameters and in 16 \% with known parameters, instead of 5 \% (see Code/DHARMaIssues/664.R in the DHARMa repository on GitHub), so treat test results for non-Gaussian models as approximate.
 }
 \examples{
-\dontrun{
+\donttest{
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
 library(glmmTMB)
 
 # temporal autocorrelation: 4 time series with 50 time steps
@@ -60,6 +61,7 @@ testTemporalAutocorrelation(res, time = 1:200)
 # the same with the matrix
 V = getResponseCovariance(fit)
 res = simulateResiduals(fit, simulateREs = "unconditional", rotation = V)
+}
 }
 }
 \seealso{

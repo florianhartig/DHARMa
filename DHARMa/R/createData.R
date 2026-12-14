@@ -7,18 +7,19 @@
 #' @param numGroups number of groups for the random effect.
 #' @param randomEffectVariance variance of the random effect (intercept).
 #' @param overdispersion if this is a numeric value, it will be used as the sd of a random normal variate that is added to the linear predictor. Alternatively, a random function can be provided that takes as input the linear predictor.
-#' @param family a family function for the error distribution and link function to be used in the model to simulate data from. (See [stats::family()] for details of family functions for GLMs.)
-#' @param scale scale if the distribution has a scale (e.g. sd for the Gaussian).
-#' @param cor correlation between predictors.
-#' @param roundPoissonVariance if set, this creates a uniform noise on the Poisson response. The aim of this is to create heteroscedasticity.
+#' @param family the family of the response: gaussian(), binomial(), poisson() or MASS::negative.binomial(theta).
+#' @param scale standard deviation of the Gaussian distribution (only used for family = gaussian()).
+#' @param cor weight (0-1) of a component shared by all predictors; 0 = independent predictors. The resulting correlation is cor^2 / ((1 - cor)^2 + cor^2).
+#' @param roundPoissonVariance if set, the response is drawn as round(rnorm(mean = expected value, sd = roundPoissonVariance)) instead of from a Poisson distribution, i.e. with constant instead of mean-dependent variance (used to create heteroscedasticity relative to a Poisson model).
 #' @param pZeroInflation probability to set any data point to zero.
 #' @param binomialTrials number of trials for the binomial. Only active if family == binomial. For binomialTrials > 1, the response is returned as two columns, observedResponse1 (successes) and observedResponse0 (failures), instead of observedResponse.
 #' @param temporalAutocorrelation strength of temporal autocorrelation.
 #' @param spatialAutocorrelation strength of spatial autocorrelation.
 #' @param factorResponse should the response be transformed to a factor (intended to be used for 0/1 data).
 #' @param replicates number of datasets to create.
-#' @param hasNA should an NA be added to the environmental predictor (for test purposes).
+#' @param hasNA if TRUE, the first value of Environment1 is set to NA (for test purposes).
 #' @return a data.frame with the columns ID, observedResponse (or observedResponse1 and observedResponse0, see binomialTrials), the predictors Environment1, Environment2, ..., group, time, the coordinates x and y, and expectedMean (the inverse link of the linear predictor, e.g. the success probability for binomial data); for replicates > 1, a list of such data.frames.
+#' @seealso [simulateResiduals]
 #' @export
 #' @example /inst/examples/createDataHelp.R
 createData <- function(sampleSize = 100, intercept = 0, fixedEffects = 1,
@@ -146,11 +147,11 @@ createData <- function(sampleSize = 100, intercept = 0, fixedEffects = 1,
                            time, 
                            x, y, 
                            expectedMean = linkResponse)
+    if(hasNA) out[[i]]$Environment1[1] = NA
   }
   
   if(length(out) == 1) out = out[[1]]
 
-  if(hasNA) out[1,3] = NA
 
   return(out)
 }

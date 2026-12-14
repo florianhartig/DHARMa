@@ -38,13 +38,16 @@ getRefit(object, newresp, ...)
 
 \item{newresp}{the new response that should be used to refit the model.}
 
-\item{...}{additional parameters to be passed on to the refit or update class that is used to refit the model.}
+\item{...}{additional parameters to be passed on to the refit or update function that is used to refit the model.}
+}
+\value{
+the model refitted to newresp.
 }
 \description{
 Wrapper to refit a fitted model.
 }
 \details{
-The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB: since version 1.0, glmmTMB has a refit function, but this didn't work, so I switched back to this implementation, which is a hack based on the update function.
+The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB, the model call is evaluated again with the new response in the environment of the model formula.
 
 Refits based on update use the data stored in the model if available (e.g. glm, GLMMadaptive), otherwise the data object of the model call, which must not be changed after fitting. If the refit detects that rows or values used in the fit were changed, it stops with an error.
 }
@@ -75,6 +78,15 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 
 # get data frame that was used to fit the model
 getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)
 }
 \seealso{
 \link{getObservedResponse}, \link{getSimulations}, \link{getFixedEffects}, \link{getPartialRefit}

@@ -6,6 +6,9 @@
 #' @param quantileFunction optional - a quantile function to transform the uniform 0/1 scaling of DHARMa to another distribution
 #' @param outlierValue if a quantile function with infinite support (such as qnorm) is used, residuals that are 0/1 (only possible for method = "traditional" or refit = TRUE, see [getQuantile]) are mapped to -Inf / Inf. outlierValue allows to convert -Inf / Inf values to an optional min / max value.
 #'
+#' @return NULL, invisibly; the function only shows a message that it is deprecated.
+#' @seealso [residuals.DHARMa]
+#'
 #' @export
 #'
 transformQuantiles <- function(res, quantileFunction = qnorm, outlierValue = 7){

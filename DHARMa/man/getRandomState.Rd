@@ -7,7 +7,7 @@
 getRandomState(seed = NULL)
 }
 \arguments{
-\item{seed}{seed argument to set.seed(), typically a number. Additional options: NULL = no seed is set, but return includes function for restoring random seed. F = function does nothing, i.e. neither seed is changed, nor does the returned function do anything.}
+\item{seed}{seed argument to set.seed(), typically a number. Additional options: NULL = no seed is set, but return includes function for restoring random seed. FALSE = function does nothing, i.e. neither seed is changed, nor does the returned function do anything.}
 }
 \value{
 a list with various infos about the random state after function execution, as well as a function to restore the previous state before the function execution.
@@ -57,6 +57,9 @@ x = getRandomState(NULL)
 runif(1)
 x$restoreCurrent()
 all(.Random.seed == currentSeed)
+}
+\seealso{
+\link{simulateResiduals}
 }
 \author{
 Florian Hartig

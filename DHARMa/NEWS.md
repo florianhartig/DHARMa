@@ -26,6 +26,12 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `testUniformity()` with a numeric vector of residuals and `plot = TRUE` (default) no longer stops with "missing value where TRUE/FALSE needed"; the plot then shows only the KS test.
 
+* `simulateResiduals()` for Gaussian `gam` and `bam` models with prior weights warned that the weights are ignored in the simulations, although they are used; the warning now appears only for other families (#672).
+
+* `createData(hasNA = TRUE)` set an NA in the response instead of `Environment1` for `binomialTrials > 1` and stopped with an error for `replicates > 1` (#672).
+
+* `getFitted()` returned its result invisibly for most model classes, and `getRefit()` for brms models; both now return it visibly (#672).
+
 * `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
 
 * `testOutliers(type = "bootstrap")` and `getQuantile(method = "traditional")` no longer stop when some simulations are NA, e.g. after failed refits; `getQuantile(method = "PIT")` stops with a clear message if simulations are NA (before: "missing value where TRUE/FALSE needed"); `plotResiduals(absoluteDeviation = TRUE)` no longer marks residuals of exactly 0.5 as outliers (#653).
@@ -105,6 +111,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * `getQuantile()` (and thus `simulateResiduals()`, `recalculateResiduals()`, `createDHARMa()`) checks the dimensions of a rotation matrix and accepts matrices of class `Matrix` (#664).
 
 * `getQuantile()` stops with an explanatory error if the rotation matrix contains Inf / NaN values or is not positive definite (e.g. a fitted correlation near 1), instead of the error from `chol()` (#664).
+
+* Help pages: every exported function documents its return value and has see-also links; the examples of `testTemporalAutocorrelation()`, `testPhylogeneticAutocorrelation()` and `getResponseCovariance()` now run (if the packages they need are installed). New overview tables of the tests (`?testResiduals`), of the supported model classes and of the options of `simulateREs` (`?simulateResiduals`), and of the history of the residual calculation (`?getQuantile`); new figures of the standard residual plot with its elements labelled (`?plot.DHARMa`) and of the residual calculation (`?getQuantile`). Corrected descriptions, e.g. of `integerResponse` (only used for `method = "traditional"` or `refit = TRUE`), of the direction of `alternative` in `testUniformity()` and of k/n data in `testGeneric()` (#672, #613).
 
 * New package website <https://florianhartig.github.io/DHARMa/> built with pkgdown, with help pages and vignettes of the released version (#586).
 

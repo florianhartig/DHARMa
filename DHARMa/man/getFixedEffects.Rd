@@ -20,6 +20,9 @@ getFixedEffects(object, ...)
 
 \item{...}{additional parameters.}
 }
+\value{
+a named numeric vector with the estimated fixed effects (for glmmTMB and GLMMadaptive models, of the conditional / main model).
+}
 \description{
 A wrapper to extract fixed effects of a supported model.
 }
@@ -53,6 +56,15 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 
 # get data frame that was used to fit the model
 getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)
 }
 \seealso{
 \link{getObservedResponse}, \link{getSimulations}, \link{getRefit}, \link{getFitted}

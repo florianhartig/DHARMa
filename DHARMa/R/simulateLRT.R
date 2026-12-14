@@ -20,7 +20,7 @@
 #' 3. To generate an expected distribution of the test statistic under H0, we simulate new response data under M0, refit M0 and M1 on this data, and calculate the LRs.
 #' 4. Based on this, calculate p-values etc. in the usual way.
 #'
-#' About warnings: warnings such as "boundary (singular) fit: see ?isSingular" will likely occur in this function and are not necessarily the sign of a problem. lme4 warns if RE variances are fit to zero. This is desired / likely in this case, however, because we are simulating data with zero RE variances. Therefore, warnings are turned off per default. For diagnostic reasons, you can turn warnings on, and possibly also inspect fitted models via the parameter saveModels to see if there are any other problems in the re-fitted models.
+#' About warnings: warnings such as "boundary (singular) fit: see ?isSingular" will likely occur in this function and are not necessarily the sign of a problem. lme4 warns if RE variances are fit to zero. This is expected here: when testing a random effect, the data are simulated from M0 without it, so its variance is often estimated as zero when M1 is refitted. Therefore, warnings are turned off per default. For diagnostic reasons, you can turn warnings on, and possibly also inspect fitted models via the parameter saveModels to see if there are any other problems in the re-fitted models.
 #'
 #' Data simulations are performed by [getSimulations], which is a wrapper for the respective model functions. The simulations follow the same defaults and options as in [simulateResiduals]: since DHARMa 0.5.0, the default is simulateREs = "conditional", i.e. data are simulated conditional on the fitted random effects of M0. Use simulateREs = "unconditional" to re-simulate all random effects, or simulateREs = "user-specified" without further arguments to reproduce the behavior of DHARMa < 0.5.0 (the default of the simulate function of the respective package); arguments are supplied via ... (see [simulateResiduals] and [getSimulations] for details and for which packages support these options). This setting only matters if M0 contains random effects.
 #'
@@ -28,6 +28,9 @@
 #'
 #' Also, note that LRTs may be unreliable when fit with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function.
 #'
+#' @return an object of class htest with the observed log likelihood ratio (statistic, also in observedLRT), p.value, alternative, method and data.name, the models m0 and m1, nObs, nSim, the simulated responses (simulatedResponse), the log likelihood ratios of the refitted models (simulatedLR, NA for failed refits, which are removed from the p-value with a warning), and, with saveModels = TRUE, the refitted models (saveModels).
+#'
+#' @seealso [getSimulations], [getRefit]
 #' @author Florian Hartig
 #'
 #' @example inst/examples/simulateLRTHelp.R

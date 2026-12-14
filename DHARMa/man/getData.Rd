@@ -20,11 +20,51 @@ getData(object, ...)
 
 \item{...}{additional parameters to be passed on.}
 }
+\value{
+the data used to fit the model, usually a data.frame.
+}
 \description{
 Wrapper to get the data that was used to fit a model.
 }
 \note{
 The data is retrieved from the environment where the model was fit, which is usually your current environment. If you delete the data from the environment or change it after fitting the model this function will probably not work or get the wrong dataset, respectively. For models fitted without data argument, it stops with an error. For spaMM models, the data stored in the model object is returned (only the rows used in the fit, i.e. rows with NAs in model variables are removed).
+}
+\examples{
+testData = createData(sampleSize = 400, family = gaussian())
+
+fittedModel <- lm(observedResponse ~ Environment1 , data = testData)
+
+# response that was used to fit the model
+getObservedResponse(fittedModel)
+
+# predictions of the model for these points
+getFitted(fittedModel)
+
+# predictions on the scale of the observed response
+# (differs from getFitted only for k/n binomial models)
+getFittedResponse(fittedModel)
+
+# extract simulations from the model as matrix
+getSimulations(fittedModel, nsim = 2)
+
+# extract simulations from the model for refit (often requires different structure)
+x = getSimulations(fittedModel, nsim = 2, type = "refit")
+
+getRefit(fittedModel, x[[1]])
+
+getRefit(fittedModel, getObservedResponse(fittedModel))
+
+# get data frame that was used to fit the model
+getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)
 }
 \seealso{
 \link{getObservedResponse}, \link{getSimulations}, \link{getRefit}, \link{getFixedEffects}, \link{getFitted}

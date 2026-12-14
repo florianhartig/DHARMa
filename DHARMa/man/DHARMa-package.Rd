@@ -10,6 +10,8 @@ Uses a simulation-based approach to create readily interpretable scaled (quantil
 }
 \details{
 To get started with the package, look at the vignette and start with \link{simulateResiduals}
+
+An overview of the tests is in \link{testResiduals}, the supported model classes are listed in \link{simulateResiduals}.
 }
 \section{Funding}{
  Development and maintenance of the DHARMa package has been supported by the \strong{Deutsche Forschungsgemeinschaft (DFG)}, project number \href{https://gepris.dfg.de/project/528747641}{528747641} (2024-now).
@@ -42,11 +44,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Florian Hartig \email{florian.hartig@biologie.uni-regensburg.de} (\href{https://orcid.org/0000-0002-6255-9059}{ORCID})
+\strong{Maintainer}: Florian Hartig \email{florian.hartig@biologie.uni-regensburg.de} (\href{https://orcid.org/0000-0002-6255-9059}{ORCID}) [copyright holder]
 
 Authors:
 \itemize{
-  \item Florian Hartig \email{florian.hartig@biologie.uni-regensburg.de} (\href{https://orcid.org/0000-0002-6255-9059}{ORCID})
+  \item Florian Hartig \email{florian.hartig@biologie.uni-regensburg.de} (\href{https://orcid.org/0000-0002-6255-9059}{ORCID}) [copyright holder]
 }
 
 Other contributors:

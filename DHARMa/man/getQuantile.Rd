@@ -18,11 +18,14 @@ getQuantile(simulations, observed, integerResponse, method = c("PIT",
 
 \item{rotation}{optional rotation of the residuals: either the covariance matrix of the response (e.g. from \link{getResponseCovariance}), or "estimated", in which case the covariance is estimated from the observed and simulated data. In \link{simulateResiduals} and \link{recalculateResiduals}, "fitted" calculates the covariance with \link{getResponseCovariance}. See details.}
 }
+\value{
+a numeric vector of residuals between 0 and 1, one per observation (row of simulations).
+}
 \description{
 Calculates residual quantiles from a given simulation.
 }
 \details{
-The function calculates residual quantiles from the simulated data. For continuous distributions and method = "traditional", this will simply be the value of the ecdf.
+The function calculates residual quantiles from the simulated data. For continuous distributions and method = "traditional", this is the value of a linearly interpolated empirical distribution function of the simulations (see the history section).
 
 \strong{Randomization procedure for discrete data}
 
@@ -30,18 +33,31 @@ For discrete data, there are two options implemented.
 
 The current default (available since DHARMa 0.3.1, in its current form since DHARMa 0.6.0) are probability integral transform (PIT-) residuals (Smith, 1985; Dunn & Smyth, 1996; see also Warton, et al., 2017). With k the number of simulations smaller than the observed value and t the number of simulations equal to it, the residual is (k + U (t + 1)) / (nSim + 1), with U ~ U(0,1), i.e. the rank of the observation among the nSim + 1 values, with ties broken at random, spread uniformly within its cell. Under H0, this rank is uniform on 0, ..., nSim (shown for continuous values by Talts et al., 2018), and spreading it within its cell, as in randomized rank histograms (Heinrich, 2021), makes the residual exactly uniform on (0, 1) for continuous, discrete and mixed distributions, also for small nSim, if observations and simulations come from the same distribution, i.e. for a correct model with known parameters (for fitted models, the estimation of the parameters makes this approximate, as for all residuals). The same formula is the rank-cell randomized PIT of Wang et al. (2026, Eq. 8), and the rank of the observation, with ties broken at random, is the randomized conformal p-value used for outlier tests by Bates et al. (2023, Appendix A.3). Breaking ties at random corresponds to Monte Carlo tests (Dufour, 2006), and the denominator nSim + 1 instead of nSim corresponds to the exact Monte Carlo p-value (cf. Phipson & Smyth, 2010). They are never exactly 0 or 1; observations outside the simulation envelope have residuals < 1/(nSim + 1) or > nSim/(nSim + 1) (see \link{testOutliers}).
 
+\if{html}{\figure{residualCalculation.png}{options: width="700" alt="Four panels showing how a residual is calculated from nine simulated values"}}\if{latex}{\figure{residualCalculation.png}{options: width=5.5in}}
+
+The figure shows the calculation for one observation and nSim = 9 simulations: (a) PIT residual for a continuous response, (b) PIT residual for a discrete response with ties, (c) method = "traditional" for an integer response, (d) refit = TRUE. In (a) and (b), the black steps show the number of simulations below each value, divided by nSim + 1, and residuals in the red cells are simulation outliers (see \link{testOutliers}). In (c) and (d), the residual is read off the linearly interpolated empirical distribution function of the simulations (the dashed line shows the residual); the red bar in (c) shows the possible values of the observation after adding U(-0.5, 0.5). The figure is explained in more detail in vignette("DHARMa", package = "DHARMa"), section "Motivation".
+
 Before DHARMa 0.3.1, a different randomization procedure was used, in which a U(-0.5, 0.5) distribution was added on observations and simulations for discrete distributions. For a completely discrete distribution, the two procedures should deliver equivalent results, but the second method has the disadvantage that (a) one has to know if the distribution is discrete (DHARMa tries to recognize this automatically), and (b) that it leads to inefficiencies for some distributions such as the Tweedie, which are partly continuous, partly discrete
 (see e.g. \href{https://github.com/florianhartig/DHARMa/issues/168}{issue #168} on DHARMa GitHub page).
 
 The traditional method remains available, e.g. to reproduce results of DHARMa <= 0.3.0, and is used internally for residuals with refit = TRUE (see below). For refit = FALSE, it is no longer recommended: observations below or above all simulations get residuals of exactly 0 or 1 (with probability 1/(nSim + 1) each under H0), so the residuals are not uniform under H0 (for 8000 observations simulated from the true model and nSim = 50, \link{testUniformity} rejected in all simulated cases), whereas PIT residuals are exactly uniform. \link{simulateResiduals}, \link{recalculateResiduals} and \link{createDHARMa} therefore show a message when method = "traditional" is chosen with refit = FALSE (\href{https://github.com/florianhartig/DHARMa/issues/660}{issue #660}).
 
-\strong{History of the residual calculation}
-\itemize{
-\item Up to DHARMa 0.3.0, residuals were calculated with the procedure that is now available as method = "traditional" (see above), with an empirical cumulative distribution function of the simulations that is 0 below and 1 above all simulations and interpolates linearly in between (since DHARMa 0.2.1).
-\item DHARMa 0.3.1 introduced PIT residuals as default (\href{https://github.com/florianhartig/DHARMa/issues/168}{issue #168}), with ties randomized between k / nSim and (k + t) / nSim and, without ties, the interpolated empirical cumulative distribution function of the traditional method. Because this failed for constant simulations (\href{https://github.com/florianhartig/DHARMa/issues/195}{issue #195}), the interpolation was removed in DHARMa 0.3.3; from 0.3.3 to 0.5.1, residuals without ties were k / nSim, i.e. not randomized within the cells.
-\item These k / nSim residuals lie on a grid of nSim + 1 values. Under H0, P(residual <= q) = (floor(q nSim) + 1) / (nSim + 1) instead of q (e.g. 0.51 instead of 0.5 for nSim = 50), so they are not uniform even for continuous responses. For 8000 observations simulated from the true model, \link{testUniformity} rejected in all simulated cases for nSim = 50 and in about 10\% for nSim = 250 (alpha = 0.05). For discrete responses, an observation equal to the most extreme of its simulated values fell into the outer cell with probability of about 1/t instead of 1/(t + 1), so that \link{testOutliers} found too many outliers for a correct model (for 8000 Poisson observations, it rejected in 99.7\% of the simulated cases for nSim = 50 and in 31\% for nSim = 250). Since DHARMa 0.6.0, PIT residuals are randomized within the cells as described above, which removes this bias for all tests and plots that use the residuals (\href{https://github.com/florianhartig/DHARMa/issues/653}{issue #653}). This does not make every test more powerful: at the same rate of false positives, tests on the old residuals can have more power against some alternatives and less against others, in particular with few simulations or small data sets.
-\item Since DHARMa 0.4.1, simulateResiduals(refit = TRUE) calculates residuals with method = "traditional" (since DHARMa 0.5.1, recalculateResiduals() does the same, \href{https://github.com/florianhartig/DHARMa/issues/589}{issue #589}), because the residuals simulated with refits are continuous also for discrete responses, so that PIT does not randomize discrete observations (\href{https://github.com/florianhartig/DHARMa/issues/272}{issue #272}). These residuals are not exactly uniform either: observations outside the simulation envelope get exactly 0 or 1 (with probability 1/(nSim + 1) each under H0). For 8000 observations and nSim = 50, \link{testUniformity} rejected in all simulated cases.
+\strong{History of the residual calculation}\tabular{ll}{
+   Version \tab Residual calculation \cr
+   up to 0.3.0 \tab method = "traditional" (0 / 1 outside the simulations) \cr
+   0.3.1 \tab PIT residuals as default, ties randomized between k / nSim and (k + t) / nSim (#168) \cr
+   0.3.3 to 0.5.1 \tab PIT, without ties k / nSim, not randomized within cells (#195) \cr
+   since 0.4.1 \tab refit = TRUE uses method = "traditional" (#272) \cr
+   since 0.5.1 \tab recalculateResiduals() does the same (#589) \cr
+   since 0.6.0 \tab PIT residuals randomized within the cells (#653) \cr
 }
+
+
+Numbers are DHARMa issues on GitHub (\url{https://github.com/florianhartig/DHARMa/issues}). The traditional method uses an empirical cumulative distribution function of the simulations that interpolates linearly between them (since DHARMa 0.2.1). DHARMa 0.3.1 used it also for PIT residuals without ties; because this failed for constant simulations, the interpolation was removed in 0.3.3. Residuals simulated with refits are continuous also for discrete responses, so that PIT would not randomize discrete observations; therefore, refit = TRUE uses the traditional method.
+
+The k / nSim residuals of DHARMa 0.3.3 to 0.5.1 lie on a grid of nSim + 1 values. Under H0, P(residual <= q) = (floor(q nSim) + 1) / (nSim + 1) instead of q (e.g. 0.51 instead of 0.5 for nSim = 50), so they are not uniform even for continuous responses. For 8000 observations simulated from the true model, \link{testUniformity} rejected in all simulated cases for nSim = 50 and in about 10\% for nSim = 250 (alpha = 0.05). For discrete responses, an observation equal to the most extreme of its simulated values fell into the outer cell with probability of about 1/t instead of 1/(t + 1), so that \link{testOutliers} found too many outliers for a correct model (for 8000 Poisson observations, it rejected in 99.7\% of the simulated cases for nSim = 50 and in 31\% for nSim = 250). Since DHARMa 0.6.0, PIT residuals are randomized within the cells as described above, which removes this bias for all tests and plots that use the residuals (\href{https://github.com/florianhartig/DHARMa/issues/653}{issue #653}). This does not make every test more powerful: at the same rate of false positives, tests on the old residuals can have more power against some alternatives and less against others, in particular with few simulations or small data sets.
+
+Residuals with refit = TRUE (method = "traditional") are not exactly uniform either: observations outside the simulation envelope get exactly 0 or 1 (with probability 1/(nSim + 1) each under H0). For 8000 observations and nSim = 50, \link{testUniformity} rejected in all simulated cases.
 
 \strong{Rotation (optional)}
 
@@ -79,4 +95,7 @@ Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be zero: c
 Bates, S., Candès, E., Lei, L., Romano, Y., & Sesia, M. (2023). Testing for outliers with conformal p-values. The Annals of Statistics 51, 149-178. doi:10.1214/22-AOS2244
 
 Wang, W.-T., Tzeng, S., Fan, Y.-T., & Huang, H.-C. (2026). Calibrated predictive distributions from sample-based generators. arXiv:2609.19035.
+}
+\seealso{
+\link{simulateResiduals}, \link{recalculateResiduals}, \link{testOutliers}
 }

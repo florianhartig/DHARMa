@@ -1,4 +1,5 @@
-\dontrun{
+\donttest{
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
 library(glmmTMB)
 
 # temporal autocorrelation: 4 time series with 50 time steps
@@ -19,4 +20,5 @@ testTemporalAutocorrelation(res, time = 1:200)
 # the same with the matrix
 V = getResponseCovariance(fit)
 res = simulateResiduals(fit, simulateREs = "unconditional", rotation = V)
+}
 }
