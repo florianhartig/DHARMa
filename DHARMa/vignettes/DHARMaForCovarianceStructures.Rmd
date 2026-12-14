@@ -43,11 +43,11 @@ For a model with a covariance structure, DHARMa can calculate three types of res
 
 | Type | DHARMa syntax | Contains the fitted covariance? | Behavior for a correct model |
 |:-----|:--------------|:--------------------------------|:-----------------------------|
-| **Conditional** | `simulateREs = "conditional"` (default) | partly removed, but distorted | too narrow (underdispersed) and **negatively** autocorrelated |
+| **Conditional** | `simulateREs = "conditional"` (default) | removed, but distorted by shrinkage of the fitted random effects | too narrow (underdispersed) and **negatively** autocorrelated |
 | **Unconditional** (also called marginal) | `simulateREs = "unconditional"` | yes | positively autocorrelated, like a model without the covariance structure |
-| **Unconditional, rotated** | `simulateREs = "unconditional"`, `rotation = ...` | removed | approximately independent and uniform (exact for linear Gaussian models with known parameters) |
+| **Unconditional, rotated** (recommended) | `simulateREs = "unconditional"`, `rotation = ...` | removed | approximately independent and uniform (exact for linear Gaussian models with known parameters) |
 
-* **Conditional residuals** are calculated from simulations conditional on the fitted random effects, i.e. the fitted temporal / spatial / phylogenetic field is kept fixed, and only the observation-level noise is simulated. This sounds as if the dependence should be removed, but the fitted field was estimated from the same data that are checked. It therefore absorbs part of the observation noise, in particular its smooth part. As a result, the conditional residuals are too narrow, and neighboring residuals are negatively correlated (for a linear Gaussian model with known parameters, the covariance of the observed minus the conditionally fitted values is $\sigma^4 V^{-1}$ instead of $\sigma^2 I$, where $V$ is the total covariance of the data and $\sigma^2$ the residual variance). Tests on these residuals therefore often reject correct models, see [issue #527](https://github.com/florianhartig/DHARMa/issues/527).
+* **Conditional residuals** are calculated from simulations conditional on the fitted random effects, i.e. the fitted temporal / spatial / phylogenetic field is kept fixed, and only the observation-level noise is simulated. This sounds as if the dependence should be removed, but the fitted field was estimated from the same data that are checked. It therefore absorbs part of the observation noise, in particular its smooth part. As a result, the conditional residuals are too narrow, and neighboring residuals are negatively correlated (for a linear Gaussian model with known parameters, the covariance of the observed minus the conditionally fitted values is $\sigma^4 V^{-1}$ instead of $\sigma^2 I$, where $V$ is the total covariance of the data and $\sigma^2$ the residual variance). With the true random effects, conditional residuals would be exact; the problem is the shrinkage of the estimated random effects. For structures with one latent value per observation (AR1, spatial, phylogenetic), it does not disappear with more data, because each additional observation adds a further latent value. Tests on these residuals therefore often reject correct models, see [issue #527](https://github.com/florianhartig/DHARMa/issues/527).
 * **Unconditional residuals** are calculated from simulations that re-simulate the random effects, including the temporal / spatial / phylogenetic field. Each residual is then correctly distributed, but the residuals keep the dependence that the model describes. The autocorrelation tests will reject a correct model about as often as a model without covariance structure, so they cannot tell the two apart. Other tests (e.g. uniformity) can also be affected, because the residuals are not independent.
 * **Rotated residuals** remove the fitted dependence: before the quantile residuals are calculated, the observed and simulated data are transformed with the inverse Cholesky factor of the covariance matrix of the fitted model. If the model is correct, the rotated residuals are uncorrelated and, for linear Gaussian models, independent. The same transformation is known as "normalized" residuals in 'nlme' (see `?nlme::residuals.lme`).
 
@@ -92,9 +92,9 @@ fit = glmmTMB(y ~ x + ar1(timeF + 0 | group), data = dat)
 
 **Conditional residuals (default).** The autocorrelation test rejects the correct model. Note that the Durbin-Watson statistic is above 2, i.e. the residuals are negatively autocorrelated, and that the residuals are narrower than uniform residuals (standard deviation 0.29); how much narrower depends on how strongly the fitted field can follow the observations:
 
-```{r, fig.height=3.5, eval = hasGlmmTMB}
+```{r, eval = hasGlmmTMB}
 resCond = simulateResiduals(fit, simulateREs = "conditional")
-testTemporalAutocorrelation(resCond, time = ~time)
+testTemporalAutocorrelation(resCond, time = ~time, plot = FALSE)
 sd(residuals(resCond))
 ```
 
@@ -102,9 +102,9 @@ A further problem occurs if the model has one latent AR1 value per observation, 
 
 **Unconditional residuals.** The residuals keep the positive autocorrelation that the model describes, and the test rejects the correct model as it did for `fit0`:
 
-```{r, fig.height=3.5, eval = hasGlmmTMB}
+```{r, eval = hasGlmmTMB}
 resUncond = simulateResiduals(fit, simulateREs = "unconditional")
-testTemporalAutocorrelation(resUncond, time = ~time)
+testTemporalAutocorrelation(resUncond, time = ~time, plot = FALSE)
 ```
 
 **Rotated residuals with the fitted covariance.** With `rotation = "fitted"`, DHARMa calculates the covariance of the response implied by the fitted model with `getResponseCovariance()` and rotates the unconditional residuals with it. For a Gaussian model, this is the covariance of the AR1 random effect plus the residual variance:
@@ -130,10 +130,10 @@ Two remarks on interpreting rotated residuals:
 
 **Rotation with an estimated covariance.** If the covariance of the response cannot be calculated from the fitted model, it can be estimated from the observed and simulated data with `rotation = "estimated"`. The rotated residuals are then uniform for any number of simulations, but how well the rotation removes the correlation depends on the precision of the estimated covariance, i.e. on the number of simulations relative to the number of observations. Use at least 5 simulations per observation (DHARMa shows a message otherwise); more simulations are better:
 
-```{r, fig.height=3.5, eval = hasGlmmTMB}
+```{r, eval = hasGlmmTMB}
 resEst = simulateResiduals(fit, n = 10 * n, simulateREs = "unconditional",
                            rotation = "estimated")
-testTemporalAutocorrelation(resEst, time = ~time)
+testTemporalAutocorrelation(resEst, time = ~time, plot = FALSE)
 ```
 
 ## Rotated tests: conservative for Gaussian models
@@ -156,10 +156,10 @@ fitPois = glmmTMB(count ~ x + ar1(timeF + 0 | group), data = dat,
                   family = poisson)
 ```
 
-```{r, fig.height=3.5, eval = hasGlmmTMB}
+```{r, eval = hasGlmmTMB}
 resPois = simulateResiduals(fitPois, simulateREs = "unconditional",
                             rotation = "fitted")
-testTemporalAutocorrelation(resPois, time = ~time)
+testTemporalAutocorrelation(resPois, time = ~time, plot = FALSE)
 ```
 
 For non-Gaussian models, the rotation removes the correlation, but the rotated residuals are not independent. The quantile residuals calculated from the rotated counts can therefore remain weakly negatively autocorrelated: in simulations with correct Poisson AR1 models, `testTemporalAutocorrelation()` on rotated residuals rejected in 5-9 % (fitted parameters) and 16 % (known parameters) instead of 5 % of the data sets ([Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). Treat the results for non-Gaussian models as approximate, and a weakly significant test as weak evidence against the model.
