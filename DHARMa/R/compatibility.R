@@ -566,6 +566,7 @@ getRefit.lm <- function(object, newresp, ...){
 #' @keywords internal
 getRefitData <- function(object, newresp){
   mf = getModelFrame(object)
+  if(NROW(newresp) != nrow(mf)) stop("DHARMa: the new response must have one value per observation used in the fit (", nrow(mf), "), in the order of the residuals.", call. = FALSE)
   rows = rownames(mf)
   s = getCall(object)$subset
   f = formula(object)
@@ -585,7 +586,8 @@ getRefitData <- function(object, newresp){
     }
   }
   # subset is applied again in the refit: stop if it selects other rows, e.g. because the data were changed after fitting
-  if(!is.null(s) && !all(rows %in% tryCatch(rownames(newData[eval(s, newData, environment(f)), , drop = FALSE]), error = function(e) rows))) stop("DHARMa: the subset of the fitted model selects other rows than in the fit, e.g. because the data were changed after fitting or the subset is random. Restore the data or fit the model again with a fixed subset.", call. = FALSE)
+  sel = if(!is.null(s)) tryCatch(rownames(newData[eval(s, newData, environment(f)), , drop = FALSE]), error = function(e) rows)
+  if(!is.null(s) && !all(rows %in% sel)) stop("DHARMa: the subset of the fitted model selects other rows than in the fit, e.g. because the data were changed after fitting or the subset is random. Restore the data or fit the model again with a fixed subset.", call. = FALSE)
   # expand '.' while the original response is on the left-hand side, so that it is not included in '.'
   if("." %in% all.vars(f)) f = formula(terms(f, data = newData))
   f[[2]] = quote(.DHARMa_response)

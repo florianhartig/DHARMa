@@ -277,6 +277,7 @@ test_that("refits keep all rows of the data, for models with NA rows or subset (
   d = data.frame(x, z, y, g = factor(rep(1:10, 10)))
   m = glm(y ~ log(z), offset = log(area), weights = area, family = poisson, data = d)
   expect_equal(refitCoef(m), coef(m))
+  expect_error(getRefit(m, d$y), "one value per observation used in the fit \\(98\\)")
   m = glmmTMB::glmmTMB(y ~ log(z) + (1|g), offset = log(area), family = poisson, data = d)
   expect_equal(refitCoef(m, fixTMB), fixTMB(m))
   # terms computed on all rows, before subset and NA rows are removed (#636)
