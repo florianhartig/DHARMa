@@ -30,7 +30,7 @@ test_that("createDHARMa works", {
 
   # message for method = "traditional" only with refit = FALSE (#660)
   expect_message(simulateResiduals(fittedModel, n = 10, method = "traditional"), "no longer recommended")
-  expect_message(recalculateResiduals(simulationOutput, group = testData$group, method = "traditional"), "no longer recommended")
+  expect_message(suppressWarnings(recalculateResiduals(simulationOutput, group = testData$group, method = "traditional")), "no longer recommended")
   expect_silent(simulateResiduals(fittedModel, n = 10))
   expect_no_message(refitted <- simulateResiduals(fittedModel, n = 5, refit = TRUE, method = "traditional"))
   expect_no_message(suppressWarnings(recalculateResiduals(refitted, group = testData$group, method = "traditional")))

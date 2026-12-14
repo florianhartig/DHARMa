@@ -52,7 +52,7 @@ checkModel <- function(fittedModel, stop = FALSE){
     warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. This includes all models you could also fit with glmmTMB. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
   }
 
-  if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (fittedModel$family$family %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), cpois() and gfam() are not supported.")
+  if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
 
   # #612: gamm()$gam and gamm4()$gam lack the random effects of random = (and the glm class of gam() fits)
   if(inherits(fittedModel, "gam") && !inherits(fittedModel, "glm")) stop("DHARMa: the $gam part of gamm() and gamm4() models is not supported, because it does not contain the random effects specified in random =. For gamm4(), use the $mer part (see the vignette, section gamm4); alternatively, fit the random effects in gam() with s(group, bs = \"re\").")

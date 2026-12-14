@@ -370,6 +370,8 @@ test_that("gamm()$gam and mgcv families without simulations stop with a clear me
   m = mgcv::gamm(observedResponse ~ s(Environment1), random = list(group = ~1), family = poisson, data = d, verbosePQL = FALSE)
   expect_error(simulateResiduals(m$gam), "gamm4")
   expect_error(simulateResiduals(mgcv::gam(observedResponse ~ s(Environment1), family = mgcv::cpois(), data = d)), "not supported")
+  yc = cbind(pmin(d$observedResponse, 5), ifelse(d$observedResponse > 5, Inf, pmin(d$observedResponse, 5)))
+  expect_error(simulateResiduals(mgcv::gam(yc ~ s(Environment1), family = mgcv::cnorm(), data = d)), "not supported")
 })
 
 test_that("GEE models give a warning (#339)", {

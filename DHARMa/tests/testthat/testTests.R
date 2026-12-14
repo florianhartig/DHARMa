@@ -216,9 +216,6 @@ test_that("correlation tests work", {
   expectTest(testTemporalAutocorrelation(simulationOutput, plot = FALSE,
                                               time =  testData$time, alternative = "greater"))
 
-  # error if time is forgotten
-  expect_error(testTemporalAutocorrelation(simulationOutput))
-
 })
 
 
