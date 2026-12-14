@@ -195,3 +195,12 @@ test_that("test plots interpret results with the threshold p < 0.05 (#650)",
             expect_error(testGeneric(simulationOutput, summary = var, interpretation = "Problem"), "length 2 or 3")
           }
 )
+
+
+test_that("plotQQunif draws with base R; options of gap::qqunif() give a warning (#648)", {
+  simulationOutput = simulateResiduals(glm(observedResponse ~ Environment1, family = "poisson", data = createData(50)))
+  expect_no_warning(plotQQunif(simulationOutput, xlab = "x", ylab = "y"))
+  expect_no_warning(plotQQunif(simulationOutput, logscale = FALSE))
+  expect_warning(plotQQunif(simulationOutput, ci = TRUE), "no longer supported")
+  expect_warning(plotQQunif(simulationOutput, logscale = TRUE), "no longer supported")
+})

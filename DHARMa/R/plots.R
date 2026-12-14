@@ -96,9 +96,9 @@ plotSimulatedResiduals <- function(simulationOutput, ...){
 #' @param testUniformity if T, the function [testUniformity] will be called and the result will be added to the plot.
 #' @param testOutliers if T, the function [testOutliers] will be called and the result will be added to the plot.
 #' @param testDispersion if T, the function [testDispersion] will be called and the result will be added to the plot.
-#' @param ... arguments to be passed on to [gap::qqunif].
+#' @param ... graphical arguments passed on to [stats::qqplot], e.g. main, xlab, pch or col.
 #'
-#' @details The function calls qqunif() from the R package gap to create a quantile-quantile plot for a uniform distribution, and overlays tests for particular distributional problems as specified.
+#' @details The function plots the sorted residuals against the expected quantiles (1:n)/(n+1) of a uniform distribution, with a 1:1 line, and overlays tests for particular distributional problems as specified. Until DHARMa 0.5.1, the plot was drawn with gap::qqunif(); its options logscale, type, base, ci, alpha and lcol are no longer available.
 #' When tests are displayed, significant p-values are highlighted in the color red by default. This can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R
@@ -108,16 +108,22 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
   a <- list(...)
   a$pch = checkDots("pch", 2, ...)
   a$bty = checkDots("bty", "n", ...)
-  a$logscale = checkDots("logscale", FALSE, ...)
   a$col = checkDots("col", "black", ...)
   a$main = checkDots("main", "QQ plot residuals", ...)
   a$cex.main = checkDots("cex.main", 1, ...)
   a$xlim = checkDots("xlim", c(0,1), ...)
   a$ylim = checkDots("ylim", c(0,1), ...)
+  a$xlab = checkDots("xlab", "Expected", ...)
+  a$ylab = checkDots("ylab", "Observed", ...)
+  gapArgs = c("logscale", "type", "base", "ci", "alpha", "lcol") # options of gap::qqunif(), used until #648
+  if(!(is.null(a$logscale) || isFALSE(a$logscale)) || any(names(a) %in% gapArgs[-1])) warning("DHARMa::plotQQunif: the gap::qqunif() options logscale, type, base, ci, alpha and lcol are no longer supported and are ignored.")
+  a[gapArgs] = NULL
 
   simulationOutput = ensureDHARMa(simulationOutput, convert = "Model")
 
-  do.call(gap::qqunif, append(list(simulationOutput$scaledResiduals), a))
+  u = sort(simulationOutput$scaledResiduals[!is.na(simulationOutput$scaledResiduals)])
+  do.call(qqplot, append(list((1:length(u))/(length(u) + 1), u), a))
+  abline(0, 1, col = palette()[2])
 
   # p-value and interpretation after an arrow (#563); plotmath arrow, as Unicode arrows fail in pdf()
   testLegend = function(position, label, p, texts, above = TRUE, pad = NULL){

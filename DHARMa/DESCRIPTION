@@ -25,7 +25,6 @@ Imports:
     grDevices,
     Matrix,
     parallel,
-    gap,
     lmtest,
     ape,
     qgam (>= 1.3.2),

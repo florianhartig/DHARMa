@@ -16,13 +16,13 @@ plotQQunif(simulationOutput, testUniformity = TRUE, testOutliers = TRUE,
 
 \item{testDispersion}{if T, the function \link{testDispersion} will be called and the result will be added to the plot.}
 
-\item{...}{arguments to be passed on to \link[gap:qqunif]{gap::qqunif}.}
+\item{...}{graphical arguments passed on to \link[stats:qqplot]{stats::qqplot}, e.g. main, xlab, pch or col.}
 }
 \description{
 The function produces a uniform quantile-quantile plot from a DHARMa output. Optionally, tests for uniformity, outliers and dispersion can be added.
 }
 \details{
-The function calls qqunif() from the R package gap to create a quantile-quantile plot for a uniform distribution, and overlays tests for particular distributional problems as specified.
+The function plots the sorted residuals against the expected quantiles (1:n)/(n+1) of a uniform distribution, with a 1:1 line, and overlays tests for particular distributional problems as specified. Until DHARMa 0.5.1, the plot was drawn with gap::qqunif(); its options logscale, type, base, ci, alpha and lcol are no longer available.
 When tests are displayed, significant p-values are highlighted in the color red by default. This can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
 }
 \examples{
