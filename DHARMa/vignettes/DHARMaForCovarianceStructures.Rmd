@@ -25,8 +25,6 @@ library(DHARMa)
 set.seed(123)
 ```
 
-*Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).*
-
 
 # Motivation
 
@@ -276,3 +274,5 @@ The principles above apply to all model classes with temporal, spatial or phylog
     For non-Gaussian models, treat the results as approximate.
 4. Use the rotated residuals for the other tests and plots as well. `testDispersion()` is not affected by the rotation, and for Gaussian models it did not reject correct models with unconditional simulations.
 5. Read non-significant tests on rotated residuals as weak evidence: for Gaussian models, they are strongly conservative; for non-Gaussian models, the temporal test can reject correct models somewhat more often than nominal. Look beyond lag 1, e.g. at the ACF of the rotated residuals. A calibrated test requires a parametric bootstrap with refits, which is not yet available in DHARMa.
+
+*Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).*
