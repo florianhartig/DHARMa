@@ -11,6 +11,9 @@ fit = glmmTMB(y ~ x + ar1(time + 0 | group), family = poisson, data = d)
 
 # unconditional simulations, rotated with the fitted covariance of the response
 res = simulateResiduals(fit, simulateREs = "unconditional", rotation = "fitted")
+# rotated residuals of different series are uncorrelated, so one test over
+# all 200 residuals (unique time values) is possible; see the vignette for
+# per-series tests
 testTemporalAutocorrelation(res, time = 1:200)
 
 # the same with the matrix

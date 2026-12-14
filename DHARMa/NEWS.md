@@ -78,13 +78,11 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `rotation = "estimated"` estimates the covariance from the observed and simulated data together instead of from the simulations only; previously, rotated residuals were too wide (too many values near 0 and 1) unless the number of simulations was much larger than the number of observations. Residuals with `rotation = "estimated"` therefore differ from earlier versions. A message recommends more simulations if there are fewer than 5 per residual (#489, #664).
 
-* `recalculateResiduals()` with `rotation` but without `group` and `sel` returned the residuals unrotated; the rotation is now applied (#664).
+* mgcv `bam()` models with AR1 errors (`rho`): `simulateResiduals()` gives a message that the simulations do not contain the AR1 errors, so that the residuals keep this autocorrelation and autocorrelation tests reject correct models (#664, #671).
 
-* mgcv `bam()` models with AR1 errors (`rho`): `simulateResiduals()` gives a message that the simulations do not contain the AR1 errors, so that the residuals keep this autocorrelation and autocorrelation tests reject correct models (#664).
+* `getRefit()` / `simulateResiduals(refit = TRUE)` for `glmmTMB` models evaluate the refit in the environment of the model formula, so that objects used in the formula are found, e.g. a `propto()` matrix named `C` (before, it was taken to be `stats::C`) (#664).
 
-* `getRefit()` / `simulateResiduals(refit = TRUE)` for `glmmTMB` models evaluate the refit in the environment of the model formula; previously, objects such as the matrix of a `propto()` term were looked up from within DHARMa, so that e.g. a matrix named `C` was taken to be `stats::C` (#664).
-
-* `recalculateResiduals()` does not take over the rotation of `simulationOutput`, so rotated residuals became unrotated after grouping or selection unless `rotation` was given again; it now shows a message in this case. DHARMa objects store whether the residuals were rotated in `$rotated` (#664).
+* `recalculateResiduals()` with `rotation` but without `group` and `sel` returned the residuals unrotated; the rotation is now applied. The rotation of `simulationOutput` is not taken over, so rotated residuals became unrotated after grouping or selection without notice; if `simulationOutput` was rotated and `rotation` is not given, a message is now shown. DHARMa objects store whether the residuals were rotated in `$rotated` (#664).
 
 * `glmmTMB` models with `propto()` terms: `simulateREs = "conditional"` gave unconditional simulations without notice; DHARMa now falls back to unconditional simulations with a message, as for spatial structures (#664).
 
@@ -95,7 +93,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * New vignette "DHARMa for models with covariance structures"; the main vignette and the help pages now recommend unconditional simulations with rotation for these models (#664).
 
 * `getQuantile()` (and thus `simulateResiduals()`, `recalculateResiduals()`, `createDHARMa()`) checks the dimensions of a rotation matrix and accepts matrices of class `Matrix` (#664).
-* If the covariance matrix for the rotation (e.g. from `rotation = "fitted"`) contains Inf / NaN values or is not positive definite, `getQuantile()` stops with an explanatory error (degenerate fitted covariance, e.g. correlation near 1 with a very large variance; suggests checking the model and `rotation = "estimated"`), instead of the error from `chol()` (#664).
+
+* `getQuantile()` stops with an explanatory error if the rotation matrix contains Inf / NaN values or is not positive definite (e.g. a fitted correlation near 1), instead of the error from `chol()` (#664).
 
 * New package website <https://florianhartig.github.io/DHARMa/> built with pkgdown, with help pages and vignettes of the released version (#586).
 

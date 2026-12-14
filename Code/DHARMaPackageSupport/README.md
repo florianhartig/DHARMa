@@ -27,7 +27,7 @@ Problems that affect several packages:
 - Models fitted in a function (formula passed as an argument): formula predictors work if the variables are in the model frame or the model stores the data (glm, GLMMadaptive, spaMM, brms), refits only in the latter case; otherwise they stop (#621, #625).
 - Refits fail if NA rows were removed and the offset, the weights or a predictor are vectors outside the data (#601).
 - Conditional simulations (the default) give underdispersed residuals for correct models if each value of a latent field is informed by about one observation, e.g. `ar1()` with one observation per time step or spatial fields with one observation per location (strongly for Gaussian, less for Poisson models); the same mechanism applies to observation-level REs (not checked) (#527).
-- `rotation = "estimated"` is strongly anti-conservative unless n is much larger than the number of observations (or groups, after `recalculateResiduals(group = )`); with 200 observations, the rejection rate of the uniformity test was 1.00 for the default `n = 250` and 0.02 for `n = 1000` (#489).
+- `rotation = "estimated"` was strongly anti-conservative unless n was much larger than the number of observations (#489). Since 0.6.0, the covariance is estimated from the observed and simulated data together, so the residuals are uniform for any n; at least 5 simulations per observation are recommended (message) (#664).
 - `na.action = na.exclude` stops or gives unusable results (fitted values padded with NA) for all classes checked in #88 (lm, glm, glm.nb, lmer, glmer, glmmTMB, gam).
 
 ## Running the checks
