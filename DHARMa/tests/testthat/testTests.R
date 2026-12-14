@@ -46,7 +46,7 @@ test_that("tests work", {
   expectTest(testUniformity(simulationOutput, plot = FALSE,
                                  alternative = "greater"))
   # a residual vector has no simulations for the outlier and dispersion legends of the plot
-  expectTest(testUniformity(simulationOutput$scaledResiduals))
+  expect_s3_class(testUniformity(simulationOutput$scaledResiduals), "htest") # no snapshot: snapshots in this block are positional
   # data.name gives the name of the object passed in, also for tests that call testGeneric()
   res2 = simulationOutput
   expect_equal(testDispersion(res2, plot = FALSE)$data.name, "res2")
