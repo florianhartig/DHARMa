@@ -573,17 +573,12 @@ rm(testData)
 
 # phylolm::pylolm/phyloglm -----------------------------------------------
 
-# OBS: somehow, the base function update() in getSimulations.phylolm() and
-# getRefit.phylolm() searches for the objects in the global env, then the
-# test_that wasn't working. A workaround was to put the objects of the tree and
-# the dataset in the global env.
-
 test_that("phylolm works",
           {
             skip_if_not_installed("phylolm")
             # LM
             set.seed(123456)
-            tre1 <<- ape::rcoal(60) # global env
+            tre1 = ape::rcoal(60)
             taxa = sort(tre1$tip.label)
             b0 = 0; b1 = 1;
             x <- phylolm::rTrait(n = 1, phy = tre1, model = "BM",
@@ -593,7 +588,7 @@ test_that("phylolm works",
               phylolm::rTrait(n = 1, phy = tre1, model = "lambda",
                               parameters = list(ancestral.state = 0, sigma2 = 1,
                                                 lambda = 0.5))
-            testData <<- data.frame(trait = y[taxa], predictor = x[taxa],
+            testData = data.frame(trait = y[taxa], predictor = x[taxa],
                                     x = runif(length(y)), y= runif(length(y)))
             fittedModel = phylolm::phylolm(trait ~ predictor, data = testData,
                                            phy = tre1, model = "lambda")
@@ -606,15 +601,65 @@ test_that("phyloglm works",
             skip_if_not_installed("phylolm")
             #GLM
             set.seed(123456)
-            tre <<- ape::rtree(50) # global env
+            tre = ape::rtree(50)
             x = phylolm::rTrait(n = 1, phy = tre)
             X = cbind(rep(1, 50), x)
             y = phylolm::rbinTrait(n = 1, phy = tre, beta = c(-1,0.5), alpha = 1,
                                    X = X)
-            testData <<- data.frame(trait = y, predictor = x,
+            testData = data.frame(trait = y, predictor = x,
                                     x = runif(length(y)), y = runif(length(y)))
             fittedModel = phylolm::phyloglm(trait ~ predictor,
                                             phy = tre, data = testData)
 
             runEverything(fittedModel,  testData = testData, phy = tre, pearson = FALSE)
+          })
+
+test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops (#478)",
+          {
+            skip_if_not_installed("phylolm")
+            set.seed(1)
+            tree = ape::rtree(40)
+            dat = data.frame(x = runif(40), row.names = tree$tip.label)
+            dat$y = dat$x + rnorm(40)
+            dat$yb = rbinom(40, 1, plogis(dat$x))
+            dat$yc = rpois(40, exp(dat$x))
+            dat = dat[sample(40), ]
+            fitLm = function(d, phylo, mod) phylolm::phylolm(y ~ x, data = d, phy = phylo, model = mod)
+            fitGlm = function(d, phylo, meth) phylolm::phyloglm(yb ~ x, data = d, phy = phylo, method = meth)
+            for(fittedModel in list(fitLm(dat, tree, "lambda"), fitGlm(dat, tree, "logistic_MPLE"))){
+              for(refit in c(FALSE, TRUE)){
+                simulationOutput = simulateResiduals(fittedModel, n = 20, refit = refit)
+                expect_equal(dim(simulationOutput$simulatedResponse), c(40, 20))
+                expect_equal(simulationOutput$observedResponse, fittedModel$y, ignore_attr = TRUE)
+              }
+              # refits of refits
+              expect_equal(coef(getRefit(getRefit(fittedModel, fittedModel$y), fittedModel$y)), coef(fittedModel), tolerance = 1e-4)
+              # simulations equal the bootstrap data of phylolm, which refits the model for each simulation
+              set.seed(2)
+              simulations = getSimulations(fittedModel, nsim = 3)
+              set.seed(2)
+              expect_equal(simulations, updatePhylo(fittedModel, boot = 3, save = TRUE)$bootdata, ignore_attr = TRUE)
+            }
+            # simulations equal the bootstrap data of phylolm for all models whose steps are copied (OU only on
+            # ultrametric trees, see getSimulations.phylolm), also with measurement error and tips without data
+            ultrametricTree = ape::rcoal(40, tip.label = tree$tip.label)
+            fits = list(phylolm::phyloglm(yb ~ x, data = dat, phy = tree, method = "logistic_MLE"),
+                        phylolm::phylolm(y ~ x, data = dat[-(1:3), ], phy = ultrametricTree, model = "OUfixedRoot", measurement_error = TRUE),
+                        phylolm::phylolm(y ~ x, data = dat, phy = ultrametricTree, model = "OUrandomRoot"))
+            fits = c(fits, lapply(c("BM", "kappa", "delta", "EB"), function(m) phylolm::phylolm(y ~ x, data = dat, phy = tree, model = m)))
+            for(fittedModel in suppressWarnings(fits)){
+              set.seed(2)
+              simulations = getSimulations(fittedModel, nsim = 3)
+              set.seed(2)
+              expect_equal(simulations, suppressWarnings(updatePhylo(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
+            }
+            fittedModel = fits[[2]]
+            expect_error(getSimulations(fittedModel, nsim = 3), NA)
+            ultrametricTree = ape::rcoal(40)
+            expect_error(getSimulations(fittedModel, nsim = 3), "does not match the tree used for fitting")
+            # y ~ x - 1: simulations use the predictor
+            fittedModel = phylolm::phyloglm(yb ~ x - 1, data = dat, phy = tree)
+            expect_equal(rowMeans(getSimulations(fittedModel, nsim = 2000)), fittedModel$fitted.values, tolerance = 0.05, ignore_attr = TRUE)
+            fittedModel = phylolm::phyloglm(yc ~ x, data = dat, phy = tree, method = "poisson_GEE")
+            expect_error(simulateResiduals(fittedModel), "method = \"poisson_GEE\" are not supported")
           })
