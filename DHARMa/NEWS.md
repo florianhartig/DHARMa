@@ -78,6 +78,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `recalculateResiduals()` with `rotation` but without `group` and `sel` returned the residuals unrotated; the rotation is now applied (#664).
 
+* `getRefit()` / `simulateResiduals(refit = TRUE)` for `glmmTMB` models evaluate the refit in the environment of the model formula; previously, objects such as the matrix of a `propto()` term were looked up from within DHARMa, so that e.g. a matrix named `C` was taken to be `stats::C` (#664).
+
 * `glmmTMB` models with `propto()` terms: `simulateREs = "conditional"` gave unconditional simulations without notice; DHARMa now falls back to unconditional simulations with a message, as for spatial structures (#664).
 
 ## Minor changes

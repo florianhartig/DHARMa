@@ -331,6 +331,8 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
   testData$yPhylo = testData$x + as.numeric(t(chol(C)) %*% rnorm(30)) + rnorm(30, sd = 0.3)
   fit = glmmTMB::glmmTMB(yPhylo ~ x + propto(0 + sp | dummy, C), data = testData)
   expect_message(simulateResiduals(fit, n = 10), "propto")
+  # refit finds the matrix C in the environment of the model, not stats::C
+  expect_equal(glmmTMB::fixef(getRefit(fit, testData$yPhylo))$cond, glmmTMB::fixef(fit)$cond, tolerance = 1e-4)
   expect_no_message(res <- simulateResiduals(fit, n = 10, simulateREs = "unconditional", rotation = "fitted"))
 
   # unsupported models

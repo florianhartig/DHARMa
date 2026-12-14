@@ -753,7 +753,18 @@ getSimulations.merMod <- function (object, nsim = 1, simulateREs = c("conditiona
 
 #' @rdname getRefit
 #' @export
-getRefit.glmmTMB <- function(object, newresp, ...) getRefit.lm(object, newresp, ...)
+getRefit.glmmTMB <- function(object, newresp, ...){
+  refitData = getRefitData(object, newresp)
+  # fixes #664: update() evaluated the call from within DHARMa, so e.g. a propto() matrix named C was taken to be stats::C.
+  # New arguments are inserted as values, and the call is evaluated in the environment of the model formula.
+  call = getCall(object)
+  call$subset = NULL # as in getRefit.lm (#599)
+  call$formula = refitData$formula
+  call$data = refitData$data
+  extras = list(...)
+  for(a in names(extras)) call[[a]] = extras[[a]]
+  eval(call, environment(formula(object)))
+}
 
 #' @rdname getPartialRefit
 #' @export
