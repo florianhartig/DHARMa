@@ -19,7 +19,10 @@ testSpatialAutocorrelation(simulationOutput, x = NULL, y = NULL,
 
 \item{alternative}{a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.}
 
-\item{plot}{if T, and if x and y is provided, plot the output (see details).}
+\item{plot}{if TRUE, and if x and y is provided, plot the output (see details).}
+}
+\value{
+an object of class htest with the observed and expected Moran's I and its standard deviation (statistic, a vector with elements observed, expected and sd, see \link[ape:Moran.I]{ape::Moran.I}), p.value, alternative, method and data.name.
 }
 \description{
 This function performs a Moran's I test for distance-based spatial (or similar type) autocorrelation on the calculated quantile residuals.
@@ -27,7 +30,7 @@ This function performs a Moran's I test for distance-based spatial (or similar t
 \details{
 The function performs Moran.I test from the package ape on the DHARMa residuals. If a distance matrix (distMat) is provided, calculations will be based on this distance matrix, and x,y coordinates will only be used for the plotting (if provided). If distMat is not provided, the function will calculate the euclidean distances between x,y coordinates, and test Moran.I based on these distances.
 
-If plot = T, a plot will be produced showing each residual at its x,y position, colored according to the residual value. Residuals with 0.5 are colored white, everything below 0.5 is colored increasingly red, everything above 0.5 is colored increasingly blue.
+If plot = TRUE, a plot will be produced showing each residual at its x,y position, colored according to the residual value. Residuals with 0.5 are colored white, everything below 0.5 is colored increasingly red, everything above 0.5 is colored increasingly blue.
 
 Testing for spatial autocorrelation requires unique x,y values - if you have several observations per location, either use the \link{recalculateResiduals} function to aggregate residuals per location (x and y given as formula, e.g. x = ~x, or as vectors with one value per observation are then aggregated automatically), or extract the residuals from the fitted object, and plot / test each of them independently for spatially repeated subgroups (a typical scenario would be repeated spatial observation, in which case one could plot / test each time step separately for temporal autocorrelation). Note that the latter must be done by hand, outside \link{testSpatialAutocorrelation}.
 }

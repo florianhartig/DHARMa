@@ -14,6 +14,9 @@ testUniformity(simulationOutput, alternative = c("two.sided", "less",
 
 \item{plot}{if TRUE, plots calls \link{plotQQunif} as well.}
 }
+\value{
+an object of class htest, as returned by \link[stats:ks.test]{stats::ks.test}, with the KS statistic D (statistic), p.value, alternative, method and data.name.
+}
 \description{
 This function tests the overall uniformity of the simulated residuals in a DHARMa object.
 }

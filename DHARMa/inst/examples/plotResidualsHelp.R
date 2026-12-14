@@ -9,7 +9,7 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 #############  residual plots  ###############
 
 # Default in DHARMa is to show predictions rank transformed
-# if you want plots based on raw predictions, use rank = F
+# if you want plots based on raw predictions, use rank = FALSE
 plotResiduals(simulationOutput, rank = FALSE)
 
 # smooth scatter plot - default for large datasets with n > 10,000

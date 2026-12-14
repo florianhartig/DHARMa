@@ -26,6 +26,9 @@ testOutliers(simulationOutput, alternative = c("two.sided", "greater",
 
 \item{plotBoostrap}{deprecated, use plotBootstrap instead.}
 }
+\value{
+an object of class htest with the number of outliers (statistic), the number of observations (parameter), the observed outlier frequency (estimate; its name gives the expected frequency), p.value, conf.int (for type = "binomial", the confidence interval of \link[stats:binom.test]{stats::binom.test} for the outlier frequency; for type = "bootstrap", see details), alternative, method, data.name and margin; for type = "binomial" also the expected outlier frequency (null.value).
+}
 \description{
 This function tests if the number of observations outside the simulation envelope (for discrete responses, also a random share of those tied with the most extreme simulations, see details) are larger or smaller than expected
 }
@@ -43,6 +46,43 @@ For this reason, the testOutlier function implements an alternative procedure th
 Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 
 Note that for type = "bootstrap", the reported confidence interval is the 2.5\% - 97.5\% quantile range of the outlier frequencies simulated under H0, not a confidence interval for the observed outlier frequency.
+}
+\examples{
+set.seed(123)
+
+testData = createData(sampleSize = 200, overdispersion = 1, randomEffectVariance = 0)
+fittedModel <- glm(observedResponse ~ Environment1 , family = "poisson", data = testData)
+simulationOutput <- simulateResiduals(fittedModel = fittedModel)
+
+# default outlier test (with plot)
+testOutliers(simulationOutput)
+
+# the default test is binomial, except for some residuals with method = "traditional", see help
+testOutliers(simulationOutput, type = "binomial") 
+testOutliers(simulationOutput, type = "bootstrap") 
+
+# note that default is to test outliers at BOTH margins for both an excess AND a lack
+# of outliers. In the case above, the test reported an excess of outliers (you
+# can see this because expected frequency < observed). Moreover, if we plot the residuals
+
+plotResiduals(simulationOutput, quantreg = FALSE)
+
+# we see that we mostly have an excess of outliers at the upper margin. 
+# Let's see what would have happened if we would just have checked the lower margin
+# (lower margin means residuals < 1/(nSim + 1), i.e. lower tail of the simulation
+# envelope)
+
+testOutliers(simulationOutput, margin = "lower", plot = FALSE)
+
+# Only 3 of the 15 outliers are at the lower margin; this is still more than
+# expected, but most of the excess is at the upper margin
+
+# just for completeness, what would have happened if we would have checked both
+# margins, but just for a lack of outliers (sign of underdispersion)
+
+testOutliers(simulationOutput, alternative = "less", plot = FALSE)
+
+
 }
 \seealso{
 \link{testResiduals}, \link{testUniformity}, \link{testOutliers}, \link{testDispersion}, \link{testZeroInflation}, \link{testGeneric}, \link{testTemporalAutocorrelation}, \link{testSpatialAutocorrelation}, \link{testQuantiles}, \link{testCategorical}

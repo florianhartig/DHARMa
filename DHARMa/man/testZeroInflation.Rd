@@ -11,6 +11,9 @@ testZeroInflation(simulationOutput, ...)
 
 \item{...}{further arguments to \link{testGeneric}.}
 }
+\value{
+an object of class htest, as returned by \link{testGeneric}, with the ratio of the observed to the mean simulated number of zeros (statistic), p.value, alternative, method and data.name.
+}
 \description{
 This function compares the observed number of zeros with the zeros expected from simulations.
 }

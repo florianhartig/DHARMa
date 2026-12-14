@@ -14,19 +14,19 @@ plotResiduals(simulationOutput, form = NULL, quantreg = NULL,
 
 \item{form}{optional predictor(s) against which the residuals should be plotted. Default is the fitted predicted response (fittedPredictedResponse; for binomial models with more than one trial, the expected number of successes). Recommended to specify as formula. Use \code{form = ~.} to plot against all predictors. See details.}
 
-\item{quantreg}{whether to plot quantile regression lines with the quantile test of \link{testQuantiles}, or a smooth spline around the mean (without test). Default NULL chooses T for nObs <= 10000, and F otherwise.}
+\item{quantreg}{whether to plot quantile regression lines with the quantile test of \link{testQuantiles}, or a smooth spline around the mean (without test). Default NULL chooses TRUE for nObs <= 10000, and FALSE otherwise.}
 
-\item{rank}{if T, the values provided in form will be rank transformed. This will usually make patterns easier to spot visually, especially if the distribution of the predictor is skewed. If form is a factor, this has no effect.}
+\item{rank}{if TRUE, the values provided in form will be rank transformed. This will usually make patterns easier to spot visually, especially if the distribution of the predictor is skewed. If form is a factor, this has no effect.}
 
 \item{asFactor}{should a numeric predictor provided in form be treated as a factor. Default is to choose this for < 10 unique values, as long as enough predictions are available to draw a boxplot.}
 
-\item{smoothScatter}{if T, individual residuals are not plotted: for numeric predictors, the scatter plot is replaced by a smooth scatter plot (graphics::smoothScatter()); for categorical predictors, only the boxplot and the outliers are shown. This makes sense when the number of residuals is very large. Default NULL chooses T for nObs > 10000, and F otherwise.}
+\item{smoothScatter}{if TRUE, individual residuals are not plotted: for numeric predictors, the scatter plot is replaced by a smooth scatter plot (graphics::smoothScatter()); for categorical predictors, only the boxplot and the outliers are shown. This makes sense when the number of residuals is very large. Default NULL chooses TRUE for nObs > 10000, and FALSE otherwise.}
 
 \item{jitterPoints}{horizontal jitter of the plotted residuals, to separate residuals with identical predictor values. TRUE = random shift of up to 0.3 times the median distance between neighbouring (rank-transformed, if rank = TRUE) predictor values to either side; for categorical predictors, 0.3 times the distance between neighbouring boxes. A positive number replaces the 0.3; FALSE = no jitter. Default NULL chooses TRUE for categorical and FALSE for numeric predictors. Only the plotted points are jittered, not the values used for tests and quantile regressions. The jitter uses a fixed random seed and does not change the user's random state.}
 
 \item{quantiles}{for a quantile regression, which quantiles should be plotted. Default is 0.25, 0.5, 0.75.}
 
-\item{absoluteDeviation}{if T, switch from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as 2 * abs(res - 0.5)). The purpose of this is to test explicitly for heteroskedasticity, see details.}
+\item{absoluteDeviation}{if TRUE, switch from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as 2 * abs(res - 0.5)). The purpose of this is to test explicitly for heteroskedasticity, see details.}
 
 \item{...}{additional arguments to plot / boxplot. Ignored if several panels are plotted.}
 }
@@ -43,9 +43,9 @@ Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red
 
 To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the quantiles of the residuals deviate from these expectations, in their level or along the predictor, using \link{testQuantiles} (the test does not use the fitted quantile regressions). The plot title shows the result of the combined test for all quantiles; if it is significant, the quantile regressions whose test is also significant are highlighted in red (as default). See the note below to change the color of significant quantile lines.
 
-Overdispersion typically manifests itself as Q1 (0.25) deviating towards 0 and Q3 (0.75) deviating towards 1. Heteroskedasticity manifests itself as non-parallel quantile lines. To diagnose heteroskedasticity and overdispersion, it can be helpful to additionally plot the absolute deviation of the residuals from the mean expectation of 0.5, using the option absoluteDeviation = T. In this case, we would again expect Q1-Q3 quantile lines at 0.25, 0.5, 0.75, but greater dispersion (also locally in the case of heteroskedasticity) always manifests itself in deviations towards 1.
+Overdispersion typically manifests itself as Q1 (0.25) deviating towards 0 and Q3 (0.75) deviating towards 1. Heteroskedasticity manifests itself as non-parallel quantile lines. To diagnose heteroskedasticity and overdispersion, it can be helpful to additionally plot the absolute deviation of the residuals from the mean expectation of 0.5, using the option absoluteDeviation = TRUE. In this case, we would again expect Q1-Q3 quantile lines at 0.25, 0.5, 0.75, but greater dispersion (also locally in the case of heteroskedasticity) always manifests itself in deviations towards 1.
 
-The quantile regression can take some time to calculate, especially for larger datasets. For this reason, quantreg = F can be set to generate a smooth spline instead (without test). This is the default for n > 10000.
+The quantile regression can take some time to calculate, especially for larger datasets. For this reason, quantreg = FALSE can be set to generate a smooth spline instead (without test). This is the default for n > 10000.
 
 If form is specified as a formula, e.g. \code{form = ~ your_predictor}, NAs will be handled automatically (recommended). Transformations in the formula, e.g. \code{form = ~ log(your_predictor)}, are applied; terms with several columns, e.g. \code{poly(x, 2)}, are plotted against the untransformed variable. If \code{form = ~.}, separate plots for all predictors in the model are produced, using the untransformed variables. If \code{form = ~ predictor1 + predictor2}, a separate plot for each specified predictor is produced (e.g. two plots for \code{~ x + I(x^2)}; one plot per variable for interactions such as \code{x*f} or \code{x:f}). If an additional grouping variable is specified, e.g. \code{form = ~ predictor|group}, a separate plot for the predictor within each grouping level is produced. Be careful with this command: if you have many levels, the plot may not display nicely. If you are interested in a specific group, you can use \code{form = ~ predictor|group == "group_level"}, and for several groups \code{form = ~ predictor|group \%in\% c("level1", "level2")}, which produces a separate plot for each of these levels. If form is \strong{not} a formula, e.g. \code{form = data$predictor}, NAs are \strong{not} handled automatically. For phyr and gamm4$mer models, you need to specify form in this way.
 
@@ -68,7 +68,7 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 #############  residual plots  ###############
 
 # Default in DHARMa is to show predictions rank transformed
-# if you want plots based on raw predictions, use rank = F
+# if you want plots based on raw predictions, use rank = FALSE
 plotResiduals(simulationOutput, rank = FALSE)
 
 # smooth scatter plot - default for large datasets with n > 10,000

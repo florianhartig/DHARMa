@@ -24,6 +24,9 @@ simulateLRT(m0, m1, n = 250, seed = 123, plot = TRUE,
 
 \item{...}{additional parameters to pass on to \link{getSimulations}, in particular simulateREs, and to the simulate function of the model object. See \link{getSimulations} for details.}
 }
+\value{
+an object of class htest with the observed log likelihood ratio (statistic, also in observedLRT), p.value, alternative, method and data.name, the models m0 and m1, nObs, nSim, the simulated responses (simulatedResponse), the log likelihood ratios of the refitted models (simulatedLR, NA for failed refits), and, with saveModels = TRUE, the refitted models (saveModels).
+}
 \description{
 This function uses the DHARMa model wrappers to generate simulated likelihood ratio tests (LRTs) for (generalized) linear mixed models based on a parametric bootstrap. The motivation for using a simulated LRT rather than a standard ANOVA or AIC for model selection in mixed models is that df for mixed models are not clearly defined, thus standard ANOVA based on Chi2 statistics or AIC are unreliable, in particular for models with large contributions of REs to the likelihood.
 
@@ -70,6 +73,9 @@ summary(out$saveModels[[2]]$refittedM1) # RE SD = 0, no problem
 # If there are warnings that seem problematic, 
 # could try changing the optimizer or iterations
 }
+}
+\seealso{
+\link{getSimulations}, \link{getRefit}
 }
 \author{
 Florian Hartig

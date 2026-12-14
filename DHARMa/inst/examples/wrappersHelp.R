@@ -24,3 +24,12 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 
 # get data frame that was used to fit the model
 getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)

@@ -23,6 +23,9 @@ getObservedResponse(object, ...)
 
 \item{...}{additional parameters.}
 }
+\value{
+a vector with the observed response, on the scale of the simulations of \link{getSimulations} (e.g. the number of successes for binomial models with more than one trial, 0 / 1 for a factor response).
+}
 \description{
 Extract the response of a fitted model.
 }
@@ -56,6 +59,15 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 
 # get data frame that was used to fit the model
 getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)
 }
 \seealso{
 \link{getRefit}, \link{getSimulations}, \link{getFixedEffects}, \link{getFitted}

@@ -13,6 +13,12 @@ transformQuantiles(res, quantileFunction = qnorm, outlierValue = 7)
 
 \item{outlierValue}{if a quantile function with infinite support (such as qnorm) is used, residuals that are 0/1 (only possible for method = "traditional" or refit = TRUE, see \link{getQuantile}) are mapped to -Inf / Inf. outlierValue allows to convert -Inf / Inf values to an optional min / max value.}
 }
+\value{
+NULL, invisibly; the function only shows a message that it is deprecated.
+}
 \description{
 The purpose of this function was to transform the DHARMa quantile residuals (which have a uniform distribution) to a particular pdf. Since DHARMa 0.3.0, this functionality is integrated in the \link{residuals.DHARMa} function. Please switch to using this function.
+}
+\seealso{
+\link{residuals.DHARMa}
 }

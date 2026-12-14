@@ -87,6 +87,8 @@ DHARMa.ecdf <- function (x)
 #'
 #' Wang, W.-T., Tzeng, S., Fan, Y.-T., & Huang, H.-C. (2026). Calibrated predictive distributions from sample-based generators. arXiv:2609.19035.
 #'
+#' @return a numeric vector of residuals between 0 and 1, one per observation (row of simulations).
+#' @seealso [simulateResiduals], [recalculateResiduals], [testOutliers]
 #' @export
 getQuantile <- function(simulations, observed, integerResponse,
                         method = c("PIT", "traditional"), rotation = NULL){

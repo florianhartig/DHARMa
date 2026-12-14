@@ -92,6 +92,8 @@ weightsWarning = "Model was fit with prior weights. These will be ignored in the
 #' @param object a fitted model.
 #' @param ... additional parameters.
 #'
+#' @return a vector with the observed response, on the scale of the simulations of [getSimulations] (e.g. the number of successes for binomial models with more than one trial, 0 / 1 for a factor response).
+#'
 #' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getRefit], [getSimulations], [getFixedEffects], [getFitted]
@@ -139,6 +141,7 @@ getSimulations <- function (object, nsim = 1, simulateREs = c("conditional", "un
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters.
+#' @return a named numeric vector with the estimated fixed effects (for glmmTMB and GLMMadaptive models, of the conditional / main model).
 #' @example inst/examples/wrappersHelp.R
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFitted]
 #' @export
@@ -158,6 +161,8 @@ getFixedEffects <- function(object, ...){
 #' @details The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB: since version 1.0, glmmTMB has a refit function, but this didn't work, so I switched back to this implementation, which is a hack based on the update function.
 #'
 #' Refits based on update use the data stored in the model if available (e.g. glm, GLMMadaptive), otherwise the data object of the model call, which must not be changed after fitting. If the refit detects that rows or values used in the fit were changed, it stops with an error.
+#'
+#' @return the model refitted to newresp.
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -206,6 +211,8 @@ getPartialRefit.default <- function (object, newresp, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the simulate function of the respective model class.
 #'
+#' @return a numeric vector with the fitted values on the response scale, one per observation.
+#'
 #' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFixedEffects]
@@ -227,6 +234,8 @@ getFitted <- function (object, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to [getFitted].
 #'
+#' @return a numeric vector with the fitted values on the scale of the observed response, one per observation.
+#'
 #' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getFitted], [getObservedResponse], [getSimulations]
@@ -244,6 +253,8 @@ getFittedResponse <- function (object, ...) {
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
+#'
+#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]), and as proportions for binomial models with more than one trial.
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -265,6 +276,7 @@ getResiduals <- function (object, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
 #'
+#' @return a numeric vector with the Pearson residuals, one per observation.
 #' @note Pearson residuals are not supported for `brms` models.
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -282,6 +294,10 @@ getPearsonResiduals <- function (object, ...) {
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on.
+#'
+#' @return the family of the model, usually an object of class family (see [stats::family]); for phylolm and phyloglm models, a list with the element family.
+#'
+#' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFixedEffects], [getFitted]
 #'
@@ -301,6 +317,10 @@ getFamily <- function (object, ...) {
 #'
 #' @note  The data is retrieved from the environment where the model was fit, which is usually your current environment. If you delete the data from the environment or change it after fitting the model this function will probably not work or get the wrong dataset, respectively. For models fitted without data argument, it stops with an error. For spaMM models, the data stored in the model object is returned (only the rows used in the fit, i.e. rows with NAs in model variables are removed).
 #'
+#' @return the data used to fit the model, usually a data.frame.
+#'
+#' @example inst/examples/wrappersHelp.R
+#'
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFixedEffects], [getFitted]
 #'
 #' @author Florian Hartig
@@ -317,6 +337,10 @@ getData <- function (object, ...) {
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on.
+#'
+#' @return a character vector with the names of the predictors (for most model classes, the columns of the model frame except the response).
+#'
+#' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getObservedResponse], [getSimulations], [getRefit], [getFixedEffects], [getFitted]
 #'

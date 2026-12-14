@@ -18,6 +18,9 @@ getQuantile(simulations, observed, integerResponse, method = c("PIT",
 
 \item{rotation}{optional rotation of the residuals: either the covariance matrix of the response (e.g. from \link{getResponseCovariance}), or "estimated", in which case the covariance is estimated from the observed and simulated data. In \link{simulateResiduals} and \link{recalculateResiduals}, "fitted" calculates the covariance with \link{getResponseCovariance}. See details.}
 }
+\value{
+a numeric vector of residuals between 0 and 1, one per observation (row of simulations).
+}
 \description{
 Calculates residual quantiles from a given simulation.
 }
@@ -79,4 +82,7 @@ Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be zero: c
 Bates, S., Candès, E., Lei, L., Romano, Y., & Sesia, M. (2023). Testing for outliers with conformal p-values. The Annals of Statistics 51, 149-178. doi:10.1214/22-AOS2244
 
 Wang, W.-T., Tzeng, S., Fan, Y.-T., & Huang, H.-C. (2026). Calibrated predictive distributions from sample-based generators. arXiv:2609.19035.
+}
+\seealso{
+\link{simulateResiduals}, \link{recalculateResiduals}, \link{testOutliers}
 }

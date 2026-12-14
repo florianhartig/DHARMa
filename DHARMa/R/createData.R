@@ -19,6 +19,7 @@
 #' @param replicates number of datasets to create.
 #' @param hasNA should an NA be added to the environmental predictor (for test purposes).
 #' @return a data.frame with the columns ID, observedResponse (or observedResponse1 and observedResponse0, see binomialTrials), the predictors Environment1, Environment2, ..., group, time, the coordinates x and y, and expectedMean (the inverse link of the linear predictor, e.g. the success probability for binomial data); for replicates > 1, a list of such data.frames.
+#' @seealso [simulateResiduals]
 #' @export
 #' @example /inst/examples/createDataHelp.R
 createData <- function(sampleSize = 100, intercept = 0, fixedEffects = 1,

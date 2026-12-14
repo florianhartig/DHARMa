@@ -2,7 +2,7 @@
 % Please edit documentation in R/DHARMa.R
 \name{createDHARMa}
 \alias{createDHARMa}
-\title{Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations.}
+\title{Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations}
 \usage{
 createDHARMa(simulatedResponse, observedResponse,
   fittedPredictedResponse = NULL, integerResponse = FALSE, seed = 123,
@@ -15,7 +15,7 @@ createDHARMa(simulatedResponse, observedResponse,
 
 \item{fittedPredictedResponse}{optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by \link{testDispersion} (averaged with the mean simulated value). For Bayesian posterior predictive simulations, using the median posterior prediction as fittedPredictedResponse is recommended. If not provided, the mean simulatedResponse will be used.}
 
-\item{integerResponse}{if T, noise will be added at to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in \link{simulateResiduals}, the nature of the data is not automatically detected, so this MUST be set by the user appropriately.}
+\item{integerResponse}{if TRUE, noise will be added to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in \link{simulateResiduals}, the nature of the data is not automatically detected, so this MUST be set by the user appropriately.}
 
 \item{seed}{the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.}
 
@@ -23,8 +23,11 @@ createDHARMa(simulatedResponse, observedResponse,
 
 \item{rotation}{optional rotation of the residual space to remove residual autocorrelation: a covariance matrix of the response (rows and columns in the order of the observations, e.g. from \link{getResponseCovariance}), or "estimated" (covariance estimated from the observed and simulated data). See details in \link{simulateResiduals}, section \emph{Residual autocorrelation} for an extended explanation, and \link{getQuantile} for details.}
 }
+\value{
+an object of class DHARMa (see \link{simulateResiduals}), without a fitted model, which can be used with most plot and test functions of DHARMa (not with those that need the fitted model, e.g. testDispersion(type = "partialRefit")).
+}
 \description{
-Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations.
+Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations
 }
 \details{
 The use of this function is to convert simulated residuals (e.g. from a point estimate, or Bayesian p-values) to a DHARMa object, to make use of the plotting / test functions in DHARMa.
@@ -56,4 +59,7 @@ dharmaRes <- createDHARMa(simulatedResponse = sims,
                           fittedPredictedResponse = predict(fittedModel, type = "response"), 
                           integer = TRUE)
 plot(dharmaRes, quantreg = FALSE)
+}
+\seealso{
+\link{simulateResiduals}, \link{getQuantile}
 }

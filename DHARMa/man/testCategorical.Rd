@@ -16,11 +16,14 @@ testCategorical(simulationOutput, catPred, quantiles = c(0.25, 0.5, 0.75),
 
 \item{plot}{if TRUE, the function will create an additional plot.}
 
-\item{smoothScatter}{if TRUE, individual residuals are not plotted, only the boxplot and the outliers. This makes sense when the number of residuals is very large. Default NULL chooses T for nObs > 10000, and F otherwise.}
+\item{smoothScatter}{if TRUE, individual residuals are not plotted, only the boxplot and the outliers. This makes sense when the number of residuals is very large. Default NULL chooses TRUE for nObs > 10000, and FALSE otherwise.}
 
 \item{jitterPoints}{horizontal jitter of the plotted residuals. TRUE (default) = random shift of up to 0.3 times the distance between neighbouring boxes to either side. A positive number replaces the 0.3; FALSE = no jitter. The jitter uses a fixed random seed and does not change the user's random state.}
 
 \item{...}{additional arguments to boxplot. main, xlim, ylim and horizontal are ignored: the title shows the test results, and the y axis spans 0 to 1.}
+}
+\value{
+a list with the element uniformity, a list with the KS tests per group (details), their p-values (p.value) and the p-values adjusted for multiple testing with \link[stats:p.adjust]{stats::p.adjust} (p.value.cor), and, if catPred has more than one level, the element homogeneity with the result of the Levene test (a data.frame of class anova with Df, F value and Pr(>F)).
 }
 \description{
 This function tests if there are problems in a res ~ group structure. It performs two tests: test for within-group uniformity, and test for between-group homogeneity of variances.

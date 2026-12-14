@@ -14,6 +14,8 @@
 #'
 #' @param x an object with simulated residuals created by [simulateResiduals].
 #' @param ... optional arguments for compatibility with the generic function, no function implemented.
+#' @return x, invisibly; called for printing a short summary of the residuals.
+#' @seealso [simulateResiduals], [residuals.DHARMa]
 #' @export
 print.DHARMa <- function(x, ...){
   cat(paste("Object of Class DHARMa with simulated residuals based on", x$nSim, "simulations with refit =", x$refit , ". See ?DHARMa::simulateResiduals for help."), "\n", "\n")
@@ -34,6 +36,8 @@ print.DHARMa <- function(x, ...){
 #'
 #' @note Some of the papers on simulated quantile residuals transforming the residuals (which are natively uniform) back to a normal distribution. I presume this is because of the larger familiarity of most users with normal residuals. Personally, I never considered this desirable, for the reasons explained in https://github.com/florianhartig/DHARMa/issues/39, but with this function, I wanted to give users the option to plot normal residuals if they so wish.
 #'
+#' @return a numeric vector with the scaled residuals (one per observation, or per group after [recalculateResiduals]), transformed with quantileFunction if provided.
+#' @seealso [simulateResiduals], [getQuantile]
 #' @export
 #' @example inst/examples/simulateResidualsHelp.R
 #'
@@ -71,6 +75,8 @@ residuals.DHARMa <- function(object, quantileFunction = NULL, outlierValues = NU
 #'
 #' Also, note that outliers are particularly concerning if they have a strong influence on the model fit. One could test the influence, for example, by removing them from the data, or by some measures of leverage, e.g. generalizations for Cook's distance as in Pinho, L. G. B., Nobre, J. S., & Singer, J. M. (2015). Cook’s distance for generalized linear mixed models. Computational Statistics & Data Analysis, 82, 126–136. doi:10.1016/j.csda.2014.08.008. At the moment, however, no such function is provided in DHARMa.
 #'
+#' @return the indices of the outliers (return = "index"), or a logical vector with one value per residual (return = "logical"), which is NA for missing residuals.
+#' @seealso [testOutliers], [plotResiduals]
 #' @export
 #'
 outliers <- function(object, lowerQuantile = NULL, upperQuantile = NULL, return = c("index", "logical"), strict = FALSE){
@@ -96,16 +102,18 @@ outliers <- function(object, lowerQuantile = NULL, upperQuantile = NULL, return 
 
 
 
-#' Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations.
+#' Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations
 #'
 #' @param simulatedResponse matrix of observations simulated from the fitted model - row index for observations and column index for simulations.
 #' @param observedResponse true observations.
 #' @param fittedPredictedResponse optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by [testDispersion] (averaged with the mean simulated value). For Bayesian posterior predictive simulations, using the median posterior prediction as fittedPredictedResponse is recommended. If not provided, the mean simulatedResponse will be used.
-#' @param integerResponse if T, noise will be added at to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in [simulateResiduals], the nature of the data is not automatically detected, so this MUST be set by the user appropriately.
+#' @param integerResponse if TRUE, noise will be added to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in [simulateResiduals], the nature of the data is not automatically detected, so this MUST be set by the user appropriately.
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0 and is no longer recommended (it gives a message). For details, see [getQuantile].
 #' @param rotation optional rotation of the residual space to remove residual autocorrelation: a covariance matrix of the response (rows and columns in the order of the observations, e.g. from [getResponseCovariance]), or "estimated" (covariance estimated from the observed and simulated data). See details in [simulateResiduals], section *Residual autocorrelation* for an extended explanation, and [getQuantile] for details.
 #' @details The use of this function is to convert simulated residuals (e.g. from a point estimate, or Bayesian p-values) to a DHARMa object, to make use of the plotting / test functions in DHARMa.
+#' @return an object of class DHARMa (see [simulateResiduals]), without a fitted model, which can be used with most plot and test functions of DHARMa (not with those that need the fitted model, e.g. testDispersion(type = "partialRefit")).
+#' @seealso [simulateResiduals], [getQuantile]
 #' @example inst/examples/createDharmaHelp.R
 #' @export
 createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedResponse = NULL, integerResponse = FALSE, seed = 123,  method = c("PIT", "traditional"), rotation = NULL){

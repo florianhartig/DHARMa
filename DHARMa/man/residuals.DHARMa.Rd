@@ -16,6 +16,9 @@
 
 \item{...}{optional arguments for compatibility with the generic function, no function implemented.}
 }
+\value{
+a numeric vector with the scaled residuals (one per observation, or per group after \link{recalculateResiduals}), transformed with quantileFunction if provided.
+}
 \description{
 Return residuals of a DHARMa simulation
 }
@@ -87,4 +90,7 @@ simulationOutput9 = recalculateResiduals(simulationOutput1, group = ~group, sel 
 # (note: order of rows is based on residuals, not on original dataframe)
 # so be careful with NAs!
 simulationOutput10 = recalculateResiduals(simulationOutput1, sel = 1:20)
+}
+\seealso{
+\link{simulateResiduals}, \link{getQuantile}
 }

@@ -10,13 +10,16 @@ plotQQunif(simulationOutput, testUniformity = TRUE, testOutliers = TRUE,
 \arguments{
 \item{simulationOutput}{a DHARMa simulation output (class DHARMa).}
 
-\item{testUniformity}{if T, the function \link{testUniformity} will be called and the result will be added to the plot.}
+\item{testUniformity}{if TRUE, the function \link{testUniformity} will be called and the result will be added to the plot.}
 
-\item{testOutliers}{if T, the function \link{testOutliers} will be called and the result will be added to the plot.}
+\item{testOutliers}{if TRUE, the function \link{testOutliers} will be called and the result will be added to the plot.}
 
-\item{testDispersion}{if T, the function \link{testDispersion} will be called and the result will be added to the plot.}
+\item{testDispersion}{if TRUE, the function \link{testDispersion} will be called and the result will be added to the plot.}
 
 \item{...}{arguments to be passed on to \link[gap:qqunif]{gap::qqunif}.}
+}
+\value{
+No return value, called for side effects (the plot).
 }
 \description{
 The function produces a uniform quantile-quantile plot from a DHARMa output. Optionally, tests for uniformity, outliers and dispersion can be added.
@@ -37,7 +40,7 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 ######### main plotting function #############
 
 plot(simulationOutput)
-# for all functions, quantreg = T (default) will be more informative
+# for all functions, quantreg = TRUE (default) will be more informative
 # but slower. Alternative:
 
 plot(simulationOutput, quantreg = FALSE)

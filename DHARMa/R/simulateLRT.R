@@ -28,6 +28,9 @@
 #'
 #' Also, note that LRTs may be unreliable when fit with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function.
 #'
+#' @return an object of class htest with the observed log likelihood ratio (statistic, also in observedLRT), p.value, alternative, method and data.name, the models m0 and m1, nObs, nSim, the simulated responses (simulatedResponse), the log likelihood ratios of the refitted models (simulatedLR, NA for failed refits), and, with saveModels = TRUE, the refitted models (saveModels).
+#'
+#' @seealso [getSimulations], [getRefit]
 #' @author Florian Hartig
 #'
 #' @example inst/examples/simulateLRTHelp.R

@@ -21,6 +21,9 @@ testGeneric(simulationOutput, summary, alternative = c("two.sided",
 
 \item{interpretation}{optional character vector shown in the plot title: interpretation of a significant result (p < 0.05) with the observed summary larger / smaller than the simulated mean, and of a non-significant result (length 3), or of a significant and a non-significant result (length 2). Default: "Observed larger than simulated", "Observed smaller than simulated", "No deviation from simulations".}
 }
+\value{
+an object of class htest with the ratio of the observed summary to the mean of the simulated summaries (statistic, named ratioObsSim), p.value, alternative, method (methodName) and data.name.
+}
 \description{
 This function tests if a user-defined summary differs when applied to simulated / observed data.
 }

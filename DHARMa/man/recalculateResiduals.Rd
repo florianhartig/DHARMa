@@ -95,3 +95,6 @@ simulationOutput9 = recalculateResiduals(simulationOutput1, group = ~group, sel 
 # so be careful with NAs!
 simulationOutput10 = recalculateResiduals(simulationOutput1, sel = 1:20)
 }
+\seealso{
+\link{simulateResiduals}, \link{residuals.DHARMa}
+}

@@ -40,6 +40,9 @@ getRefit(object, newresp, ...)
 
 \item{...}{additional parameters to be passed on to the refit or update class that is used to refit the model.}
 }
+\value{
+the model refitted to newresp.
+}
 \description{
 Wrapper to refit a fitted model.
 }
@@ -75,6 +78,15 @@ getRefit(fittedModel, getObservedResponse(fittedModel))
 
 # get data frame that was used to fit the model
 getData(fittedModel)
+
+# family, fixed effects and names of the predictors
+getFamily(fittedModel)
+getFixedEffects(fittedModel)
+getPredictorNames(fittedModel)
+
+# residuals on the response scale and Pearson residuals
+getResiduals(fittedModel)
+getPearsonResiduals(fittedModel)
 }
 \seealso{
 \link{getObservedResponse}, \link{getSimulations}, \link{getFixedEffects}, \link{getPartialRefit}

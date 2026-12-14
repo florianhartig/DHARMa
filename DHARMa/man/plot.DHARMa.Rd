@@ -13,6 +13,9 @@
 
 \item{...}{further options for \link{plotResiduals}. Consider in particular parameters quantreg, rank and asFactor. xlab, ylab and main passed here only change the right panel (the residual plot); use \link{plotResiduals} and \link{plotQQunif} to fully control the labels of the individual plots.}
 }
+\value{
+No return value, called for side effects (the plot).
+}
 \description{
 This S3 function creates standard plots for the simulated residuals contained in an object of class DHARMa, using \link{plotQQunif} (left panel) and \link{plotResiduals} (right panel).
 }
@@ -42,7 +45,7 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 ######### main plotting function #############
 
 plot(simulationOutput)
-# for all functions, quantreg = T (default) will be more informative
+# for all functions, quantreg = TRUE (default) will be more informative
 # but slower. Alternative:
 
 plot(simulationOutput, quantreg = FALSE)

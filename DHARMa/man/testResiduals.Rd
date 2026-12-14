@@ -11,6 +11,9 @@ testResiduals(simulationOutput, plot = TRUE)
 
 \item{plot}{if TRUE, plot functions of the tests are called.}
 }
+\value{
+a list with the results of \link{testUniformity} (uniformity), \link{testDispersion} (dispersion) and \link{testOutliers} (outliers), each an object of class htest.
+}
 \description{
 Calls uniformity, dispersion and outliers tests.
 }

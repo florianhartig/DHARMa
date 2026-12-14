@@ -11,6 +11,9 @@
 
 \item{...}{parameters to pass to the plot function.}
 }
+\value{
+No return value, called for side effects (the plot).
+}
 \description{
 The function plots the result of an object of class DHARMaBenchmark, created by \link{runBenchmarks}.
 }
