@@ -26,7 +26,6 @@ jobs:
           # rjags=?ignore and RcppEigen@0.3.4.0.2: see R-CMD-check.yaml
           extra-packages: |
             any::BH
-            StanHeaders@2.32.10
             RcppEigen@0.3.4.0.2
             local::.
             rjags=?ignore
