@@ -144,6 +144,37 @@ testTemporalAutocorrelation(resCond, time = ~time, plot = FALSE)
 sd(residuals(resCond))
 ```
 
+For simulated data, the true AR1 field is known, which shows where this comes from: the fitted AR1 field (left, first 60 time steps) is smoother than the true field and shrunk towards zero. Because it was fitted to the same observations, the differences between observations and conditional fitted values (right) are narrower than the noise that the conditional simulations add (normal with sd = `sigma(fit)`), and consecutive differences are negatively correlated.
+
+```{r figShrinkage, echo = FALSE, fig.width = 7, fig.height = 3.5, eval = hasGlmmTMB}
+cols = c(obs = "grey55", true = "black", fitted = "#D55E00")
+b = fixef(fit)$cond
+fittedField = as.numeric(ranef(fit)$cond$group[1, ])   # in the order of levels(dat$timeF) = time
+obsMinusFixed = dat$y - (b[1] + b[2] * dat$x)           # observations minus fitted fixed effects
+condResid = dat$y - fitted(fit)                         # observations minus conditional fitted values
+show = dat$time <= 60
+
+layout(matrix(1:2, 1), widths = c(1.8, 1.2))
+op = par(mar = c(3.5, 4, 2, 0.5), mgp = c(2.2, 0.7, 0), las = 1, cex.main = 1, font.main = 1)
+plot(dat$time[show], obsMinusFixed[show], pch = 16, cex = 0.7, col = cols["obs"],
+     ylim = c(-2.8, 3.2), xlab = "Time", ylab = "Observed - fixed effects", main = "True and fitted AR1 field")
+abline(h = 0, col = "grey80")
+lines(dat$time[show], dat$ar[show], col = cols["true"], lwd = 2)
+lines(dat$time[show], fittedField[show], col = cols["fitted"], lwd = 2)
+legend("topright", c("observed - fixed effects", "true field", "fitted field"),
+       col = cols, pch = c(16, NA, NA), lwd = c(NA, 2, 2), bty = "n", cex = 0.75)
+hist(condResid, breaks = 20, freq = FALSE, col = "#D55E0066", border = "white",
+     xlim = c(-3, 3), ylim = c(0, 0.85), xlab = "Observed - fitted", main = "Conditional residuals")
+curve(dnorm(x, sd = sigma(fit)), add = TRUE, lwd = 2, lty = 2)
+legend("topleft", c(sprintf("observed - fitted, sd %.2f", sd(condResid)),
+                    sprintf("  lag-1 r = %.2f", cor(condResid[-1], condResid[-n])),
+                    sprintf("simulated noise, sd %.2f", sigma(fit))),
+       fill = c("#D55E0066", NA, NA), border = c("white", NA, NA), lty = c(NA, NA, 2),
+       lwd = c(NA, NA, 2), bty = "n", cex = 0.7)
+par(op)
+layout(1)
+```
+
 A further problem occurs if the model has one latent AR1 value per observation (as in this example): the AR1 variance and the residual variance are then only weakly identifiable, and the residual variance can be estimated close to zero (check `sigma(fit)`; here, it is 0.80, see above, close to the true 0.7). Conditional simulations then contain almost no noise, and the conditional residuals become meaningless (see [issue #527](https://github.com/florianhartig/DHARMa/issues/527)).
 
 **Unconditional residuals.** The residuals keep the positive autocorrelation that the model describes, and the test rejects the correct model as it did for `fit0`:
@@ -157,10 +188,28 @@ testTemporalAutocorrelation(resUncond, time = ~time, plot = FALSE)
 
 With `rotation = "fitted"`, DHARMa calculates the covariance of the response implied by the fitted model with `getResponseCovariance()` and rotates the observed and unconditionally simulated data with it. For a Gaussian model, this is the covariance of the AR1 random effect plus the residual variance:
 
-```{r, fig.height=3.5, eval = hasGlmmTMB}
+```{r, eval = hasGlmmTMB}
 resRot = simulateResiduals(fit, simulateREs = "unconditional",
                            rotation = "fitted")
-testTemporalAutocorrelation(resRot, time = ~time)
+testTemporalAutocorrelation(resRot, time = ~time, plot = FALSE)
+```
+
+The figure compares the autocorrelation functions of the three types of residuals for the same, correct AR1 model: the conditional residuals are negatively autocorrelated at lag 1, the unconditional residuals keep the slowly decaying positive autocorrelation of the AR1 process, and the rotated residuals show no autocorrelation (dashed lines: approximate 95 % bounds for independent residuals).
+
+```{r figThreeTypes, echo = FALSE, fig.width = 7, fig.height = 2.6, eval = hasGlmmTMB}
+cols = c(Conditional = "#D55E00", Unconditional = "#0072B2", Rotated = "#009E73")
+resList = list(Conditional = resCond, Unconditional = resUncond, Rotated = resRot)
+op = par(mfrow = c(1, 3), mar = c(3.5, 4, 2, 0.5), mgp = c(2.2, 0.7, 0), las = 1,
+         cex.main = 1, font.main = 1)
+for (type in names(resList)) {
+  r = residuals(resList[[type]])[order(dat$time)]
+  a = acf(r, lag.max = 15, plot = FALSE)$acf[-1]  # without lag 0
+  plot(1:15, a, type = "h", lwd = 3, col = cols[type], ylim = c(-0.4, 0.6),
+       xlab = "Lag", ylab = "Autocorrelation", main = type)
+  abline(h = 0)
+  abline(h = c(-1, 1) * qnorm(0.975) / sqrt(length(r)), col = "grey60", lty = 2)
+}
+par(op)
 ```
 
 `rotation = "fitted"` is currently available for glmmTMB models with Gaussian (identity or log link), Poisson and negative binomial (log link) families, without zero-inflation and prior weights; see `?getResponseCovariance`. For other models, you can pass a covariance matrix to `rotation` (see [Supplying a covariance matrix](#supplying-a-covariance-matrix)) or use `rotation = "estimated"` (below).
@@ -168,6 +217,29 @@ testTemporalAutocorrelation(resRot, time = ~time)
 The rotated residuals can be used for the other DHARMa tests and plots as well, e.g. `plot(resRot)`. If several tests are run on the same residuals (e.g. those in `plot()` and an autocorrelation test), the chance that at least one rejects a correct model grows with the number of tests, so a single weakly significant result is weak evidence against the model.
 
 A rotated residual is a combination of the observation and all observations before it in the data, i.e. it is the part of the observation that is not predictable from the previous ones. For an AR1 model, the rotation corresponds to the standardized one-step-ahead prediction error. Patterns against predictors are therefore slightly smeared compared to unrotated residuals.
+
+The figure shows the rotation for the AR1 example: before the rotation, consecutive observations (minus the fitted fixed effects) are positively correlated; after the transformation with the inverse Cholesky factor of the fitted covariance, they are approximately uncorrelated with unit variance (raw rotated values, before DHARMa converts them to residuals between 0 and 1). Correlation and scale are removed partly by construction, because the covariance was fitted to the same data (see [Gaussian models: conservative tests](#gaussian-models-conservative-tests)).
+
+```{r figRotation, echo = FALSE, fig.width = 7, fig.height = 3.5, eval = hasGlmmTMB}
+cols = c(before = "#0072B2", after = "#009E73")
+b = fixef(fit)$cond
+e = dat$y - (b[1] + b[2] * dat$x)                       # observations minus fitted fixed effects
+L = t(chol(getResponseCovariance(fit)))                 # Sigma = L %*% t(L)
+eRot = as.numeric(forwardsolve(L, e))                   # rotated: L^-1 e
+lagPlot = function(v, col, main, lab) {
+  lim = c(-1, 1) * max(abs(c(e, eRot)))  # same scale in both panels
+  plot(v[-length(v)], v[-1], pch = 16, cex = 0.7, col = col, xlim = lim, ylim = lim, asp = 1,
+       xlab = paste(lab, "at t"), ylab = paste(lab, "at t + 1"), main = main)
+  abline(h = 0, v = 0, col = "grey80")
+  legend("topleft", sprintf("r = %.2f, sd = %.2f", cor(v[-length(v)], v[-1]), sd(v)),
+         bty = "n", cex = 0.8)
+}
+op = par(mfrow = c(1, 2), mar = c(3.5, 4, 2, 0.5), mgp = c(2.2, 0.7, 0), las = 1,
+         cex.main = 1, font.main = 1)
+lagPlot(e, cols["before"], "Before rotation", "Observed - fixed effects")
+lagPlot(eRot, cols["after"], "After rotation", "Rotated value")
+par(op)
+```
 
 ## Interpreting tests on rotated residuals
 
@@ -214,7 +286,7 @@ A significant test on rotated residuals suggests that the fitted covariance stru
 
 ## When `rotation = "fitted"` is not available
 
-For models not covered by `rotation = "fitted"`, there are two alternatives: rotation with a covariance estimated from the simulations, or with a covariance matrix of the response that you calculate from the fitted parameters. Both require simulations that contain the fitted covariance, i.e. unconditional simulations, which DHARMa supports e.g. for spaMM and lme4 (see the [table](#covariance-structures-and-packages)). For packages with conditional simulations only (mgcv, brms with `gr(..., cov = )`), rotation is therefore not possible. For 'phylolm', the situation is reversed: its simulations always contain the phylogenetic covariance, so supply the covariance matrix to `rotation`.
+For models not covered by `rotation = "fitted"`, there are two alternatives: rotation with a covariance estimated from the observed and simulated data, or with a covariance matrix of the response that you calculate from the fitted parameters. Both require simulations that contain the fitted covariance, i.e. unconditional simulations, which DHARMa supports e.g. for spaMM and lme4 (see the [table](#covariance-structures-and-packages)). For packages with conditional simulations only (mgcv, brms with `gr(..., cov = )`), rotation is therefore not possible. For 'phylolm', simulations always contain the phylogenetic covariance (`simulateREs` has no effect), so both alternatives can be used.
 
 ### Rotation with an estimated covariance
 
