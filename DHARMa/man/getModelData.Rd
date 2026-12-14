@@ -4,14 +4,16 @@
 \alias{getModelData}
 \title{Get the data used in the model fit, in the order of the residuals}
 \usage{
-getModelData(fittedModel, vars = NULL)
+getModelData(fittedModel, vars = NULL, allRows = FALSE)
 }
 \arguments{
 \item{fittedModel}{a fitted model}
 
 \item{vars}{the names of the variables needed.}
+
+\item{allRows}{if TRUE, also the rows not used in the fit.}
 }
 \description{
-Takes the model frame if \code{vars} are given and all of them are in the model frame. Otherwise, takes the copy of the data stored in the model (e.g. glm, GLMMadaptive, spaMM, brms) if it contains all variables in \code{vars}, or else the data from the environment (\link{getData}), and checks them against the model frame. For models fitted without data, the model frame is used.
+Takes the model frame if \code{vars} are given and all of them are in the model frame. Otherwise, takes the copy of the data stored in the model (e.g. glm, GLMMadaptive, spaMM, brms) if it contains all variables in \code{vars}, or else the data from the environment (\link{getData}), and checks them against the model frame. For models fitted without data, the model frame is used. With \code{allRows = TRUE} (for refits), all rows of the data are returned in their original order, or NULL for models fitted without data.
 }
 \keyword{internal}

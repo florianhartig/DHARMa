@@ -12,6 +12,6 @@ getRefitData(object, newresp)
 \item{newresp}{the new response.}
 }
 \description{
-Internal helper for \link{getRefit}. Returns a list with the model data (see \link{getModelData}), restricted to the rows used in the fit, with the new response in column \code{.DHARMa_response}, and the formula with this column as response.
+Internal helper for \link{getRefit}. Returns a list with all rows of the model data (see \link{getModelData}), with the new response in column \code{.DHARMa_response} (NA in rows not used in the fit), and the formula with this column as response. The refit removes the same rows as the fit (subset, NAs), and terms such as poly() or scale() are computed on the same rows as in the fit.
 }
 \keyword{internal}

@@ -528,7 +528,6 @@ getPredictorNames.default <- function (object,...){
 #' @export
 getRefit.lm <- function(object, newresp, ...){
   refitData = getRefitData(object, newresp)
-  object$call$subset = NULL # fixes #599 (subset would be applied twice)
   object$call$model = NULL # #612 (with model = FALSE, model.frame() of the refit cannot find refitData)
   update(object, formula. = refitData$formula, data = refitData$data, ...)
 }
@@ -536,20 +535,40 @@ getRefit.lm <- function(object, newresp, ...){
 # fixes #351 (variables in offsets) and #571 (transformed and cbind() responses, models without data)
 #' Data and formula for refitting a model to a new response
 #'
-#' Internal helper for [getRefit]. Returns a list with the model data (see [getModelData]), restricted to the rows used in the fit, with the new response in column `.DHARMa_response`, and the formula with this column as response.
+#' Internal helper for [getRefit]. Returns a list with all rows of the model data (see [getModelData]), with the new response in column `.DHARMa_response` (NA in rows not used in the fit), and the formula with this column as response. The refit removes the same rows as the fit (subset, NAs), and terms such as poly() or scale() are computed on the same rows as in the fit.
 #'
 #' @param object a fitted model.
 #' @param newresp the new response.
 #' @keywords internal
 getRefitData <- function(object, newresp){
-  newData = getModelData(object)
+  mf = getModelFrame(object)
+  rows = rownames(mf)
+  s = getCall(object)$subset
   f = formula(object)
+  newData = getModelData(object, allRows = TRUE) # fixes #636 (terms computed on the rows of the fit only)
+  if(is.null(newData)){ # models without data
+    newData = mf
+    n = tryCatch(NROW(eval(f[[2]], environment(f))), error = function(e) nrow(mf))
+    # fixes #601 (rows removed: the model frame lacks e.g. z of log(z), which has more rows): only the response; all other
+    # variables are taken from the environment of the formula, as in the fit. Rows of the fit as in model.frame(): subset, then na.action
+    if(n != nrow(mf)){
+      pos = seq_len(n)
+      if(!is.null(s)) pos = pos[eval(s, environment(f))]
+      if(!is.null(naa <- attr(mf, "na.action"))) pos = pos[-naa]
+      if(length(pos) != nrow(mf) || anyDuplicated(pos)) stop("DHARMa: unable to find the rows used in the fit of this model fitted without data argument. Please fit the model with the data argument.", call. = FALSE)
+      rows = as.character(pos)
+      newData = data.frame(row.names = seq_len(n))
+    }
+  }
+  # subset is applied again in the refit: stop if it selects other rows, e.g. because the data were changed after fitting
+  if(!is.null(s) && !all(rows %in% tryCatch(rownames(newData[eval(s, newData, environment(f)), , drop = FALSE]), error = function(e) rows))) stop("DHARMa: the subset of the fitted model selects other rows than in the fit, e.g. because the data were changed after fitting or the subset is random. Restore the data or fit the model again with a fixed subset.", call. = FALSE)
   # expand '.' while the original response is on the left-hand side, so that it is not included in '.'
   if("." %in% all.vars(f)) f = formula(terms(f, data = newData))
   f[[2]] = quote(.DHARMa_response)
   # Hack to make the factor binomial case work
   if(is.factor(newresp)) newresp = as.numeric(newresp) - 1
-  newData$.DHARMa_response = newresp
+  i = match(rownames(newData), rows)
+  newData$.DHARMa_response = if(is.matrix(newresp)) newresp[i, , drop = FALSE] else newresp[i]
   return(list(data = newData, formula = f))
 }
 
@@ -714,7 +733,6 @@ noOptimizer <- function(par, fn, lower, upper, control = list(), ...){
 #' @export
 getPartialRefit.merMod <- function(object, newresp, ...) {
   refitData = getRefitData(object, newresp)
-  object@call$subset = NULL # fixes #599 (subset would be applied twice)
   start = list(theta = lme4::getME(object, "theta"))
   # lmer profiles the fixed effects; glmer with nAGQ = 0 does not accept them as start values
   if(lme4::isLMM(object)) control = lme4::lmerControl(optimizer = noOptimizer, calc.derivs = FALSE)
@@ -767,7 +785,6 @@ getRefit.glmmTMB <- function(object, newresp, ...){
   # fixes #664: update() evaluated the call from within DHARMa, so e.g. a propto() matrix named C was taken to be stats::C.
   # New arguments are inserted as values, and the call is evaluated in the environment of the model formula.
   call = getCall(object)
-  call$subset = NULL # as in getRefit.lm (#599)
   call$formula = refitData$formula
   call$data = refitData$data
   extras = list(...)

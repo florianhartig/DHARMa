@@ -256,6 +256,42 @@ test_that("refitting to the observed response reproduces the fit (#571, #599, #6
   expect_equal(refitCoef(m, spaMM::fixef), spaMM::fixef(m), tolerance = 1e-6)
 })
 
+test_that("refits keep all rows of the data, for models with NA rows or subset (#601, #636)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(2)
+  refitCoef = function(m, fix = coef) unlist(fix(getRefit(m, model.response(model.frame(m)))))
+  fixTMB = function(m) glmmTMB::fixef(m)$cond
+  x = runif(100); z = runif(100, 1, 3); area = runif(100, 1, 2); y = rpois(100, exp(1 + x))
+  z[c(3, 7)] = NA
+  # models without data: z is not in the model frame, and has more values than the model frame (#601)
+  m = glm(y ~ x + log(z), family = poisson)
+  expect_equal(refitCoef(m), coef(m))
+  m = glm(setNames(y, rep(c("a", "b"), 50)) ~ x + log(z), family = poisson, subset = x > 0.2)
+  expect_equal(refitCoef(m), coef(m))
+  # without removed rows, the model frame is used, also if x was changed after fitting
+  m = glm(y ~ x, family = poisson)
+  x0 = x; x = x + 5
+  expect_equal(refitCoef(m), coef(m))
+  x = x0
+  # models with data and NA rows: offset, weights and predictors outside the data (#601)
+  d = data.frame(x, z, y, g = factor(rep(1:10, 10)))
+  m = glm(y ~ log(z), offset = log(area), weights = area, family = poisson, data = d)
+  expect_equal(refitCoef(m), coef(m))
+  m = glmmTMB::glmmTMB(y ~ log(z) + (1|g), offset = log(area), family = poisson, data = d)
+  expect_equal(refitCoef(m, fixTMB), fixTMB(m))
+  # terms computed on all rows, before subset and NA rows are removed (#636)
+  for(f in list(y ~ poly(x, 2), y ~ scale(x) + z, y ~ splines::ns(x, 3))){
+    m = glm(f, family = poisson, data = d, subset = 1:80)
+    expect_equal(refitCoef(m), coef(m), info = deparse(f))
+  }
+  m = glmmTMB::glmmTMB(y ~ poly(x, 2) + (1|g), family = poisson, data = d, subset = 1:80)
+  expect_equal(refitCoef(m, fixTMB), fixTMB(m))
+  # subset by position after rows of the data were removed
+  m = lm(y ~ x, data = d, subset = 50:100)
+  d = d[-(1:5), ]
+  expect_error(refitCoef(m), "selects other rows")
+})
+
 test_that("getFixedEffects works for subclasses of merMod (e.g. lmerModLmerTest)", {
   testData = createData(sampleSize = 100, family = gaussian())
   # a subclass defined here instead of lmerTest, which is not in Suggests
