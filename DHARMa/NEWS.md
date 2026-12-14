@@ -12,13 +12,13 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
 
-* DHARMa no longer imports the package gap, which brought about 40 further packages into a DHARMa installation: `plotQQunif()` now draws the QQ plot with base R (same plot as before). Its arguments `xlab` and `ylab` now work; the gap-specific options `logscale`, `type`, `base`, `ci` and `alpha` are ignored with a warning; `lcol` still sets the colour of the 1:1 line (#648).
+* DHARMa no longer imports the package gap, which brought about 40 further packages into a DHARMa installation: `plotQQunif()` now draws the QQ plot with base R (same plot as before). Its arguments `xlab` and `ylab` now work; the gap-specific options `logscale`, `type`, `base`, `ci` and `alpha` are ignored with a warning; `lcol` still sets the color of the 1:1 line (#648).
 
 ## Bugfixes
 
 * `createDHARMa()` and `recalculateResiduals()`: random numbers drawn in the arguments of the call (e.g. `createDHARMa(matrix(rnorm(100), 10), rnorm(10))` or `group = sample(...)`) are no longer affected by the `seed` argument, so repeated calls no longer give identical data (#661).
 
-* `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so a failed refit no longer also triggers the warning about optimizer convergence (#592).
+* `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so failed refits no longer also trigger the warning about optimizer convergence (#592).
 
 * `simulateLRT()`: if some refits fail, the p-value is now calculated from the successful refits with a warning (before: p-value NA without warning); if all refits fail, it stops with the refit error (before: an unclear error from `hist()`) (#642).
 

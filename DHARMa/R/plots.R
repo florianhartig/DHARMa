@@ -98,7 +98,7 @@ plotSimulatedResiduals <- function(simulationOutput, ...){
 #' @param testDispersion if T, the function [testDispersion] will be called and the result will be added to the plot.
 #' @param ... graphical arguments passed on to [stats::qqplot], e.g. main, xlab, pch or col.
 #'
-#' @details The function plots the sorted residuals against the expected quantiles (1:n)/(n+1) of a uniform distribution, with a 1:1 line, and overlays tests for particular distributional problems as specified. Until DHARMa 0.5.1, the plot was drawn with gap::qqunif(); its options logscale, type, base, ci and alpha are no longer available (lcol still sets the colour of the 1:1 line).
+#' @details The function plots the sorted residuals against the expected quantiles (1:n)/(n+1) of a uniform distribution, with a 1:1 line, and overlays tests for particular distributional problems as specified. Until DHARMa 0.5.1, the plot was drawn with gap::qqunif(); its options logscale, type, base, ci and alpha are no longer available (lcol still sets the color of the 1:1 line).
 #' When tests are displayed, significant p-values are highlighted in the color red by default. This can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R
