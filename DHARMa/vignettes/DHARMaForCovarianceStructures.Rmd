@@ -117,11 +117,7 @@ testTemporalAutocorrelation(resRot, time = ~time)
 
 `rotation = "fitted"` is currently available for glmmTMB models with Gaussian (identity or log link), Poisson and negative binomial (log link) families, without zero-inflation and prior weights; see `?getResponseCovariance`. For other models, you can pass a covariance matrix to `rotation` (see [Supplying a covariance matrix](#supplying-a-covariance-matrix)) or use `rotation = "estimated"` (below).
 
-The rotated residuals can be used for the other DHARMa tests and plots as well:
-
-```{r, fig.height=4.5, eval = hasGlmmTMB}
-plot(resRot)
-```
+The rotated residuals can be used for the other DHARMa tests and plots as well, e.g. `plot(resRot)`.
 
 Two remarks on interpreting rotated residuals:
 
