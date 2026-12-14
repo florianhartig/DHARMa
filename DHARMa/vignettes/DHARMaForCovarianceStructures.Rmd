@@ -1,6 +1,6 @@
 ---
 title: "DHARMa for models with covariance structures"
-author: "Florian Hartig, Theoretical Ecology, University of Regensburg [website](https://www.uni-regensburg.de/biologie-vorklinische-medizin/forschen/arbeitsgruppen/ag-hartig/team/prof-dr-florian-hartig)"
+author: "Florian Hartig and Cosmina Werneke, Theoretical Ecology, University of Regensburg [website](https://www.uni-regensburg.de/biologie-vorklinische-medizin/forschen/arbeitsgruppen/ag-hartig/team/prof-dr-florian-hartig)"
 date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
