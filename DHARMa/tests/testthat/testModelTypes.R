@@ -640,13 +640,20 @@ test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops
               set.seed(2)
               expect_equal(simulations, updatePhylo(fittedModel, boot = 3, save = TRUE)$bootdata, ignore_attr = TRUE)
             }
-            # OU with measurement error and tips without data, on an ultrametric tree: simulations equal the bootstrap data of phylolm
+            # simulations equal the bootstrap data of phylolm for all models whose steps are copied (OU only on
+            # ultrametric trees, see getSimulations.phylolm), also with measurement error and tips without data
             ultrametricTree = ape::rcoal(40, tip.label = tree$tip.label)
-            fittedModel = suppressWarnings(phylolm::phylolm(y ~ x, data = dat[-(1:3), ], phy = ultrametricTree, model = "OUfixedRoot", measurement_error = TRUE))
-            set.seed(2)
-            simulations = getSimulations(fittedModel, nsim = 3)
-            set.seed(2)
-            expect_equal(simulations, suppressWarnings(updatePhylo(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
+            fits = list(phylolm::phyloglm(yb ~ x, data = dat, phy = tree, method = "logistic_MLE"),
+                        phylolm::phylolm(y ~ x, data = dat[-(1:3), ], phy = ultrametricTree, model = "OUfixedRoot", measurement_error = TRUE),
+                        phylolm::phylolm(y ~ x, data = dat, phy = ultrametricTree, model = "OUrandomRoot"))
+            fits = c(fits, lapply(c("BM", "kappa", "delta", "EB"), function(m) phylolm::phylolm(y ~ x, data = dat, phy = tree, model = m)))
+            for(fittedModel in suppressWarnings(fits)){
+              set.seed(2)
+              simulations = getSimulations(fittedModel, nsim = 3)
+              set.seed(2)
+              expect_equal(simulations, suppressWarnings(updatePhylo(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
+            }
+            fittedModel = fits[[2]]
             expect_error(getSimulations(fittedModel, nsim = 3), NA)
             ultrametricTree = ape::rcoal(40)
             expect_error(getSimulations(fittedModel, nsim = 3), "does not match the tree used for fitting")
