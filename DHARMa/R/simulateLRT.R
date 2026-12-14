@@ -66,9 +66,9 @@ simulateLRT<-function(m0, m1, n = 250, seed = 123, plot = TRUE, suppressWarnings
   out$simulatedResponse = getSimulations(m0, nsim = n, type = "refit", ...)
 
   out$simulatedLR = rep(NA, n)
-  lastError = NULL
 
   if(saveModels == TRUE) out$saveModels = list()
+  lastError = NULL
 
   for (i in 1:n){
 
