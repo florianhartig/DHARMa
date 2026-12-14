@@ -63,6 +63,8 @@ checkModel <- function(fittedModel, stop = FALSE){
     stop("DHARMa: simulations of GLMMadaptive beta.binomial() models with more than one trial are wrong in GLMMadaptive < 0.9-9; please update GLMMadaptive.")
   }
 
+  # fixes #478 (phylolm provides no simulations for poisson_GEE)
+  if(inherits(fittedModel, "phyloglm") && fittedModel$method == "poisson_GEE") stop("DHARMa: phyloglm models with method = \"poisson_GEE\" are not supported. A GEE specifies only the mean and variance, not a distribution from which DHARMa could simulate, and phylolm provides no simulations for this method. See https://github.com/florianhartig/DHARMa/issues/339")
   # see #339 (GEE objects inherit glm methods, but simulations ignore the GEE structure)
   if(inherits(fittedModel, "gee")) warning("DHARMa: GEE models are not supported. Simulations (if they run at all) are drawn from the marginal GLM and ignore the working correlation and the scale parameter. Plots of residuals against fitted values and predictors can show problems in the mean structure, but the tests assume independent data with the GLM dispersion and will therefore flag overdispersion and within-cluster correlation that the GEE accounts for. See https://github.com/florianhartig/DHARMa/issues/339")
 }
@@ -501,11 +503,16 @@ getFamily.default <- function (object,...){
 #' @rdname getData
 #' @export
 getData.default <- function (object,...){
+  getCallArg(object, "data", "DHARMa::getData: cannot locate the original data of the fitted model, probably because you are fitting your model inside a function or without a data argument.")
+}
+
+# Evaluates an argument of the model call in the environment of the formula, else in the calling frames (#478: models fitted inside a function)
+getCallArg <- function(object, arg, msg, check = function(x) TRUE){
   for (e in c(list(environment(formula(object))), rev(sys.frames()))) {
-    out = tryCatch(eval(getCall(object)$data, envir = e), error = function(e) NULL)
-    if (!is.null(out) && !is.function(out)) return(out) # fixes #621 (e.g. utils::data for models fitted inside a function)
+    out = tryCatch(eval(getCall(object)[[arg]], envir = e), error = function(e) NULL)
+    if (!is.null(out) && !is.function(out) && check(out)) return(out) # fixes #621 (e.g. utils::data for models fitted inside a function)
   }
-  stop("DHARMa::getData: cannot locate the original data of the fitted model, probably because you are fitting your model inside a function or without a data argument.")
+  stop(msg)
 }
 
 #' @rdname getPredictorNames
@@ -1026,8 +1033,13 @@ getSimulations.phylolm <- function(object, nsim = 1, simulateREs = c("conditiona
   type <- match.arg(type)
   simulateREs <- match.arg(simulateREs)
 
-  fitBoot = update(object, boot = nsim, save = T, ...)
-  out = fitBoot$bootdata
+  # fixes #478: draws as in the bootstrap of phylolm(), without its refits. For OU models on non-ultrametric trees, the
+  # bootstrap extends the external edges (sometimes to negative lengths); simulations here use the tree of the fit.
+  model = if(object$model %in% c("OUrandomRoot", "OUfixedRoot")) "OU" else object$model
+  parameters = list(sigma2 = object$sigma2)
+  if(!model %in% c("BM", "trend")) parameters[[switch(model, OU = "alpha", EB = "rate", model)]] = unname(object$optpar)
+  out = object$fitted.values + phylolm::rTrait(n = nsim, phy = getPhylo(object), model = model, parameters = parameters)
+  if(isTRUE(object$sigma2_error > 0)) out = out + stats::rnorm(nsim * length(object$y), sd = sqrt(object$sigma2_error))
 
   if(type == "normal"){
     if(!is.matrix(out)) out = data.matrix(out)
@@ -1040,7 +1052,43 @@ getSimulations.phylolm <- function(object, nsim = 1, simulateREs = c("conditiona
 
 #' @rdname getRefit
 #' @export
-getRefit.phylolm <- function(object, newresp, ...) getRefit.lm(object, newresp, ...)
+getRefit.phylolm <- function(object, newresp, ...){
+  refitData = getRefitData(object, newresp)
+  updatePhylo(object, formula = refitData$formula, data = refitData$data, ...)
+}
+
+# fixes #478 (models fitted inside a function): update() would evaluate the call outside that function. The arguments
+# of the call (tree, data, model, ...) are therefore located as in getData() and evaluated in a new environment.
+updatePhylo <- function(object, ...){
+  call = getCall(object)
+  args = list(...)
+  vals = list()
+  for(a in setdiff(names(call)[-1], c("", "formula", "data", names(args)))){
+    if(is.language(call[[a]])) vals[[a]] = getCallArg(object, a, paste0("DHARMa: cannot locate the argument ", a, " of the fitted model, probably because you are fitting your model inside a function."), check = function(x) a != "phy" || inherits(x, "phylo"))
+  }
+  vals$formula = formula(object)
+  if(!is.null(call$data)) vals$data = getModelData(object)
+  vals[names(args)] = args
+  env = new.env(parent = environment(formula(object)))
+  environment(vals$formula) = env # also for later refits of the new model
+  for(a in names(vals)){ # names that cannot clash with variables of the formula
+    assign(paste0(".DHARMa_", a), vals[[a]], envir = env)
+    call[[a]] = as.name(paste0(".DHARMa_", a))
+  }
+  eval(call, env)
+}
+
+# tree of a phylolm or phyloglm model as used in the fit (without tips without data, in pruningwise order)
+getPhylo <- function(object){
+  phy = getCallArg(object, "phy", "DHARMa: cannot locate the tree (argument phy) of the fitted model, probably because you are fitting your model inside a function.", check = function(x) inherits(x, "phylo"))
+  tips = names(object$fitted.values)
+  if(all(tips %in% phy$tip.label)){
+    if(length(tips) < length(phy$tip.label)) phy = ape::drop.tip(phy, setdiff(phy$tip.label, tips))
+    ok = identical(phy$tip.label, tips)
+  } else ok = length(tips) == length(phy$tip.label) # data without names: same order as the tips
+  if(!ok) stop("DHARMa: the tree found for the fitted model does not match the tree used for fitting, probably because it was changed after fitting. Restore it or fit the model again.")
+  stats::reorder(phy, "pruningwise")
+}
 
 
 
@@ -1075,9 +1123,23 @@ getSimulations.phyloglm <- function(object, nsim = 1,
                                     simulateREs = c("conditional", "unconditional", "user-specified"),
                                     type = c("normal", "refit"), ...){
   type <- match.arg(type)
+  if(object$method == "poisson_GEE") checkModel(object) # stops
 
-  fitBoot = update(object, boot = nsim, save = T, ...)
-  out = fitBoot$bootdata
+  # fixes #478: draws as in the bootstrap of phyloglm(), without its refits, with the tips extended as in phyloglm()
+  phy = getPhylo(object)
+  n = length(phy$tip.label)
+  dis = phylolm::pruningwise.distFromRoot(phy)[1:n]
+  D = max(dis) - dis
+  D = D - mean(D)
+  external = phy$edge[, 2] <= n
+  phy$edge.length[external] = phy$edge.length[external] + D[phy$edge[external, 2]]
+  X = object$X
+  beta = object$coefficients
+  if(ncol(X) == 1 && any(X != 1)){ # y ~ x - 1, which rbinTrait() (and phyloglm's bootstrap) would treat as an intercept
+    X = cbind(0, X)
+    beta = c(0, beta)
+  }
+  out = phylolm::rbinTrait(n = nsim, phy = phy, beta = beta, alpha = object$alpha, X = if(ncol(X) == 1) NULL else X, model = "LogReg")
 
   if(type == "normal"){
     if(!is.matrix(out)) out = data.matrix(out)
@@ -1092,8 +1154,7 @@ getSimulations.phyloglm <- function(object, nsim = 1,
 #' @rdname getRefit
 #' @export
 getRefit.phyloglm <- function(object, newresp, ...){
-  refitData = getRefitData(object, newresp)
-  update(object, formula. = refitData$formula, data = refitData$data, ...)
+  getRefit.phylolm(object, newresp, ...)
 }
 
 
