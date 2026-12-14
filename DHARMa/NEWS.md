@@ -80,6 +80,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `getRefit()` / `simulateResiduals(refit = TRUE)` for `glmmTMB` models evaluate the refit in the environment of the model formula; previously, objects such as the matrix of a `propto()` term were looked up from within DHARMa, so that e.g. a matrix named `C` was taken to be `stats::C` (#664).
 
+* `recalculateResiduals()` does not take over the rotation of `simulationOutput`, so rotated residuals became unrotated after grouping or selection unless `rotation` was given again; it now shows a message in this case. DHARMa objects store whether the residuals were rotated in `$rotated` (#664).
+
 * `glmmTMB` models with `propto()` terms: `simulateREs = "conditional"` gave unconditional simulations without notice; DHARMa now falls back to unconditional simulations with a message, as for spatial structures (#664).
 
 ## Minor changes

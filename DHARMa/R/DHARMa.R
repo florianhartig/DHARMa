@@ -137,6 +137,7 @@ createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedR
   out$nSim = ncol(simulatedResponse)
 
   out$scaledResiduals = getQuantile(simulations = simulatedResponse , observed = observedResponse , integerResponse = integerResponse, method = method, rotation = rotation)
+  out$rotated = !is.null(rotation)
 
   # makes sure that DHARM plots that rely on this vector won't crash
   if(is.null(fittedPredictedResponse)){
