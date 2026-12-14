@@ -47,6 +47,14 @@ test_that("tests work", {
                                  alternative = "greater"))
   # a residual vector has no simulations for the outlier and dispersion legends of the plot
   expectTest(testUniformity(simulationOutput$scaledResiduals))
+  # data.name gives the name of the object passed in, also for tests that call testGeneric()
+  res2 = simulationOutput
+  expect_equal(testDispersion(res2, plot = FALSE)$data.name, "res2")
+  expect_equal(testZeroInflation(res2, plot = FALSE)$data.name, "res2")
+  expect_equal(testUniformity(res2, plot = FALSE)$data.name, "res2")
+  expect_equal(testResiduals(res2, plot = FALSE)$dispersion$data.name, "res2")
+  expect_error(testDispersion(createDHARMa(simulationOutput$simulatedResponse, simulationOutput$observedResponse), type = "PearsonChisq"),
+               "needs the fitted model")
 
   ###### Dispersion tests #######
 
