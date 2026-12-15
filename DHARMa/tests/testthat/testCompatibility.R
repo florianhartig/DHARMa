@@ -287,10 +287,16 @@ test_that("refits keep all rows of the data, for models with NA rows or subset (
   }
   m = glmmTMB::glmmTMB(y ~ poly(x, 2) + (1|g), family = poisson, data = d, subset = 1:80)
   expect_equal(refitCoef(m, fixTMB), fixTMB(m))
-  # subset by position after rows of the data were removed
+  # rows are matched by name: random subset, or subset by position after rows of the data were removed
+  m = glm(y ~ x, family = poisson, data = d, subset = sample(100, 60))
+  expect_equal(refitCoef(m), coef(m))
   m = lm(y ~ x, data = d, subset = 50:100)
   d = d[-(1:5), ]
-  expect_error(refitCoef(m), "selects other rows")
+  expect_equal(refitCoef(m), coef(m))
+  # models without data and with removed rows: variables changed after fitting are detected
+  m = glm(y ~ x, family = poisson, subset = 1:60)
+  x = runif(100)
+  expect_error(refitCoef(m), "Values differ for: x")
 })
 
 test_that("getFixedEffects works for subclasses of merMod (e.g. lmerModLmerTest)", {
