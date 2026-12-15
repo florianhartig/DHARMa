@@ -201,6 +201,15 @@ test_that("getFittedResponse returns fitted values on the scale of the observed 
   betaData = createData(200, randomEffectVariance = 0.5, family = binomial(), binomialTrials = nTrials, overdispersion = 0.5)
   models$GLMMadaptive_betabinomial = GLMMadaptive::mixed_model(cbind(observedResponse1, observedResponse0) ~ Environment1, random = ~ 1 |group, data = betaData, family = GLMMadaptive::beta.binomial())
 
+  # #675 (combinomial was missing from the binomial-type families); combinomial() exists since glmmTMB 1.1.15
+  if(exists("combinomial", asNamespace("glmmTMB"))){
+    models$glmmTMB_combinomial_cbind = glmmTMB::glmmTMB(cbind(observedResponse1, observedResponse0) ~ Environment1, data = testData, family = glmmTMB::combinomial())
+    models$glmmTMB_combinomial_weights = glmmTMB::glmmTMB(prop ~ Environment1, weights = w, data = testData, family = glmmTMB::combinomial())
+    expect_no_warning(simulateResiduals(models$glmmTMB_combinomial_cbind, n = 50))
+    expect_equal(simulateResiduals(models$glmmTMB_combinomial_cbind, n = 50, seed = 1)$scaledResiduals,
+                 simulateResiduals(models$glmmTMB_combinomial_weights, n = 50, seed = 1)$scaledResiduals)
+  }
+
   for(i in names(models)){
     fittedResponse = getFittedResponse(models[[i]])
     # fitted proportions times number of trials

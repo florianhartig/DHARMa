@@ -74,6 +74,8 @@ All PIT residuals (the default) and several test results change in this version 
 
 * `brms` models: `simulateResiduals()` no longer fails if `n` exceeds the number of posterior draws; draws are then reused, with a message (#591, #627).
 
+* `glmmTMB` models with the `combinomial()` family (Conway-Maxwell-binomial, glmmTMB >= 1.1.15) are treated as binomial models: with a `cbind()` response, they no longer give the warning "nKcase - wrong family" and fitted values on the proportion scale; with a proportion response and the number of trials as `weights`, the residuals were wrong (with a warning that prior weights are ignored) and are now correct (#675).
+
 * `recalculateResiduals()`: predictors given as formula or as vector with one value per observation are aggregated per group (#359, #298).
 
 * `createDHARMa()` accepts the simulations as a data.frame (#612).

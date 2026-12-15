@@ -4,17 +4,17 @@ Model class: `glmmTMB`.
 
 Support: **full**, with the limits below.
 
-Checked on 2026-11-09 with DHARMa 0.5.2 (master; development version of 0.6.0), glmmTMB 1.1.15.2 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/glmmTMB/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-12-15 with DHARMa 0.6.0 (before release), glmmTMB 1.1.15.2 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/glmmTMB/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Families: gaussian, poisson, binomial (0/1, factor, k/n as `cbind()` or proportion + weights), betabinomial (both k/n forms), nbinom1, nbinom2, genpois, beta, Gamma, tweedie | supported | checks.R, *Families*; testModelTypes.R, *glmmTMB* |
+| Families: gaussian, poisson, binomial (0/1, factor, k/n as `cbind()` or proportion + weights), betabinomial and combinomial (both k/n forms), nbinom1, nbinom2, genpois, beta, Gamma, tweedie | supported | checks.R, *Families*; testModelTypes.R, *glmmTMB* |
 | Zero-inflation (`ziformula`), hurdle (`truncated_poisson`), dispersion model (`dispformula`) | supported | checks.R, *Families* |
 | Fitted values | without random effects; for zero-inflated models the expected response including the zero-inflation | checks.R, *Fitted values*; testCompatibility.R |
 | `simulateREs` | conditional (default) and unconditional supported; DHARMa restores the simulation settings of the model afterwards (#538) | checks.R, *Conditional and unconditional simulations*; testCompatibility.R |
-| Conditioning on selected REs | not supported: with `simulateREs = "user-specified"`, `simulate.glmmTMB` accepts only `re.form = NULL`; `NA`, `~0` and `~(1\|group)` stop with an error | checks.R, *Conditioning on selected random effects* |
+| Conditioning on selected REs | not supported: DHARMa stops with a message for any `re.form` argument (#612) | checks.R, *Conditioning on selected random effects* |
 | Covariance structures | conditional simulations supported for `ar1()` and `ou()`; for `exp()`, `gau()`, `mat()` and `propto()`, DHARMa falls back to unconditional simulations with a message. With one observation per time step, conditional residuals of correct Gaussian models are underdispersed; use `simulateREs = "unconditional"`, with `rotation = "fitted"` to test autocorrelation (#527, #664) | checks.R, *Covariance structures*; #527 |
 | `refit = TRUE` | supported, refit reproduces the fit; refits of some families (betabinomial, nbinom, genpois, tweedie) may raise convergence warnings of glmmTMB | checks.R, *Families*, *Refit* |
 | Prior weights | DHARMa warns that they are ignored in the simulations; `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testCompatibility.R |
