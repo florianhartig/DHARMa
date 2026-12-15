@@ -287,12 +287,18 @@ test_that("refits keep all rows of the data, for models with NA rows or subset (
   }
   m = glmmTMB::glmmTMB(y ~ poly(x, 2) + (1|g), family = poisson, data = d, subset = 1:80)
   expect_equal(refitCoef(m, fixTMB), fixTMB(m))
-  # rows are matched by name: random subset, or subset by position after rows of the data were removed
+  # rows are matched by name, and refits keep the order of the fit: random or reversed subset, subset by position after
+  # rows of the data were removed, data sorted after fitting
   m = glm(y ~ x, family = poisson, data = d, subset = sample(100, 60))
   expect_equal(refitCoef(m), coef(m))
+  m = glmmTMB::glmmTMB(y ~ x + (1|g), family = poisson, data = d, subset = 100:1)
+  expect_equal(unname(residuals(getRefit(m, model.response(model.frame(m))))), unname(residuals(m)), tolerance = 1e-6)
   m = lm(y ~ x, data = d, subset = 50:100)
   d = d[-(1:5), ]
   expect_equal(refitCoef(m), coef(m))
+  m = lm(y ~ x, data = d)
+  d = d[order(d$x), ]
+  expect_equal(residuals(getRefit(m, model.response(model.frame(m)))), residuals(m))
   # models without data and with removed rows: variables changed after fitting are detected
   m = glm(y ~ x, family = poisson, subset = 1:60)
   x = runif(100)

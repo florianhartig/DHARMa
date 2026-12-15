@@ -49,7 +49,7 @@ Wrapper to refit a fitted model.
 \details{
 The purpose of this wrapper is to standardize the refit of a model. The behavior of this function depends on the supplied model. When available, it uses the refit method, otherwise it will use update. For glmmTMB, the model call is evaluated again with the new response in the environment of the model formula.
 
-Refits based on update use the data stored in the model if available (e.g. glm, GLMMadaptive), otherwise the data object of the model call, which must not be changed after fitting. If the refit detects that rows or values used in the fit were changed, it stops with an error.
+Refits based on update use the data stored in the model if available (e.g. glm, GLMMadaptive), otherwise the data object of the model call, or, for models fitted without data, the variables in the environment of the model formula. As in the fit, terms such as poly() are computed on all rows of these data. They must not be changed after fitting: if the refit detects that rows or values used in the fit were changed, it stops with an error.
 }
 \examples{
 testData = createData(sampleSize = 400, family = gaussian())
