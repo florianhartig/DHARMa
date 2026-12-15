@@ -65,7 +65,7 @@ To install a specific (older) release, or a particular branch, decide for the ve
 
 ```{r}
 devtools::install_github(repo = "florianhartig/DHARMa", subdir = "DHARMa", 
-ref = "v0.5.0", dependencies = TRUE, build_vignettes = TRUE)
+ref = "v0.6.0", dependencies = TRUE, build_vignettes = TRUE)
 ```
 with the appropriate version number / branch as argument to ref. 
 
