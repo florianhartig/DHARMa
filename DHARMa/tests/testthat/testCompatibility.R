@@ -299,7 +299,9 @@ test_that("refits keep all rows of the data, for models with NA rows or subset (
   m = lm(y ~ x, data = d)
   d = d[order(d$x), ]
   expect_equal(residuals(getRefit(m, model.response(model.frame(m)))), residuals(m))
-  # models without data and with removed rows: variables changed after fitting are detected
+  # models without data and with removed rows: random subsets and variables changed after fitting are detected
+  m = glm(y ~ x, family = poisson, subset = sample(100, 60))
+  expect_error(refitCoef(m), "a subset that selects other rows")
   m = glm(y ~ x, family = poisson, subset = 1:60)
   x = runif(100)
   expect_error(refitCoef(m), "Values differ for: x")
