@@ -457,7 +457,8 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
       testResult = interpretTest(out$p.value, testTexts$quantiles)
       main = paste(main, paste("Combined quantile test:", testResult$text), sep = "\n")
       maincol = testResult$col
-      if(any(sapply(seq_along(quantiles), function(i) all(is.na(out$predictions[, 2*i]))))) main = paste(main, "Some quantile regressions failed", sep = "\n")
+      failed = sapply(seq_along(quantiles), function(i) all(is.na(out$predictions[, 2*i])))
+      if(any(failed)) main = paste(main, if(all(failed)) "All quantile regressions failed" else "Some quantile regressions failed", sep = "\n")
 
       title(main = main, cex.main = 0.8,
             col.main = maincol, line = 1)

@@ -186,6 +186,7 @@ getRefit <- function (object, newresp, ...) {
 #' @return the refitted model.
 #'
 #' @seealso [getRefit], [getSimulations], [testDispersion]
+#' @example inst/examples/getPartialRefitHelp.R
 #' @author Florian Hartig
 #' @export
 getPartialRefit <- function (object, newresp, ...) {

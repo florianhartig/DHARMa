@@ -24,7 +24,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `simulateResiduals()` and `getRefit()` work for `phylolm` and `phyloglm` models fitted inside a function (before: e.g. "object 'tree' not found"); simulations are now drawn with `phylolm::rTrait()` / `rbinTrait()` instead of phylolm's bootstrap (much faster; same results, except for OU models on non-ultrametric trees, where the bootstrap drew from a modified tree and often failed), and use the predictor for `phyloglm` models with one predictor and no intercept (`y ~ x - 1`); `phyloglm(method = "poisson_GEE")` stops with a message that GEE models are not supported (#478).
 
-* `testUniformity()`, `testDispersion()`, `testZeroInflation()` and `testResiduals()` show the name of the object passed in after "data:" in the printed output (before: "simulationOutput" or "simulationOutput$scaledResiduals"); `testDispersion(type = "PearsonChisq")` on objects created with `createDHARMa()` stops with a clear message (before: "Non-numeric argument to mathematical function").
+* `testUniformity()`, `testDispersion()`, `testZeroInflation()`, `testResiduals()` and `testQuantiles()` show the name of the object passed in after "data:" in the printed output (before: "simulationOutput" or "simulationOutput$scaledResiduals"); `testDispersion(type = "PearsonChisq")` on objects created with `createDHARMa()` stops with a clear message (before: "Non-numeric argument to mathematical function").
 
 * `testUniformity()` with a numeric vector of residuals and `plot = TRUE` (default) no longer stops with "missing value where TRUE/FALSE needed"; the plot then shows only the KS test.
 
@@ -33,6 +33,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * `createData(hasNA = TRUE)` set an NA in the response instead of `Environment1` for `binomialTrials > 1` and stopped with an error for `replicates > 1` (#672).
 
 * `getFitted()` returned its result invisibly for most model classes, and `getRefit()` for brms models; both now return it visibly (#672).
+
+* `plotResiduals()` said "Some quantile regressions failed" in the title also when all failed; it now says "All quantile regressions failed".
 
 * `testDispersion()` printed misleading method names: "via sd of residuals" for the default test, which compares variances, and "via mean deviance residual" for `refit = TRUE`, which compares summed squared Pearson residuals; they now read "via variance of residuals" and "via Pearson residuals".
 
@@ -277,7 +279,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 ## New Features
 
 * Includes support for the package phylolm.
-* New function for testing residual phylogenetic autocorrelation testPylogeneticAutocorrelation().
+* New function for testing residual phylogenetic autocorrelation testPhylogeneticAutocorrelation().
 
 ## Major change
 
@@ -378,12 +380,12 @@ This is actually a bugfix release for 0.3.4, but on reflection I decided that 0.
 
 # DHARMa 0.3.4
 
-0.3.4 is a relatively important release with various minor improvements a smaller new features, most noteworthy the support of glmmAdaptive
+0.3.4 is a relatively important release with various minor improvements a smaller new features, most noteworthy the support of GLMMadaptive
 
 ## New features
 
 * added parametric dispersion test in testDispersion (0.3.3.2)
-* support for glmmAdaptive (0.3.3.1)
+* support for GLMMadaptive (0.3.3.1)
 * new plot for categorical predictors
 * new plots for result of runBenchmarks
 
@@ -445,7 +447,7 @@ This is actually a bugfix release for 0.3.4, but on reflection I decided that 0.
 * syntax change for plotResiduals, see ?plotResiduals
 * transformQuantiles is deprecated, functionality included in residuals()
 * nearly all functions can now also be called directly with a fitted model (for computational efficiency, however, it is still recommended to calculate the residuals first)
-* qqPlot now shows disribution, dispersion and outlier test
+* qqPlot now shows distribution, dispersion and outlier test
 
 ## Bugfixes
 
@@ -533,7 +535,7 @@ This is actually a bugfix release for 0.3.4, but on reflection I decided that 0.
 ## Major changes
 
 * remodeled benchmarks functions in https://github.com/florianhartig/DHARMa/releases/tag/v0.1.6.3
-* remodeled dispersion testsin https://github.com/florianhartig/DHARMa/releases/tag/v0.1.6.4, adresses https://github.com/florianhartig/DHARMa/issues/62
+* remodeled dispersion tests in https://github.com/florianhartig/DHARMa/releases/tag/v0.1.6.4, addresses https://github.com/florianhartig/DHARMa/issues/62
 
 ## Minor changes
 
@@ -549,19 +551,19 @@ This is actually a bugfix release for 0.3.4, but on reflection I decided that 0.
 
 ## New features
 
-* option to apply rank tranformation of x values in plotResiduals, see https://github.com/florianhartig/DHARMa/issues/44
+* option to apply rank transformation of x values in plotResiduals, see https://github.com/florianhartig/DHARMa/issues/44
 * option to convert predictor to factor
 * random seed is fixed, random state is recorded
 
 ## Minor changes
 
-* changed syntax in tests for sptial / temporal autocorrlation * null provides now random. Also, custom distance matrices can be provided to testSpatialAutocorrelation
+* changed syntax in tests for spatial / temporal autocorrelation * null provides now random. Also, custom distance matrices can be provided to testSpatialAutocorrelation
 * slight changes to plot layout
 
 ## Bugfixes
 
 * error catching for crashes in plot function https://github.com/florianhartig/DHARMa/issues/42
-* bugfix for glmer.nb parametricOverdispersinTest https://github.com/florianhartig/DHARMa/issues/47
+* bugfix for glmer.nb testOverdispersionParametric https://github.com/florianhartig/DHARMa/issues/47
 
 
 # DHARMa 0.1.5
@@ -598,13 +600,13 @@ This is actually a bugfix release for 0.3.4, but on reflection I decided that 0.
 
 # DHARMa 0.1.2
 
-* This bugfix release fixes an issue with backwards compatibility introduced in the 0.1.1 release, which used the 'startsWith' function that is only available in R base since 3.3.0. In 0.1.2, all occurences of 'startsWith' were replaced with 'grepl', which restores the compatibility with older R versions.
+* This bugfix release fixes an issue with backwards compatibility introduced in the 0.1.1 release, which used the 'startsWith' function that is only available in R base since 3.3.0. In 0.1.2, all occurrences of 'startsWith' were replaced with 'grepl', which restores the compatibility with older R versions.
 
 
 # DHARMa 0.1.1
 
 * including now the negative binomial models from MASS and lme4, as well as the possibility to create synthetic data from the negative binomial family
-* includes a createDHARMa function that allows using the plot functions of DHARMa also with externally created simualtions, for example for Bayesian predictive simulations
+* includes a createDHARMa function that allows using the plot functions of DHARMa also with externally created simulations, for example for Bayesian predictive simulations
 
 
 # DHARMA 0.1.0

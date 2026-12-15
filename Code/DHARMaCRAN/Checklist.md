@@ -7,17 +7,19 @@ Steps marked [maintainer] need e-mails sent to the maintainer; all other steps c
 * Run the GitHub Actions workflow "Reverse dependency check" (`.github/workflows/recheck.yml`) early (Actions tab, "Run workflow"; input `which`: `most` also checks packages that have DHARMa in Suggests, `strong` only Depends/Imports/LinkingTo)
   * If an intended change breaks packages: inform their maintainers with suggested changes at least 2 weeks before submitting
 * Check current CRAN issues at <https://cran.r-project.org/web/checks/check_results_DHARMa.html>
+* CRAN asks for updates of established packages no more often than every 1-2 months ([CRAN Repository Policy](https://cran.r-project.org/web/packages/policies.html)); for an earlier update, explain why in DHARMa/cran-comments.md
 * Run `Code/DHARMaCRAN/dependencies.R`: for each package in Imports it lists the packages installed only because of it. Check whether an Import pulls in many packages
 * Before a minor release (x.y.0), if not done in the last year: run [pkgcheck](https://docs.ropensci.org/pkgcheck/) and the review skills of [ropensci-skills](https://github.com/ropensci-review-tools/ropensci-skills) (results and false positives in #566); take useful ideas into our own tests and checklists
 * All GitHub issues and pull requests in the release milestone resolved, or postponed to the next release?
   * All new features / changes have help files, examples and appropriate unit tests? 
-  * Is the NEWS.md file updated?
-  * Are all documentation files, including README.md, vignettes, updated?
+  * Is the NEWS.md file updated? Read the section of the new version as a whole: merge related entries, put the most important user-visible changes first, group them by kind (new features, changed behavior, bug fixes)
+  * Are all documentation files, including README.md, vignettes, updated? Does the startup message (`DHARMa/R/startup.R`) mention the changes users most need to know?
 * Prepare the submission (the steps below up to the upload, and fixes requested by CRAN) on a branch `v<version>-cranSubmission` with a pull request. Do not merge other pull requests that change `DHARMa/` into `master` until the submission is accepted, so that the tagged version equals the submitted one
 * Run the user-perspective tests in Code/DHARMaUserTests (see the README there) and fix or file the problems found
 * Update DESCRIPTION files -> date, version number, etc.
 * Make sure a local `R CMD check --as-cran` on the tarball from `R CMD build DHARMa` (needs pandoc for the vignettes) produces no errors, warnings or notes
   * `devtools::document("DHARMa")` produces no new changes (check with `git status`)
+* Run `spelling::spell_check_package("DHARMa")` and `urlchecker::url_check("DHARMa")`; fix real typos and broken or redirected links
 * Go through stale branches (GitHub branches page, "Stale" view = no commits in the last three months), except `master` and `archive/` branches: for each branch without an open pull request, open a draft pull request, or archive it with a tag and delete it (see code below)
 
 ## Test release

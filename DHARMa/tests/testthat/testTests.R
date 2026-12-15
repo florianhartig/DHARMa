@@ -53,6 +53,7 @@ test_that("tests work", {
   expect_equal(testZeroInflation(res2, plot = FALSE)$data.name, "res2")
   expect_equal(testUniformity(res2, plot = FALSE)$data.name, "res2")
   expect_equal(testResiduals(res2, plot = FALSE)$dispersion$data.name, "res2")
+  expect_equal(testQuantiles(res2)$data.name, "res2") # with plot = TRUE, was the name used inside plotResiduals()
   expect_error(testDispersion(createDHARMa(simulationOutput$simulatedResponse, simulationOutput$observedResponse), type = "PearsonChisq"),
                "needs the fitted model")
 

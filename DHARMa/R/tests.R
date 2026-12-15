@@ -133,6 +133,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
                           quantiles = c(0.25,0.5,0.75), plot = TRUE){
 
   predictorName = gsub(".*[$]|^~", "", paste(deparse(substitute(predictor)), collapse = ""))
+  data.name = deparse(substitute(simulationOutput))
   if(!is.numeric(quantiles) || anyNA(quantiles) || any(quantiles <= 0 | quantiles >= 1) || anyDuplicated(quantiles)) stop("DHARMa::testQuantiles: quantiles must be distinct values between 0 and 1.")
 
   if(inherits(predictor, "formula")) predictor = getPredictor(ensureDHARMa(simulationOutput, convert = TRUE), predictor)
@@ -143,7 +144,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
   if(plot == FALSE){
 
     out = list()
-    out$data.name = deparse(substitute(simulationOutput))
+    out$data.name = data.name
 
     simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
     res = simulationOutput$scaledResiduals
@@ -198,7 +199,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
       out <- plotResiduals(simulationOutput = simulationOutput, form = predictor,
                            rank = rank, quantiles = quantiles, quantreg = TRUE, asFactor = FALSE, xlab = predictorName)
       }
-
+    if(inherits(out, "htest")) out$data.name = data.name
   }
   return(out)
 }
