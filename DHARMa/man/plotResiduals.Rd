@@ -87,7 +87,7 @@ plotResiduals(simulationOutput, rank = TRUE, smoothScatter = TRUE)
   plotResiduals(simulationOutput, form = ~group)
 
   # plot residuals against multiple predictors at once
-  plotResiduals(simulationOutput, form = ~Environment1 + Environment2)
+  plotResiduals(simulationOutput, form = ~Environment1 + Environment2, quantreg = FALSE)
 
   # plot residuals against a predictor for all respective group levels
   plotResiduals(simulationOutput, form = ~Environment1|group, quantreg = FALSE)
@@ -104,7 +104,7 @@ plotResiduals(simulationOutput, rank = TRUE, smoothScatter = TRUE)
   # because there was an NA in Environment2. When using the variable Environment1
   # from the global environment, we have to remove this observation as well
   plotResiduals(simulationOutput,
-                form = testData$Environment1[complete.cases(testData)])
+                form = testData$Environment1[complete.cases(testData)], quantreg = FALSE)
 
 
   # to diagnose overdispersion and heteroskedasticity it can be useful to
