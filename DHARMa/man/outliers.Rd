@@ -33,6 +33,16 @@ If you are seriously interested in HOW FAR outside the expected distribution a d
 
 Also, note that outliers are particularly concerning if they have a strong influence on the model fit. One could test the influence, for example, by removing them from the data, or by some measures of leverage, e.g. generalizations for Cook's distance as in Pinho, L. G. B., Nobre, J. S., & Singer, J. M. (2015). Cook’s distance for generalized linear mixed models. Computational Statistics & Data Analysis, 82, 126–136. doi:10.1016/j.csda.2014.08.008. At the moment, however, no such function is provided in DHARMa.
 }
+\examples{
+testData = createData(sampleSize = 200, overdispersion = 1, family = poisson())
+fittedModel <- glm(observedResponse ~ Environment1, family = "poisson", data = testData)
+simulationOutput <- simulateResiduals(fittedModel = fittedModel)
+
+# includes a random share of the observations tied with the most extreme simulations
+outliers(simulationOutput)
+# only observations strictly outside all simulations
+outliers(simulationOutput, strict = TRUE)
+}
 \seealso{
 \link{testOutliers}, \link{plotResiduals}
 }

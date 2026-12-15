@@ -33,7 +33,7 @@ fittedModel <- glm(observedResponse ~ Environment1 , family = "poisson", data = 
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 
 # the plot function shows 2 plots and runs 4 tests
-# i) KS test i) Dispersion test iii) Outlier test iv) quantile test
+# i) KS test ii) Dispersion test iii) Outlier test iv) quantile test
 plot(simulationOutput, quantreg = TRUE)
 
 # testResiduals tests distribution, dispersion and outliers

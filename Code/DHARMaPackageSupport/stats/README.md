@@ -4,7 +4,7 @@ Model classes: `lm`, `glm` (stats), `negbin` (`MASS::glm.nb()`).
 
 Support: **full**, with the limits below.
 
-Checked on 2026-11-09 with DHARMa 0.5.2 (master), MASS 7.3-66 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/stats/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-11-09 with DHARMa 0.5.2 (master; development version of 0.6.0), MASS 7.3-66 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/stats/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 

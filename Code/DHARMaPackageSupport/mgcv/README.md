@@ -4,7 +4,7 @@ Model classes: `gam`, `bam`. Not supported: `gamm()` (see Known problems); for g
 
 Support: **full** for families with one linear predictor; **partial** for families with several linear predictors (#600).
 
-Checked on 2026-11-09 with DHARMa 0.5.2 (master), mgcv 1.9-4, mgcViz 0.2.1 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/mgcv/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-11-09 with DHARMa 0.5.2 (master; development version of 0.6.0), mgcv 1.9-4, mgcViz 0.2.1 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/mgcv/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 

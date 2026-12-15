@@ -41,7 +41,7 @@ The testDispersion function implements several dispersion tests:\tabular{llllll}
 
 If type = "DHARMa" (default), simulation-based dispersion tests are performed. Their behavior differs depending on whether simulations are done with refit = FALSE, or refit = TRUE.
 
-\strong{Important:} for either refit = TRUE or FALSE, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). Conditional simulations are the default; they substantially increase the power and sensitivity of the dispersion test (for details see \link{simulateResiduals} and the DHARMa vignette).
+\strong{Important:} for either refit = TRUE or FALSE, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). Conditional simulations are the default; compared with unconditional simulations, they substantially increase the power and sensitivity of the dispersion test (for details see \link{simulateResiduals} and the DHARMa vignette). For mixed models, type = "partialRefit" usually has more power than either (see below).
 
 If refit = FALSE, the function uses \link{testGeneric} to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see \link{getFittedResponse}), i.e. for binomial models with more than one trial, the expected number of successes; and the mean simulated value of each observation (for the simulated residuals, the mean of the other simulations). The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 
@@ -76,7 +76,7 @@ fittedModel <- glmer(observedResponse ~ Environment1 + (1|group),
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 
 # default DHARMa dispersion test using simulations conditional on fitted REs
-# (more powerful for mixed models)
+# (often conservative for mixed models, see type = "partialRefit" below)
 testDispersion(simulationOutput)
 testDispersion(simulationOutput, alternative = "less", plot = FALSE) # only underdispersion
 testDispersion(simulationOutput, alternative = "greater", plot = FALSE) # only overdispersion
@@ -92,7 +92,7 @@ simulationOutput2 <- simulateResiduals(fittedModel = fittedModel, refit = TRUE, 
 testDispersion(simulationOutput2)
 
 # for mixed models (lme4, glmmTMB, spaMM): refits with all parameters except the
-# random effects fixed, slower but more accurate for rare events and many groups
+# random effects fixed, slower but more powerful, and more accurate for rare events and many groups
 testDispersion(simulateResiduals(fittedModel, n = 50), type = "partialRefit")
 
 # often useful to test dispersion per group (in particular for binomial data, see vignette)

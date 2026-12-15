@@ -8,7 +8,7 @@
 #
 # Run from the repository root with the package of the branch installed:
 #   Rscript Code/DHARMaIssues/664.R
-# R 4.6.2, glmmTMB 1.1.15.2, DHARMa 0.5.2 (development version, branch
+# R 4.6.2, glmmTMB 1.1.15.2, DHARMa 0.5.2 (development version of 0.6.0, branch
 # i664-autocorrelation); results at the end of this file. Runs about 1 h on
 # one thread.
 

@@ -4,7 +4,7 @@ Model classes: `phylolm`, `phyloglm`.
 
 Support: **partial**: supported for gaussian `phylolm()` and binary `phyloglm()`, with the limits below.
 
-Checked on 2026-11-09 with DHARMa 0.5.2 (master), phylolm 2.6.5 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/phylolm/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R).
+Checked on 2026-11-09 with DHARMa 0.5.2 (master; development version of 0.6.0), phylolm 2.6.5 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/phylolm/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R).
 
 ## Support
 
@@ -21,7 +21,7 @@ Checked on 2026-11-09 with DHARMa 0.5.2 (master), phylolm 2.6.5 and R 4.6.2. Evi
 
 ## Known problems
 
-- Residuals are in the order of the tree tips (#609). Predictors given as formula are taken in this order automatically (since 0.5.2; package test testTests.R); order vector predictors as `tree$tip.label`.
+- Residuals are in the order of the tree tips (#609). Predictors given as formula are taken in this order automatically (since 0.6.0; package test testTests.R); order vector predictors as `tree$tip.label`.
 - `poisson_GEE`, and models fitted inside a function: simulations and refit use `update()`, which fails if the objects named in the model call are not found outside the function (#478).
 
 ## Not checked

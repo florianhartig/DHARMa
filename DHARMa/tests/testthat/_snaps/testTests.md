@@ -16,8 +16,8 @@
       testDispersion(simulationOutput, plot = FALSE)
     Output
       
-      	DHARMa nonparametric dispersion test via sd of residuals fitted vs.
-      	simulated
+      	DHARMa nonparametric dispersion test via variance of residuals fitted
+      	vs. simulated
       
       data:  simulationOutput
       dispersion = 1.2432, p-value = 0.088

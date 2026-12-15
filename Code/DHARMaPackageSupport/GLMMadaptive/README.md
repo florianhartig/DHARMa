@@ -4,7 +4,7 @@ Model class: `MixMod` (`mixed_model()`).
 
 Support: **partial**: supported for binomial (0/1 and `cbind()`), beta-binomial, poisson, negative binomial and zero-inflated poisson models, with the limits below.
 
-Checked on 2026-11-22 with DHARMa 0.5.2 (master), GLMMadaptive 0.9-9 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/GLMMadaptive/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-11-22 with DHARMa 0.5.2 (master; development version of 0.6.0), GLMMadaptive 0.9-9 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/GLMMadaptive/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 
@@ -26,7 +26,7 @@ Checked on 2026-11-22 with DHARMa 0.5.2 (master), GLMMadaptive 0.9-9 and R 4.6.2
 
 ## Known problems
 
-- Residuals are in the order of the data sorted by the grouping factor (#609). Predictors given as formula are taken in this order automatically (since 0.5.2; package test testTests.R); sort the data by the grouping factor before fitting if you pass predictors as vectors.
+- Residuals are in the order of the data sorted by the grouping factor (#609). Predictors given as formula are taken in this order automatically (since 0.6.0; package test testTests.R); sort the data by the grouping factor before fitting if you pass predictors as vectors.
 - The vignette table of `simulateREs = "user-specified"` syntax gives `type = "subject_specific"` for GLMMadaptive; this argument cannot be passed through `simulateResiduals()` ("formal argument "type" matched by multiple actual arguments"; no issue yet). `new_RE = TRUE` alone works; `"subject_specific"` is already the default of `simulate.MixMod()`.
 - Beta-binomial with more than one trial requires GLMMadaptive >= 0.9-9. Earlier versions draw 0/1 values instead of counts; DHARMa stops with an update message (#565).
 

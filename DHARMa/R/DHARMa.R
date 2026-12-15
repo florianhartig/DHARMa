@@ -79,6 +79,7 @@ residuals.DHARMa <- function(object, quantileFunction = NULL, outlierValues = NU
 #'
 #' @return the indices of the outliers (return = "index"), or a logical vector with one value per residual (return = "logical"), which is NA for missing residuals.
 #' @seealso [testOutliers], [plotResiduals]
+#' @example inst/examples/outliersHelp.R
 #' @export
 #'
 outliers <- function(object, lowerQuantile = NULL, upperQuantile = NULL, return = c("index", "logical"), strict = FALSE){

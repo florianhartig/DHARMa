@@ -133,6 +133,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
                           quantiles = c(0.25,0.5,0.75), plot = TRUE){
 
   predictorName = gsub(".*[$]|^~", "", paste(deparse(substitute(predictor)), collapse = ""))
+  data.name = deparse(substitute(simulationOutput))
   if(!is.numeric(quantiles) || anyNA(quantiles) || any(quantiles <= 0 | quantiles >= 1) || anyDuplicated(quantiles)) stop("DHARMa::testQuantiles: quantiles must be distinct values between 0 and 1.")
 
   if(inherits(predictor, "formula")) predictor = getPredictor(ensureDHARMa(simulationOutput, convert = TRUE), predictor)
@@ -143,7 +144,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
   if(plot == FALSE){
 
     out = list()
-    out$data.name = deparse(substitute(simulationOutput))
+    out$data.name = data.name
 
     simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
     res = simulationOutput$scaledResiduals
@@ -198,7 +199,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
       out <- plotResiduals(simulationOutput = simulationOutput, form = predictor,
                            rank = rank, quantiles = quantiles, quantreg = TRUE, asFactor = FALSE, xlab = predictorName)
       }
-
+    if(inherits(out, "htest")) out$data.name = data.name
   }
   return(out)
 }
@@ -558,7 +559,7 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' If type = "DHARMa" (default), simulation-based dispersion tests are performed. Their behavior differs depending on whether simulations are done with refit = FALSE, or refit = TRUE.
 #'
-#' **Important:** for either refit = TRUE or FALSE, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). Conditional simulations are the default; they substantially increase the power and sensitivity of the dispersion test (for details see [simulateResiduals] and the DHARMa vignette).
+#' **Important:** for either refit = TRUE or FALSE, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). Conditional simulations are the default; compared with unconditional simulations, they substantially increase the power and sensitivity of the dispersion test (for details see [simulateResiduals] and the DHARMa vignette). For mixed models, type = "partialRefit" usually has more power than either (see below).
 #'
 #' If refit = FALSE, the function uses [testGeneric] to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see [getFittedResponse]), i.e. for binomial models with more than one trial, the expected number of successes; and the mean simulated value of each observation (for the simulated residuals, the mean of the other simulations). The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 #'
@@ -611,7 +612,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
       # centres each simulation at (fitted + mean of the other simulations) / 2; a simulation included in the mean would deflate its residual and inflate the statistic by about 1/nSim
       simulationOutput$simulatedResponse = sim + (sim - rowMeans(sim)) / (2 * (ncol(sim) - 1))
       spread <- function(x) var(x - fitted) / expectedVar
-      out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via sd of residuals fitted vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
+      out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via variance of residuals fitted vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
       out$data.name = data.name
       names(out$statistic) = "dispersion"
     } else {
@@ -619,7 +620,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
       if(type == "DHARMa"){
         rp <- getPearsonResiduals(simulationOutput$fittedModel)
         rpSim = simulationOutput$refittedPearsonResiduals # aggregated by recalculateResiduals()
-        out$method = "DHARMa nonparametric dispersion test via mean deviance residual fitted vs. simulated-refitted"
+        out$method = "DHARMa nonparametric dispersion test via Pearson residuals fitted vs. simulated-refitted"
       } else {
         partial = getPartialRefitPearson(simulationOutput)
         rp = partial$observed
@@ -831,7 +832,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #'
 #' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 #'
-#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal (5-9 % with fitted and 16 % with known parameters instead of 5 % for Poisson AR1 models in simulations, see Code/DHARMaIssues/664.R in the DHARMa repository on GitHub). Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal (5-9 % with fitted and 16 % with known parameters instead of 5 % for Poisson AR1 models in simulations, see [Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @return an object of class htest, as returned by [lmtest::dwtest], with the Durbin-Watson statistic DW (statistic), p.value, alternative, method and data.name.
 #'
@@ -1080,7 +1081,9 @@ getPartialRefitPearson <- function(simulationOutput){
       r = as.vector(getPearsonResiduals(getPartialRefit(model, newresp[[i]])))
       if(length(r) != length(observed)) stop("refitted model has ", length(r), " instead of ", length(observed), " Pearson residuals")
       r
-    }, error = function(e) {lastError <<- conditionMessage(e); rep(NA_real_, length(observed))}), numeric(length(observed)))
+    }, error = function(e) {
+      if(startsWith(conditionMessage(e), "DHARMa: refits with fixed parameters")) stop(e) # model not supported: stop at the first refit with the reason
+      lastError <<- conditionMessage(e); rep(NA_real_, length(observed))}), numeric(length(observed)))
   failed = mean(is.na(colSums(simulated)))
   if(failed == 1) stop("DHARMa::testDispersion: all refits with fixed parameters failed. Last error: ", lastError, call. = FALSE)
   if(failed > 0) warning("DHARMa::testDispersion: ", round(100 * failed), " % of the refits with fixed parameters failed and were removed. Last error: ", lastError, call. = FALSE)

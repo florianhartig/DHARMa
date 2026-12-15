@@ -53,6 +53,7 @@ test_that("tests work", {
   expect_equal(testZeroInflation(res2, plot = FALSE)$data.name, "res2")
   expect_equal(testUniformity(res2, plot = FALSE)$data.name, "res2")
   expect_equal(testResiduals(res2, plot = FALSE)$dispersion$data.name, "res2")
+  expect_equal(testQuantiles(res2)$data.name, "res2") # with plot = TRUE, was the name used inside plotResiduals()
   expect_error(testDispersion(createDHARMa(simulationOutput$simulatedResponse, simulationOutput$observedResponse), type = "PearsonChisq"),
                "needs the fitted model")
 
@@ -386,7 +387,7 @@ test_that("testDispersion(type = \"partialRefit\") (#663)", {
   grouped = recalculateResiduals(simulateResiduals(models[[1]], n = 20), group = testData$group)
   expect_true(is.finite(testDispersion(grouped, type = "partialRefit", plot = FALSE)$statistic))
   fittedModel = glm(observedResponse ~ Environment1, family = poisson, data = testData)
-  expect_error(testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit"), "not available for models of class glm")
+  expect_error(testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit"), "^DHARMa: refits with fixed parameters .* not available for models of class glm")
   if(requireNamespace("glmmTMB", quietly = TRUE)){
     fittedModel = glmmTMB::glmmTMB(observedResponse ~ Environment1, family = poisson, data = testData)
     expect_error(getPartialRefit(fittedModel, testData$observedResponse), "need a glmmTMB model with random effects")

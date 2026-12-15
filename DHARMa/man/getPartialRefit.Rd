@@ -34,6 +34,23 @@ Wrapper to refit a fitted mixed model to a new response, with all parameters (fi
 \details{
 Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models and glmmTMB models without random effects (fitted with ML) are not supported. For other model classes, the default method stops with an error.
 }
+\examples{
+library(lme4)
+testData = createData(sampleSize = 200, family = poisson())
+fittedModel <- glmer(observedResponse ~ Environment1 + (1|group),
+                     family = "poisson", data = testData)
+
+# refit to one new response, simulated with new random effects
+newresp = getSimulations(fittedModel, nsim = 1, type = "refit",
+                         simulateREs = "unconditional")[[1]]
+refit = getPartialRefit(fittedModel, newresp)
+
+# fixed effects and random-effect variance are those of fittedModel,
+# only the random effects (conditional modes) are estimated again
+fixef(refit)
+fixef(fittedModel)
+head(ranef(refit)$group)
+}
 \seealso{
 \link{getRefit}, \link{getSimulations}, \link{testDispersion}
 }

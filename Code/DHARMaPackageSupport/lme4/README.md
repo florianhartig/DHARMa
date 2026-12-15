@@ -4,7 +4,7 @@ Model classes: `lmerMod`, `glmerMod` (including `glmer.nb()`), `lmerModLmerTest`
 
 Support: **full**, with the limits below.
 
-Checked on 2026-11-14 with DHARMa 0.5.2 (master), lme4 2.1-0, lmerTest 3.2-1, gamm4 0.3-0 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/lme4/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-11-14 with DHARMa 0.5.2 (master; development version of 0.6.0), lme4 2.1-0, lmerTest 3.2-1, gamm4 0.3-0 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/lme4/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 

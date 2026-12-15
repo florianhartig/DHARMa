@@ -73,9 +73,18 @@ The rotation must use the covariance of the simulations, i.e. residuals should b
 
 The rows and columns of a covariance matrix must be in the order of the residuals. Because \eqn{L} is triangular, a rotated residual is a combination of its observation and the observations before it in the data. For spatial and phylogenetic data, which have no natural order, the individual rotated residuals therefore depend on the row order of the data (they are uncorrelated for any order). \link{testDispersion} uses the unrotated simulations and observations and is therefore not affected by the rotation.
 
-For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance (fitted, or estimated from simulations with the fitted parameters) was estimated from the same data: the fitted correlation parameters absorb the correlation at short lags (e.g. lag 1 for an AR1 model), and the fitted variances and fixed effects fix the spread and mean of the rotated residuals. For correct Gaussian AR1 models, temporal autocorrelation and uniformity tests rejected rarely in simulations (0-2 \% at the 5 \% level), so a non-significant result says little. For non-Gaussian responses, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated; for correct Poisson AR1 models, the temporal autocorrelation test rejected in 5-9 \% of the data sets with fitted parameters and in 16 \% with known parameters, instead of 5 \% in simulations (see Code/DHARMaIssues/664.R in the DHARMa repository on GitHub). Tests are therefore only approximately valid. See \link{testTemporalAutocorrelation} for a practical example and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance (fitted, or estimated from simulations with the fitted parameters) was estimated from the same data: the fitted correlation parameters absorb the correlation at short lags (e.g. lag 1 for an AR1 model), and the fitted variances and fixed effects fix the spread and mean of the rotated residuals. For correct Gaussian AR1 models, temporal autocorrelation and uniformity tests rejected rarely in simulations (0-2 \% at the 5 \% level), so a non-significant result says little. For non-Gaussian responses, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated; for correct Poisson AR1 models, the temporal autocorrelation test rejected in 5-9 \% of the data sets with fitted parameters and in 16 \% with known parameters, instead of 5 \% in simulations (see \href{https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R}{Code/DHARMaIssues/664.R}). Tests are therefore only approximately valid. See \link{testTemporalAutocorrelation} for a practical example and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 
 The rotation corresponds to the "normalized" residuals of \code{nlme::gls()} models (\code{residuals(fit, type = "normalized")}; see also \code{nlme::Variogram()} and \code{nlme::ACF()} with \code{resType = "normalized"}).
+}
+\examples{
+# PIT residuals for a Poisson response, from 250 simulations per observation
+lambda = rep(3, 100)
+observed = rpois(100, lambda)
+simulations = replicate(250, rpois(100, lambda))
+# integerResponse is only used for method = "traditional"
+res = getQuantile(simulations, observed, integerResponse = TRUE)
+hist(res) # approximately uniform for a correct model
 }
 \references{
 Smith, J. Q. "Diagnostic checks of non-standard time series models." Journal of Forecasting 4.3 (1985): 283-291.
