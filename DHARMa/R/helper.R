@@ -342,29 +342,33 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
   return(predictor)
 }
 
+# model frame of a fitted model; phyloglm has none: response and columns of the design matrix, with the terms of the formula
+getModelFrame <- function(fittedModel){
+  if(!inherits(fittedModel, "phyloglm")) return(model.frame(fittedModel))
+  X = fittedModel$X[, colnames(fittedModel$X) != "(Intercept)", drop = FALSE]
+  X = setNames(data.frame(fittedModel$y, X, row.names = rownames(X), check.names = FALSE), c(deparse(formula(fittedModel)[[2]]), colnames(X)))
+  structure(X, terms = terms(formula(fittedModel), data = X)) # data: expands '.' in the formula
+}
+
 #' Get the data used in the model fit, in the order of the residuals
 #'
-#' Takes the model frame if `vars` are given and all of them are in the model frame. Otherwise, takes the copy of the data stored in the model (e.g. glm, GLMMadaptive, spaMM, brms) if it contains all variables in `vars`, or else the data from the environment ([getData]), and checks them against the model frame. For models fitted without data, the model frame is used.
+#' Takes the model frame if `vars` are given and all of them are in the model frame. Otherwise, takes the copy of the data stored in the model (e.g. glm, GLMMadaptive, spaMM, brms) if it contains all variables in `vars`, or else the data from the environment ([getData]), and checks them against the model frame. For models fitted without data, the model frame is used. With `allRows = TRUE` (for refits), all rows of the data are returned in their original order, or NULL for models fitted without data.
 #'
 #' @param fittedModel a fitted model
 #' @param vars the names of the variables needed.
+#' @param allRows if TRUE, also the rows not used in the fit.
 #' @keywords internal
-getModelData <- function(fittedModel, vars = NULL){
-  mf = if(!inherits(fittedModel, "phyloglm")) model.frame(fittedModel) else {
-    # phyloglm has no model frame: response and columns of the design matrix, with the terms of the formula
-    X = fittedModel$X[, colnames(fittedModel$X) != "(Intercept)", drop = FALSE]
-    X = setNames(data.frame(fittedModel$y, X, row.names = rownames(X), check.names = FALSE), c(deparse(formula(fittedModel)[[2]]), colnames(X)))
-    structure(X, terms = terms(formula(fittedModel), data = X)) # data: expands '.' in the formula
-  }
+getModelData <- function(fittedModel, vars = NULL, allRows = FALSE){
+  mf = getModelFrame(fittedModel)
   rows = rownames(mf)
   # fixes #625 (data of the fit first, data from the environment second)
   if(length(vars) && all(vars %in% names(mf))) return(mf)
   data = if(!isS4(fittedModel) && is.data.frame(fittedModel$data) && all(vars %in% names(fittedModel$data))) fittedModel$data
   else tryCatch(getData(fittedModel), error = function(e) if(is.null(getCall(fittedModel)$data) && !inherits(fittedModel, "brmsfit")) NULL else stop(e))
-  if(is.null(data)) return(mf) # fixes #622 (models without data: other variables are taken from the environment of the formula)
+  if(is.null(data)) return(if(!allRows) mf) # fixes #622 (models without data: other variables are taken from the environment of the formula)
   data = as.data.frame(data)
   checkRefitData(fittedModel, data, rows, mf)
-  data[rows, , drop = FALSE]
+  if(allRows) data else data[rows, , drop = FALSE]
 }
 
 
