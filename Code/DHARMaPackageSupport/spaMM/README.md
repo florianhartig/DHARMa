@@ -4,7 +4,7 @@ Model class: `HLfit` (returned by `fitme()`, `HLfit()`, `HLCor()` and `corrHLfit
 
 Support: **full**, with the limits below.
 
-Checked on 2026-11-14 with DHARMa 0.5.2 (master), spaMM 4.7.17 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/spaMM/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-11-14 with DHARMa 0.5.2 (master; development version of 0.6.0), spaMM 4.7.17 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/spaMM/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 

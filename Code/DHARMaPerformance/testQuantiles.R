@@ -3,7 +3,7 @@
 # Up to DHARMa 0.5.1, testQuantiles() fitted qgam quantile regressions of the
 # scaled residuals on the (rank-transformed) predicted values and combined the
 # p-values of the intercept and the spline of each quantile with Benjamini &
-# Hochberg. Since 0.5.2, the p-value comes from a calibrated level and shape
+# Hochberg. Since 0.6.0, the p-value comes from a calibrated level and shape
 # test (see ?testQuantiles); the columns int* and spl* still record the qgam
 # p-values, and qgam warnings are no longer counted, because testQuantiles()
 # suppresses them (failed fits are still counted as messages).

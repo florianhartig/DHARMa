@@ -1,21 +1,21 @@
-# Calibration of PIT residuals under H0: DHARMa <= 0.5.1 vs DHARMa >= 0.5.2 (#653)
+# Calibration of PIT residuals under H0: DHARMa <= 0.5.1 vs DHARMa >= 0.6.0 (#653)
 #
 # Data and simulations come from the same distribution (known parameters), with many
 # observations, so that small deviations from uniformity become visible. Compared are
 #   - old: PIT residuals of DHARMa 0.3.3 - 0.5.1, k / nSim with ties randomized between
 #     k / nSim and (k + t) / nSim (re-implemented below),
-#   - new: randomized PIT residuals (k + U * (t + 1)) / (nSim + 1) of DHARMa >= 0.5.2,
+#   - new: randomized PIT residuals (k + U * (t + 1)) / (nSim + 1) of DHARMa >= 0.6.0,
 #     as calculated by getQuantile(),
 # with k the number of simulations below and t the number tied with the observation.
 # Reported are the rejection rates at alpha = 0.05 of the KS test for uniformity and of
 # the binomial outlier test (outliers: residuals < 1/(nSim + 1) or > nSim/(nSim + 1)),
 # and the mean outlier frequency against its expectation 2 / (nSim + 1).
 #
-# Run from the package folder of DHARMa >= 0.5.2 (branch i653-pitCalibration or later):
+# Run from the package folder of DHARMa >= 0.6.0 (branch i653-pitCalibration or later):
 #   Rscript ../Code/DHARMaPerformance/pitResiduals/pitResiduals.R
 # Results: pitResiduals.csv (committed), pitResiduals.rds (raw results, not committed).
 # Run time about 10-20 min with 6 cores.
-# Results in the csv: DHARMa 0.5.2 (branch i653-pitCalibration, PR #658), R 4.6.2; seeds are
+# Results in the csv: DHARMa 0.5.2 (development version of 0.6.0, branch i653-pitCalibration, PR #658), R 4.6.2; seeds are
 # set per replicate in the script.
 
 library(parallel)
