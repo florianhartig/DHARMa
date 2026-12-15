@@ -21,6 +21,5 @@ sims = simulateMyfit(250, fittedModel)
 
 dharmaRes <- createDHARMa(simulatedResponse = sims, 
                           observedResponse = testData$observedResponse, 
-                          fittedPredictedResponse = predict(fittedModel, type = "response"), 
-                          integer = TRUE)
+                          fittedPredictedResponse = predict(fittedModel, type = "response"))
 plot(dharmaRes, quantreg = FALSE)

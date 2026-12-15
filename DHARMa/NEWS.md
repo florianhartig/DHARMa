@@ -34,6 +34,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `getFitted()` returned its result invisibly for most model classes, and `getRefit()` for brms models; both now return it visibly (#672).
 
+* `testDispersion()` printed misleading method names: "via sd of residuals" for the default test, which compares variances, and "via mean deviance residual" for `refit = TRUE`, which compares summed squared Pearson residuals; they now read "via variance of residuals" and "via Pearson residuals".
+
 * `testDispersion()` with `refit = TRUE` removes failed refits from the test instead of returning NA (#663).
 
 * `testOutliers(type = "bootstrap")` and `getQuantile(method = "traditional")` no longer stop when some simulations are NA, e.g. after failed refits; `getQuantile(method = "PIT")` stops with a clear message if simulations are NA (before: "missing value where TRUE/FALSE needed"); `plotResiduals(absoluteDeviation = TRUE)` no longer marks residuals of exactly 0.5 as outliers (#653).

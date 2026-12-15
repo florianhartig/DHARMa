@@ -312,7 +312,7 @@ To support the visual inspection of the residuals, the `DHARMa` package provides
 -   `testOutliers()` - tests if there are more or fewer simulation outliers than expected.
 -   `testDispersion()` - tests if the simulated dispersion is equal to the observed dispersion.
 -   `testQuantiles()` - tests if the quantiles of the residuals deviate from their expected location along a predictor (default predicted value), and fits quantile regressions for the plot.
--   `testCategorical(simulationOutput, catPred = testData\$group)` tests residuals against a categorical predictor.
+-   `testCategorical(simulationOutput, catPred = testData$group)` tests residuals against a categorical predictor.
 -   `testZeroInflation()` - tests if there are more (or fewer) zeros in the data than expected from the simulations.
 -   `testGeneric()` - test if a generic summary statistic (user-defined) deviates from model expectations.
 -   `testTemporalAutocorrelation()` - tests for temporal autocorrelation in the residuals.
@@ -386,7 +386,7 @@ A third option is the treatment of integer responses. The background of this opt
 
 -   Dunn, P. K., and Smyth, G. K. (1996). Randomized quantile residuals. Journal of Computational and Graphical Statistics 5, 236-244.
 
-DHARMa currently implements two procedures for randomization. The default procedure will randomize automatically. The second option requires knowledge about whether the model is integer-valued, which is usually implemented automatically. See ?simulateResiduals for details. Usually, these options should simply be kept at their defaults.
+The default `method = "PIT"` randomizes the residual over the rank cells of the simulated values tied with the observation (since DHARMa 0.6.0, every residual within its cell), so it does not need to know whether the response is integer-valued (see the definition of the residuals in the section "Motivation"). The old procedure, `method = "traditional"`, gives a message and is no longer recommended for `refit = FALSE`; models with `refit = TRUE` always use it. Only in these two cases does `integerResponse` matter. See `?simulateResiduals` and `?getQuantile` for details. Usually, these options should simply be kept at their defaults.
 
 ### Calculating residuals for groups or subsets
 
@@ -491,7 +491,7 @@ The basic results are that:
 
 -   In Leite et al., the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
 -   Option 2, the parametric Pearson-chi2, is fast if Pearson residuals are available, but based on a naive expectation of residual degrees of freedom (df, counts RE as 1 df) and the test statistic is thus biased towards underdispersion for mixed-effects models. Similar to the df approximation, bias increases with the number of RE levels. When testing only for overdispersion (`alternative = "greater"`), this makes the test more conservative, but it also costs power.
--   The DHARMa default option 1 is fast and only slightly less powerful than test 3, PROVIDED that simulations are made conditional on the fitted REs. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in Leite et al. were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
+-   The DHARMa default option 1 is fast and, PROVIDED that simulations are made conditional on the fitted REs, was only slightly less powerful than test 3 in Leite et al. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in Leite et al. were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
 
 **Note:** Conditional simulations are the default as of DHARMa v0.5.0. The problem with unconditional simulations is that they introduce additional variance in the simulated response by also re-simulating the lower-level stochastic process (random effects). This variability strongly reduces the power of the dispersion test. Re-simulating conditional on the fitted random effects acts only at the higher-level stochastic process, the distribution (e.g. Poisson or binomial proportion). As over/underdispersion is a problem at the distribution-level, conditional simulations are the more adequate basis for dispersion tests, and results in substantially higher test power and sensitivity.
 
@@ -673,7 +673,7 @@ Note that all these tests are most sensitive against homogeneous residual struct
 -   Conditional residuals (the default, `simulateREs = "conditional"`) are too narrow and negatively autocorrelated, because the fitted field absorbs part of the observation noise.
 -   Unconditional residuals (`simulateREs = "unconditional"`) still contain the dependence described by the model, so the autocorrelation tests reject a correct model about as often as a model without the covariance structure. Other tests, e.g. uniformity, may also be affected.
 
-The current recommendation is to use unconditional simulations and to rotate the residuals with the covariance of the fitted model, e.g. `simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")` (see `?getQuantile` and `?getResponseCovariance`). For Gaussian models, tests on rotated residuals are conservative, so a non-significant result is only weak evidence that the covariance structure is adequate. Worked examples for temporal, spatial and phylogenetic models, and the current limitations of this approach, are in the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
+The current recommendation is to use unconditional simulations and to rotate the residuals with the covariance of the fitted model, e.g. `simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")` for glmmTMB models, or `rotation = "estimated"` with at least 5 simulations per observation for other models (see `?getQuantile` and `?getResponseCovariance`). For Gaussian models, tests on rotated residuals are conservative, so a non-significant result is only weak evidence that the covariance structure is adequate. Worked examples for temporal, spatial and phylogenetic models, and the current limitations of this approach, are in the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
 
 # Case studies and examples
 
@@ -742,7 +742,7 @@ simulationOutput <- simulateResiduals(fittedModel = mod2)
 plot(simulationOutput)
 ```
 
-The overdispersion looks better, but you can see that the residuals still look a bit irregular (although tests are n.s.). The raw data looks a bit hump-shaped, so we might be tempted to add a quadratic effect.
+The overdispersion looks better, but you can see that the residuals still look a bit irregular (although the tests are not significant). The raw data looks a bit hump-shaped, so we might be tempted to add a quadratic effect.
 
 ```{r, eval = hasGlmmTMB}
 mod3 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity + I(logDensity^2) +
@@ -804,7 +804,7 @@ We see underdispersion now. In a model with variable dispersion, this is often t
 testZeroInflation(res)
 ```
 
-It looks as if there is some zero-inflation, although non-significant. Fitting a zero-inflated model:
+The test shows more zeros than expected under the model. Fitting a zero-inflated model:
 
 ```{r, error=TRUE, eval = hasGlmmTMB}
 m4 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent + 
