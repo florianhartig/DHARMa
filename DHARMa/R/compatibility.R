@@ -569,10 +569,10 @@ getRefitData <- function(object, newresp){
   mf = getModelFrame(object)
   if(NROW(newresp) != nrow(mf)) stop("DHARMa: the new response must have one value per observation used in the fit (", nrow(mf), "), in the order of the residuals.", call. = FALSE)
   rows = rownames(mf)
-  s = getCall(object)$subset
   f = formula(object)
   newData = getModelData(object, allRows = TRUE) # fixes #636 (terms computed on the rows of the fit only)
   if(is.null(newData)){ # models without data
+    s = getCall(object)$subset
     newData = mf
     # fixes #601 (rows removed: the model frame lacks e.g. z of log(z), which has more rows): only the response; all other
     # variables are taken from the environment of the formula, as in the fit. Rows of the fit as in model.frame(): subset, then na.action
@@ -583,7 +583,7 @@ getRefitData <- function(object, newresp){
       if(length(pos) != nrow(mf) || anyNA(pos) || anyDuplicated(pos)) stop("DHARMa: unable to find the rows used in the fit of this model fitted without data argument. Please fit the model with the data argument.", call. = FALSE)
       rows = as.character(pos)
       newData = data.frame(row.names = seq_len(n))
-      checkRefitData(object, newData, rows, mf) # variables changed after fitting
+      tryCatch(checkRefitData(object, newData, rows, mf), error = function(e) stop(conditionMessage(e), if(!is.null(s)) ". For models fitted without data, a subset that selects other rows when evaluated again (e.g. sample()) also causes this: fit the model with the data argument.", call. = FALSE))
     }
   }
   # expand '.' while the original response is on the left-hand side, so that it is not included in '.'
