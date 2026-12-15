@@ -2,15 +2,16 @@
 # Part A: testDispersion() is unchanged by the move (it read getFittedResponse() before, the stored field now).
 # Part B: budworm example of the vignette: testQuantiles() p-values before and after (also over seeds 1-20).
 # Part C: betabinomial dispersion parameter of glmmTMB on non-overdispersed k/n data (why a test model uses overdispersed data).
+# Results and discussion: 502.md.
 # Usage: Rscript 502.R <library with the DHARMa version to test>;
 #   compared versions: 10cc3cf (before) and 9ac0daa (after). The outputs of both runs are compared with diff.
-# Recorded results: see 502.md. R 4.6.2, MASS 7.3.66, lme4 2.1.0, glmmTMB 1.1.15.2, mgcv 1.9.4.
+# Recorded results: 502.md. R 4.6.2, MASS 7.3.66, lme4 2.1.0, glmmTMB 1.1.15.2, mgcv 1.9.4.
 # Runtime: about 1 min.
 
 lib = commandArgs(trailingOnly = TRUE)[1]
 library(DHARMa, lib.loc = lib)
 suppressMessages({library(lme4); library(glmmTMB); library(mgcv)})
-cat("DHARMa", as.character(packageVersion("DHARMa")), "\n")
+cat("DHARMa library:", lib, "\n")
 
 ###### Part A: testDispersion, statistic and p-value ######
 set.seed(1)

@@ -7,7 +7,7 @@
 
 lib = commandArgs(trailingOnly = TRUE)[1]
 library(DHARMa, lib.loc = lib)
-cat("DHARMa", as.character(packageVersion("DHARMa")), "\n")
+cat("DHARMa library:", lib, "\n")
 
 # the same createData() calls as in testModelTypes.R up to testData$binomial_nk_matrix (order matters for the seed stream)
 makeData = function(seed) {
