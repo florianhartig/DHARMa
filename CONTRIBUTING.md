@@ -41,7 +41,7 @@ Using AI tools as a personal aid during development is a matter of individual ch
 
 If you are unsure whether your contribution complies with this policy, ask yourself: can you explain every line of your proposed change and its consequences for the rest of the codebase? If not, please do not submit it as a pull request — an issue describing the problem or idea is a better starting point.
 
-For everyone, including the DHARMa team: if AI tools wrote substantial parts of your code or text, you must say so briefly at the end of your issue or pull request description (one sentence is enough, e.g., "Code drafted with an AI assistant, checked and tested by me."; naming the tool is welcome but not required). Comments and ordinary commits need no separate statement. The DHARMa team ends new issues and pull request descriptions written with AI support with the footer "🤖 This contribution was supported by AI assistance and reviewed by the author before posting." and squash commit messages with the same sentence as plain text. Instructions for AI coding agents, including those used by the DHARMa team, are in [AGENTS.md](AGENTS.md).
+For everyone, including the DHARMa team: if AI tools wrote substantial parts of your code or text, you must say so briefly at the end of your issue or pull request description (one sentence is enough, e.g., "Code drafted with an AI assistant, checked and tested by me."; naming the tool is welcome but not required). Instructions for AI coding agents, including those used by the DHARMa team, are in [AGENTS.md](AGENTS.md).
 
 ## Pull request workflow
 
