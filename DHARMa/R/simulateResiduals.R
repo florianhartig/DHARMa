@@ -144,6 +144,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
                                     type = "refit", ...)
     out$simulatedResponse <- do.call(cbind, lapply(refitResponse, getResponseScale, object = fittedModel))
 
+    lastError = noRefitError
     for (i in 1:n){
 
       simObserved <- refitResponse[[i]]
@@ -162,9 +163,10 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
         out$refittedPearsonResiduals[,i] <- getPearsonResiduals(refittedModel)
         #out$refittedRandomEffects[,i]  <- ranef(refittedModel)
       }, silent = TRUE)
+      if(inherits(refitTry, "try-error")) lastError = attr(refitTry, "condition")$message
     }
 
-    if(all(is.na(out$refittedResiduals))) stop("DHARMa::simulateResiduals: with refit = TRUE, all refits failed. Last error: ", attr(refitTry, "condition")$message)
+    if(all(is.na(out$refittedResiduals))) stop("DHARMa::simulateResiduals: with refit = TRUE, all refits failed. Last error: ", lastError)
 
     ######### residual checks ###########
 

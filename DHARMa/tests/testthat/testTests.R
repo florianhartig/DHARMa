@@ -613,3 +613,47 @@ test_that("simulateLRT: failed refits are removed with a warning, all failed sto
   local_mocked_bindings(getRefit = function(object, newresp, ...) stop("refit failed"))
   expect_error(simulateLRT(m0, m1, n = 5), "all refits failed. Last error: refit failed")
 })
+
+test_that("rankTransform leaves NA predictor values as NA instead of the highest rank", {
+  expect_equal(rankTransform(c(3, 1, NA, 2)), c(1, 1/3, NA, 2/3))
+  set.seed(1)
+  sim = createDHARMa(simulatedResponse = matrix(rnorm(200 * 20), 200), observedResponse = rnorm(200), fittedPredictedResponse = rnorm(200), integerResponse = FALSE)
+  z = rnorm(200)
+  zNA = z; zNA[1:30] = NA
+  set.seed(2); p1 = testQuantiles(sim, predictor = zNA, plot = FALSE)$p.value
+  sim30 = sim; sim30$scaledResiduals = sim$scaledResiduals[-(1:30)]
+  set.seed(2); p2 = testQuantiles(sim30, predictor = z[-(1:30)], plot = FALSE)$p.value
+  expect_equal(p1, p2)
+})
+
+test_that("testTemporalAutocorrelation and testCategorical report the name of the object passed in", {
+  set.seed(1)
+  testData = createData(sampleSize = 50, family = poisson())
+  res = simulateResiduals(glm(observedResponse ~ Environment1, family = poisson, data = testData), plot = FALSE)
+  expect_equal(testTemporalAutocorrelation(res, time = 1:50, plot = FALSE)$data.name, "res")
+  cat = testCategorical(res, rep(c("a", "b"), 25), plot = FALSE)
+  expect_match(cat$uniformity$details[["a"]]$data.name, "^res \\(a\\)$")
+})
+
+test_that("testDispersion(type = \"partialRefit\") stops for unsupported classes before simulating, without a warning (#684)", {
+  skip_if_not_installed("mgcv")
+  set.seed(1)
+  testData = createData(sampleSize = 100, family = poisson(), randomEffectVariance = 1)
+  m = mgcv::gam(observedResponse ~ Environment1 + s(group, bs = "re"), family = poisson, data = testData)
+  res = suppressWarnings(simulateResiduals(m, n = 20, plot = FALSE))
+  expect_no_warning(expect_error(testDispersion(res, type = "partialRefit", plot = FALSE), "not available for models of class gam"))
+})
+
+test_that("rankTransform stops with a clear message if all predictor values are NA", {
+  expect_error(rankTransform(c(NA_real_, NA_real_)), "no non-missing predictor values")
+})
+
+test_that("testQuantiles with rank = TRUE and a predictor with few distinct values plus NA does not fail in qgam", {
+  set.seed(1)
+  d = createData(sampleSize = 60, family = poisson())
+  res = simulateResiduals(glm(observedResponse ~ Environment1, family = poisson, data = d), plot = FALSE)
+  z = rep(1:5, 12); z[c(3, 17, 40)] = NA # NA must not count as a distinct value for k in qgam
+  msg = capture.output(out <- testQuantiles(res, predictor = z, plot = FALSE), type = "message")
+  expect_false(any(grepl("qgam", msg)))
+  expect_false(is.na(out$p.value))
+})

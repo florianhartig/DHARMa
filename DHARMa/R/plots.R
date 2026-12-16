@@ -362,8 +362,8 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
       a$xlab = paste(a$xlab, "(rank transformed)")
     }
 
-    nuniq = length(unique(pred))
-    ndata = length(pred)
+    nuniq = length(unique(na.omit(pred)))
+    ndata = sum(!is.na(pred))
     if(is.null(asFactor)) asFactor = (nuniq == 1) | (nuniq < 10 & ndata / nuniq > 10)
     if (asFactor) pred = factor(pred)
   }
@@ -391,7 +391,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
     a$outlier = outlier
     simulationOutput$scaledResiduals = res
     do.call(testCategorical,
-            append(list(simulationOutput = simulationOutput, catPred = pred,
+            append(list(simulationOutput = quote(simulationOutput), catPred = pred, # quote(): otherwise do.call() inserts the whole object and deparse() in testCategorical() builds a huge data.name (slow, PR #685)
                         quantiles = quantiles, smoothScatter = smoothScatter,
                         jitterPoints = if(is.null(jitterPoints)) TRUE else jitterPoints), a))
 
@@ -445,7 +445,8 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
       title(main = main, cex.main = 0.8)
       abline(h = 0.5, col = "black", lwd = 0.5, lty = 2)
       try({
-        lines(smooth.spline(pred, res, df = 10), lty = 2, lwd = 2,
+        ok = is.finite(pred) & is.finite(res) # NA predictor values (rank = TRUE keeps NA) would otherwise stop smooth.spline silently
+        lines(smooth.spline(pred[ok], res[ok], df = 10), lty = 2, lwd = 2,
               col = "black")
       }, silent = TRUE)
 

@@ -49,7 +49,7 @@ Because the level part assumes uniform residuals, the test can be significant fo
 
 Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), but then you need to remove rows that were excluded by the model due to NAs by hand. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument \code{form} in \link{plotResiduals}. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use \link{testCategorical}.
 
-NA or non-finite residuals, and NA or non-finite predictor values if rank = FALSE, are omitted from the test (with rank = TRUE, NA predictor values get the highest rank).
+NA or non-finite residuals and NA predictor values are omitted from the test; infinite predictor values are omitted if rank = FALSE and get the lowest or highest rank if rank = TRUE.
 }
 
 \subsection{Plot}{

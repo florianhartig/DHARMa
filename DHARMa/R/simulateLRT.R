@@ -68,7 +68,7 @@ simulateLRT<-function(m0, m1, n = 250, seed = 123, plot = TRUE, suppressWarnings
   out$simulatedLR = rep(NA, n)
 
   if(saveModels == TRUE) out$saveModels = list()
-  lastError = NULL
+  lastError = noRefitError
 
   for (i in 1:n){
 
