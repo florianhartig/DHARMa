@@ -24,7 +24,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `testTemporalAutocorrelation()` and the per-group tests of `testCategorical()` reported "scaledResiduals ~ 1" or "dd[x, ]" as the data name; they now report the name of the object passed in.
 
-* The legend of `testTemporalAutocorrelation()` is smaller and no longer cut off in small plot windows.
+* The legend of `testTemporalAutocorrelation()` is smaller.
 
 * `testDispersion(type = "partialRefit")` for model classes without support (e.g. mgcv `gam`, #684) now stops immediately with the error, without a misleading warning about unconditional simulations first.
 
