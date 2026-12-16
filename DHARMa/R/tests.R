@@ -167,7 +167,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
 
       # settings for k = the dimension of the basis used to represent the smooth term.
       # see https://github.com/mfasiolo/qgam/issues/37
-      dimSmooth =  min(length(unique(datTemp$pred)), 10)
+      dimSmooth =  min(length(unique(na.omit(datTemp$pred))), 10) # NA is not a distinct value
       quantResult = try(capture.output(quantileFits[[i]] <- suppressWarnings(suppressMessages(
                                          qgam::qgam(res ~ s(pred, k = dimSmooth),
                                                     data = datTemp,

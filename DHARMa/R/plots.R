@@ -362,8 +362,8 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
       a$xlab = paste(a$xlab, "(rank transformed)")
     }
 
-    nuniq = length(unique(pred))
-    ndata = length(pred)
+    nuniq = length(unique(na.omit(pred)))
+    ndata = sum(!is.na(pred))
     if(is.null(asFactor)) asFactor = (nuniq == 1) | (nuniq < 10 & ndata / nuniq > 10)
     if (asFactor) pred = factor(pred)
   }

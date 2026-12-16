@@ -647,3 +647,13 @@ test_that("testDispersion(type = \"partialRefit\") stops for unsupported classes
 test_that("rankTransform stops with a clear message if all predictor values are NA", {
   expect_error(rankTransform(c(NA_real_, NA_real_)), "no non-missing predictor values")
 })
+
+test_that("testQuantiles with rank = TRUE and a predictor with few distinct values plus NA does not fail in qgam", {
+  set.seed(1)
+  d = createData(sampleSize = 60, family = poisson())
+  res = simulateResiduals(glm(observedResponse ~ Environment1, family = poisson, data = d), plot = FALSE)
+  z = rep(1:5, 12); z[c(3, 17, 40)] = NA # NA must not count as a distinct value for k in qgam
+  msg = capture.output(out <- testQuantiles(res, predictor = z, plot = FALSE), type = "message")
+  expect_false(any(grepl("qgam", msg)))
+  expect_false(is.na(out$p.value))
+})
