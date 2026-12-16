@@ -514,4 +514,4 @@ With the wrong order, the test does not detect the phylogenetic dependence (obse
 
 The remark on the row order made for spatial data applies here as well: the individual rotated residuals, and the exact test result, depend on the order of the species in the data. With several observations per species, aggregate the residuals per species with `recalculateResiduals(res, group = ~species)` before testing; the aggregated residuals are then in the order of `levels(species)`, which must be the order of `tree$tip.label`.
 
-*Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).*
+*Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*

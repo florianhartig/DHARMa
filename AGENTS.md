@@ -22,7 +22,7 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). If your user is not a member of the D
 
 ## Disclosure and tone
 
-* If AI wrote substantial parts of a commit, issue, pull request or comment, say so: in commits with the trailer `Assisted-by: <tool> (<model>)`, elsewhere in one sentence (see CONTRIBUTING.md).
+* If AI wrote substantial parts of the code or text of an issue or pull request, say so in one sentence at the end of its description (see CONTRIBUTING.md).
 * Write neutrally: describe the change or problem only, without private information or references to your conversation with your user.
 
 ## Working in the repository
