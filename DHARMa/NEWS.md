@@ -6,25 +6,25 @@ This is a major maintenance release of DHARMa with several substantial improveme
 
 ## Major changes: residuals, test results and removed options
 
-* PIT residuals: for count data, too many outliers were reported for correct models. Residuals are now randomized ranks among the nSim + 1 observed and simulated values; all PIT residuals change (also for continuous responses) and are never exactly 0 or 1, outliers are residuals outside (1/(nSim + 1), nSim/(nSim + 1)) (use `outliers()`), and old objects should be recalculated (#658).
+* PIT residuals: for count data, too many outliers were reported for correct models. Residuals are now randomized ranks among the nSim + 1 observed and simulated values; all PIT residuals change (also for continuous responses) and are never exactly 0 or 1, outliers are residuals outside (1/(nSim + 1), nSim/(nSim + 1)) (use `outliers()`), plots mark only observations outside all simulations, and old objects give a warning and should be recalculated (#658).
 * Seeds: results with a `seed` depended on the random state of the session and on refits; simulations and residuals change (#644, #674).
 * `testDispersion()`: correctly specified mixed models were often flagged as overdispersed. Results change, mainly for mixed models (#666).
 * `testQuantiles()` and quantile lines in `plotResiduals()`: the qgam summaries rejected correct models too often; a calibrated test replaces them, p-values change (#654).
-* `testOutliers()`: with the new residuals, the binomial test is now the default also for integer responses, and the bootstrap no longer overestimates the expected number of outliers; results change (#658, #635).
+* `testOutliers()`: with the new residuals, the binomial test is now the default also for integer responses, and the bootstrap no longer overestimates the expected number of outliers (#658) and uses the residual method of `createDHARMa()` objects (#635); results change.
 * `rotation = "estimated"`: residuals were too wide unless there were many more simulations than observations; residuals change (#665).
 * k/n binomial models: `fittedPredictedResponse` and `refittedPredictedResponse` were proportions instead of numbers of successes as documented; this changes the default x-axis of `plotResiduals()` and predictor of `testQuantiles()` (#646).
 * `simulateResiduals(refit = TRUE)`: simulations were stored on another scale than the response, so `testGeneric()` and `testZeroInflation()` could be wrong for k/n, factor and `cbind()` responses; results change (#637).
 * Refits: with `subset` or NA rows, terms such as `poly()` were recomputed on fewer rows than in the fit; refit results change (#677).
-* Further changed results: `integerResponse` and binomial-type families are detected from the simulations, because fixed lists missed families (#627); `getResiduals()` gives proportions instead of an n x 2 matrix for `GLMMadaptive` with `cbind()` (#657); `recalculateResiduals()` with only `rotation` rotates (#665); `rank = TRUE` omits NA predictors instead of ranking them highest (#685).
-* Removed: `testTemporalAutocorrelation()` stops without `time` (no random times); `sel` formulas must return `TRUE` / `FALSE`, not row indices (#669).
+* Further changed results: `integerResponse` is detected from the simulations, because a fixed list of families missed some, and beta-binomial families of `spaMM` and `GLMMadaptive` are treated as binomial (#627); `getResiduals()` gives proportions instead of an n x 2 matrix for `GLMMadaptive` with `cbind()` (#657); `recalculateResiduals()` with only `rotation` rotates (#665); `rank = TRUE` omits NA predictors instead of ranking them highest (#685).
+* Removed: `testTemporalAutocorrelation()` stops without `time` (no random times); `sel` formulas must return `TRUE` / `FALSE`, not row indices; `gamm()$gam` and `gamm4()$gam` stop, because they lack the random effects (#669).
 * Dependencies: the package gap (about 40 further packages) is no longer imported; `plotQQunif()` draws the same plot, gap-specific options are ignored with a warning (#674).
 
 ## New features
 
 * `testDispersion(type = "partialRefit")` and `getPartialRefit()`: a dispersion test for mixed models with more power than the default, which is often conservative (#666).
 * Models with covariance structures: `getResponseCovariance()`, `rotation = "fitted"` and a new vignette (#665).
-* Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s." (#645, #652).
-* Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints`) (#615, #617).
+* Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s."; `testGeneric()` has a new argument `interpretation` (#645, #652).
+* Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints` in `plotResiduals()` and `testCategorical()`) (#615, #617).
 * Package website <https://florianhartig.github.io/DHARMa/> (#667); help pages with return values, overview tables and figures (#673, #678).
 * `outliers(strict = TRUE)`, `groupLevels` from `recalculateResiduals()`, `$rotated` (#658, #624, #665).
 
@@ -33,13 +33,13 @@ This is a major maintenance release of DHARMa with several substantial improveme
 * Refits and formula predictors silently used data changed after fitting; they now stop with an error (#623, #631, #677).
 * Formula arguments used only their first variable; they are now evaluated as written, e.g. `form = ~log(x)`, `group = ~interaction(a, b)` (#624, #631).
 * A message says that `method = "traditional"` without refits does not give uniform residuals (#669); the startup message names the changes (#678); `sfsmisc` moved to Imports (#639).
-* Unsupported models and inputs give clear messages instead of unclear or internal errors (#618, #626, #629, #643, #665, #669, 0e3ffd5).
+* Unsupported models and inputs give clear messages instead of unclear or internal errors (#618, #626, #629, #643, #665, #669, 0e3ffd5); new messages for `bam(rho = )` models, whose AR1 errors are not simulated, and `glmmTMB` `propto()` models, which fall back to unconditional simulations (#665); the prior-weights warning now also covers `brms` (#669) and no longer appears for Gaussian `gam` models or weights of 1 (#673, #626).
 
 ## Bug fixes
 
 * Refits failed for `lmerTest`, `spaMM` with transformed response, `GLMMadaptive` with `cbind()` and `glmmTMB` with `propto()` (#626, #657, #665).
 * Failed refits triggered a false convergence warning or unclear errors, and `simulateLRT()` and `testDispersion(refit = TRUE)` returned NA; the successful refits are now used (#666, #674, #685, #658).
-* `phylolm` / `phyloglm` models fitted inside functions failed; simulations are also faster (#668).
+* `phylolm` / `phyloglm` models fitted inside functions failed, and `phyloglm` with `y ~ x - 1` treated the predictor as an intercept; simulations are also faster (#668).
 * `gam` models with several linear predictors failed, and binomial weights gave non-integer simulations (#629); `brms` failed with `n` above the number of draws (#627); residuals of `glmmTMB` `combinomial()` models with a proportion response and `weights` were wrong (#675).
 * Plots: `form = ~.` failed with offsets, NA predictors were handled inconsistently, and a user-set `DHARMaSignalColor` was overwritten or ignored (#624, #685, #617, #639).
 * Tests: `testCategorical()` failed with unused factor levels (#617), `testUniformity(plot = TRUE)` with a vector of residuals (67ec2bb); printed output showed internal object names (0e3ffd5, #685), not the chosen `alternative` of spatial and phylogenetic tests (#635) and wrong method names in `testDispersion()` (#678).
