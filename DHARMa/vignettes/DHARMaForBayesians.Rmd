@@ -168,4 +168,4 @@ Of course, also the MLE distribution might get problems in low data situations, 
 
 I would add though that while I find it important that users are aware of those differences, I have found that in practice these issues are small, and usually overruled by the much stronger effects of model error. 
 
-*Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).*
+*Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*
