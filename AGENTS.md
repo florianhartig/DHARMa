@@ -22,7 +22,7 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). If your user is not a member of the D
 
 ## Disclosure and tone
 
-* If AI wrote substantial parts of an issue or pull request description, say so in one sentence at its end (see CONTRIBUTING.md).
+* If AI wrote substantial parts of the code or text of an issue or pull request, say so in one sentence at the end of its description (see CONTRIBUTING.md).
 * Write neutrally: describe the change or problem only, without private information or references to your conversation with your user.
 
 ## Working in the repository
