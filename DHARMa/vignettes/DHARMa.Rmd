@@ -1006,7 +1006,7 @@ plot(res3)
 ```{r child = "../man/rmd/supportedModels.Rmd"}
 ```
 
-The following sections give further details for each package.
+The following sections give further details for each package. The article [Package support](https://florianhartig.github.io/DHARMa/articles/packageSupport.html) on the DHARMa website lists, for each package, the checks that were run and what was not checked.
 
 ## lme4
 
@@ -1026,7 +1026,7 @@ Models fitted with gamm4 return a list that contains an lme4 object under the na
 
 ## glmmTMB
 
-glmmTMB is nearly fully supported since DHARMa 0.2.7 and glmmTMB 1.0.0. As of DHARMa 0.5.0 there is an implemented option to adjust whether simulations should be conditional on the fitted random effects or not by using the simulateREs argument in simulateResiduals. Conditional simulations are, however, not available for glmmTMB models with certain covariance structures (spatial structures and `propto()`).
+glmmTMB is nearly fully supported since DHARMa 0.2.7 and glmmTMB 1.0.0. As of DHARMa 0.5.0 there is an implemented option to adjust whether simulations should be conditional on the fitted random effects or not by using the simulateREs argument in simulateResiduals. Conditional simulations are, however, not available for `propto()` and spatial structures such as `exp()` and `mat()`; DHARMa then simulates unconditionally, with a message. `ar1()` and `ou()` are simulated conditionally.
 
 ## spaMM
 
@@ -1052,7 +1052,7 @@ DHARMa residuals work with phyr, but the correct implementation is not fully tes
 
 ## brms
 
-Simple brms models are supported as of DHARMa version 0.5.0. This means that essentially, all models you could also fit with glmmTMB are possible to check with DHARMa. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
+Simple brms models are supported as of DHARMa version 0.5.0. Models with censored responses (`cens()`) currently give wrong residuals, see <https://github.com/florianhartig/DHARMa/issues/687>. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
 
 ## Unsupported packages
 

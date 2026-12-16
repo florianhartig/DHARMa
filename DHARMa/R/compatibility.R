@@ -49,7 +49,7 @@ checkModel <- function(fittedModel, stop = FALSE){
     brmsFamily = family(fittedModel)$family
     if(is.null(brmsFamily) || brmsFamily %in% c("categorical", "multinomial", "dirichlet", "dirichlet2", "logistic_normal", "cumulative", "sratio", "cratio", "acat", "hurdle_cumulative"))
       stop("DHARMa: multivariate, categorical and ordinal brms models are not supported.")
-    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. This includes all models you could also fit with glmmTMB. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
+    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error, and censored responses (cens()) give wrong residuals; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
   }
 
   if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
