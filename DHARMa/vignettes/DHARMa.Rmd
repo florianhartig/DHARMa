@@ -1090,4 +1090,4 @@ DHARMaRes = createDHARMa(simulatedResponse = sim,
 #plot(DHARMaRes, quantreg = FALSE)
 ```
 
-*Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).*
+*Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*

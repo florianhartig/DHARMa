@@ -87,4 +87,4 @@ A question by Catalina Gutiérrez Chacón provided Florian with the motivation t
 
 # Copyright and license
 
-Copyright (C) 2015–2026 Florian Hartig and DHARMa contributors. DHARMa is free software, licensed under GPL (>= 3).
+Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).

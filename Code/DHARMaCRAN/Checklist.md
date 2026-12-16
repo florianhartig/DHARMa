@@ -14,12 +14,13 @@ Steps marked [maintainer] need e-mails sent to the maintainer; all other steps c
   * All new features / changes have help files, examples and appropriate unit tests? 
   * Is the NEWS.md file updated? Read the section of the new version as a whole: merge related entries, put the most important user-visible changes first, group them by kind (new features, changed behavior, bug fixes)
   * Are all documentation files, including README.md, vignettes, updated? Does the startup message (`DHARMa/R/startup.R`) mention the changes users most need to know?
-* Prepare the submission (the steps below up to the upload, and fixes requested by CRAN) on a branch `v<version>-cranSubmission` with a pull request. Do not merge other pull requests that change `DHARMa/` into `master` until the submission is accepted, so that the tagged version equals the submitted one
+* Prepare the submission (the steps below up to the upload, and fixes requested by CRAN) on a branch `v<version>-cranSubmission` with a pull request. Do not change `DHARMa/` on `master` (pull requests or direct commits) until the submission is accepted, so that the tagged version equals the submitted one
 * Run the user-perspective tests in Code/DHARMaUserTests (see the README there) and fix or file the problems found
 * Update DESCRIPTION files -> date, version number, etc.
 * Make sure a local `R CMD check --as-cran` on the tarball from `R CMD build DHARMa` (needs pandoc for the vignettes) produces no errors, warnings or notes
   * `devtools::document("DHARMa")` produces no new changes (check with `git status`)
 * Run `spelling::spell_check_package("DHARMa")` and `urlchecker::url_check("DHARMa")`; fix real typos and broken or redirected links
+* Check the repository collaborators (Settings > Collaborators): the DHARMa team in CONTRIBUTING.md is everyone with write access
 * Go through stale branches (GitHub branches page, "Stale" view = no commits in the last three months), except `master` and `archive/` branches: for each branch without an open pull request, open a draft pull request, or archive it with a tag and delete it (see code below)
 
 ## Test release
@@ -40,7 +41,7 @@ Steps marked [maintainer] need e-mails sent to the maintainer; all other steps c
 
 ## Package accepted
 
-* Squash-merge the submission branch into `master`
+* Squash-merge the submission branch into `master` (commit text as in [MAINTAINING.md](../../MAINTAINING.md))
 * Only before the first release with the pkgdown website (0.6.0): in Settings > Pages set Source to "GitHub Actions", check in Settings > Environments > github-pages that tags `v*` are allowed, and delete `_config.yml` (Jekyll site)
 * On GitHub: create a release with tag `v<version>` on `master` and close the release milestone. The release text starts with a short overview of the release (one to three sentences, based on DHARMa/cran-comments.md), followed by the NEWS section of the version
 * Publishing the release builds and deploys the website <https://florianhartig.github.io/DHARMa/> (workflow `pkgdown` under Actions); check that it ran and that the site shows the new version
