@@ -16,15 +16,17 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Bugfixes
 
+* `testQuantiles()` and `plotResiduals()`: with `rank = TRUE`, NA predictor values were drawn and tested as the highest ranks, which could show a false trend if the missingness depends on the residuals; they are now omitted, as with `rank = FALSE`. With NA predictor values, `plotResiduals(quantreg = FALSE)` now also draws the smoothing line for `rank = FALSE` (before, it was silently missing), and a predictor with few distinct values plus NA gets the same plot type as without NA (#685).
+
 * `createDHARMa()` and `recalculateResiduals()`: random numbers drawn in the arguments of the call (e.g. `createDHARMa(matrix(rnorm(100), 10), rnorm(10))` or `group = sample(...)`) are no longer affected by the `seed` argument, so repeated calls no longer give identical data (#661).
 
-* `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so failed refits no longer also trigger the warning about optimizer convergence (#592).
+* `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so failed refits no longer also trigger the warning about optimizer convergence; if all refits fail, the error shows the last refit error, or says that the refits returned NA (before: an empty "Last error:") (#592).
 
 * `simulateLRT()`: if some refits fail, the p-value is now calculated from the successful refits with a warning (before: p-value NA without warning); if all refits fail, it stops with the refit error (before: an unclear error from `hist()`) (#642).
 
 * `simulateResiduals()` and `getRefit()` work for `phylolm` and `phyloglm` models fitted inside a function (before: e.g. "object 'tree' not found"); simulations are now drawn with `phylolm::rTrait()` / `rbinTrait()` instead of phylolm's bootstrap (much faster; same results, except for OU models on non-ultrametric trees, where the bootstrap drew from a modified tree and often failed), and use the predictor for `phyloglm` models with one predictor and no intercept (`y ~ x - 1`); `phyloglm(method = "poisson_GEE")` stops with a message that GEE models are not supported (#478).
 
-* `testUniformity()`, `testDispersion()`, `testZeroInflation()`, `testResiduals()` and `testQuantiles()` show the name of the object passed in after "data:" in the printed output (before: "simulationOutput" or "simulationOutput$scaledResiduals"); `testDispersion(type = "PearsonChisq")` on objects created with `createDHARMa()` stops with a clear message (before: "Non-numeric argument to mathematical function").
+* `testUniformity()`, `testDispersion()`, `testZeroInflation()`, `testResiduals()`, `testQuantiles()`, `testTemporalAutocorrelation()` and `testCategorical()` show the name of the object passed in after "data:" in the printed output (before: "simulationOutput", "simulationOutput$scaledResiduals", "scaledResiduals ~ 1" or "dd[x, ]"); `testDispersion(type = "PearsonChisq")` on objects created with `createDHARMa()` stops with a clear message (before: "Non-numeric argument to mathematical function").
 
 * `testUniformity()` with a numeric vector of residuals and `plot = TRUE` (default) no longer stops with "missing value where TRUE/FALSE needed"; the plot then shows only the KS test.
 
@@ -111,6 +113,10 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * `glmmTMB` models with `propto()` terms: `simulateREs = "conditional"` gave unconditional simulations without notice; DHARMa now falls back to unconditional simulations with a message, as for spatial structures (#664).
 
 ## Minor changes
+
+* `createDHARMa()`: the help now says that NA observations give NA residuals, which stop e.g. `testOutliers()`, `plotResiduals()`, `plotQQunif()` and `plot()` and make some tests return NA.
+
+* The legend of `testTemporalAutocorrelation()` is smaller.
 
 * The startup message now says that residuals and some test results changed in version 0.6.0, instead of the note on conditional simulations from version 0.5.0.
 

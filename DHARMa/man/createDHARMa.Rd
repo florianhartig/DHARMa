@@ -11,7 +11,7 @@ createDHARMa(simulatedResponse, observedResponse,
 \arguments{
 \item{simulatedResponse}{matrix of observations simulated from the fitted model - row index for observations and column index for simulations.}
 
-\item{observedResponse}{true observations.}
+\item{observedResponse}{true observations. NA observations get NA residuals, which stop several tests and plots (e.g. \link{testOutliers}, \link{plotResiduals}) and make others return NA or omit them; remove such observations (and the corresponding rows of simulatedResponse) first.}
 
 \item{fittedPredictedResponse}{optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by \link{testDispersion} (averaged with the mean simulated value). For Bayesian posterior predictive simulations, using the median posterior prediction as fittedPredictedResponse is recommended. If not provided, the mean simulatedResponse will be used.}
 
