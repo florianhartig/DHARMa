@@ -41,7 +41,7 @@ Steps marked [maintainer] need e-mails sent to the maintainer; all other steps c
 
 ## Package accepted
 
-* Squash-merge the submission branch into `master`
+* Squash-merge the submission branch into `master` (commit text as in [MAINTAINING.md](../../MAINTAINING.md))
 * Only before the first release with the pkgdown website (0.6.0): in Settings > Pages set Source to "GitHub Actions", check in Settings > Environments > github-pages that tags `v*` are allowed, and delete `_config.yml` (Jekyll site)
 * On GitHub: create a release with tag `v<version>` on `master` and close the release milestone. The release text starts with a short overview of the release (one to three sentences, based on DHARMa/cran-comments.md), followed by the NEWS section of the version
 * Publishing the release builds and deploys the website <https://florianhartig.github.io/DHARMa/> (workflow `pkgdown` under Actions); check that it ran and that the site shows the new version
