@@ -5,7 +5,7 @@
 # Results and discussion: 502.md.
 # Usage: Rscript 502.R <library with the DHARMa version to test>;
 #   compared versions: 10cc3cf (before) and 9ac0daa (after). The outputs of both runs are compared with diff.
-# Recorded results: 502.md. R 4.6.2, MASS 7.3.66, lme4 2.1.0, glmmTMB 1.1.15.2, mgcv 1.9.4.
+# Recorded results: 502.md. R 4.6.2, MASS 7.3.66, lme4 2.1.0, glmmTMB 1.1.15.2, mgcv 1.9.4, mgcViz 0.2.1, qgam 2.0.0.
 # Runtime: about 1 min.
 
 lib = commandArgs(trailingOnly = TRUE)[1]
