@@ -2,7 +2,7 @@
 
 ## Submission 1, DD.MM.YYYY
 
-This is an update of DHARMa that changes the calculation of the residuals and of several tests to correct statistical problems, together with new features and bugfixes. See NEWS for details.
+This is a major maintenance release of DHARMa with several substantial improvements of core functions: the calculation of the residuals and of several tests was corrected, and there are new features and bug fixes. As a result, the exact numerical values of residuals and of several test results differ from earlier versions. See NEWS for details.
 
 We submit this update about six weeks after version 0.5.1 (07.11.2026), earlier than the 1-2 months recommended in the CRAN Repository Policy, because it corrects statistical problems that affect the conclusions users draw from the package: the default residuals produced too many outliers for count data from correctly specified models, the default dispersion test often flagged correctly specified mixed models as overdispersed, and the quantile test rejected correctly specified models too often.
 

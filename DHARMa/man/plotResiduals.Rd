@@ -81,7 +81,7 @@ plotResiduals(simulationOutput, rank = TRUE, smoothScatter = TRUE)
   plotResiduals(simulationOutput, form = ~ Environment1)
 
   # plot against all predictors
-  plotResiduals(simulationOutput, form = ~.)
+  plotResiduals(simulationOutput, form = ~., quantreg = FALSE)
 
   # if pred is a factor, or if asFactor = TRUE, will produce a boxplot
   plotResiduals(simulationOutput, form = ~group)
@@ -93,7 +93,7 @@ plotResiduals(simulationOutput, rank = TRUE, smoothScatter = TRUE)
   plotResiduals(simulationOutput, form = ~Environment1|group, quantreg = FALSE)
 
   # plot residuals against a predictor for a specific group level, here group 1
-  plotResiduals(simulationOutput, form = ~Environment1|group == "1")
+  plotResiduals(simulationOutput, form = ~Environment1|group == "1", quantreg = FALSE)
 
   # plot residuals against a predictor for selected group levels, here groups 1 and 2
   plotResiduals(simulationOutput, form = ~Environment1|group \%in\% c("1", "2"), quantreg = FALSE)
