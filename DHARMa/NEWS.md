@@ -16,6 +16,18 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Bugfixes
 
+* `testQuantiles()` and `plotResiduals()` with `rank = TRUE`: NA predictor values were drawn and tested as the highest ranks, which could show a false trend if the missingness depends on the residuals; they are now omitted, as with `rank = FALSE`.
+
+* `simulateLRT()` (#642), `testDispersion(type = "partialRefit")` and `simulateResiduals(refit = TRUE)`: if refits returned NA without an error, the warning or error ended in an empty "Last error:"; it now says that the refits returned NA.
+
+* `createDHARMa()`: the help now says that NA observations give NA residuals, which stop `testOutliers()`, `plotResiduals()` and `plot()` and make some tests return NA.
+
+* `testTemporalAutocorrelation()` and the per-group tests of `testCategorical()` reported "scaledResiduals ~ 1" or "dd[x, ]" as the data name; they now report the name of the object passed in.
+
+* The legend of `testTemporalAutocorrelation()` is smaller and no longer cut off in small plot windows.
+
+* `testDispersion(type = "partialRefit")` for model classes without support (e.g. mgcv `gam`, #684) now stops immediately with the error, without a misleading warning about unconditional simulations first.
+
 * `createDHARMa()` and `recalculateResiduals()`: random numbers drawn in the arguments of the call (e.g. `createDHARMa(matrix(rnorm(100), 10), rnorm(10))` or `group = sample(...)`) are no longer affected by the `seed` argument, so repeated calls no longer give identical data (#661).
 
 * `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so failed refits no longer also trigger the warning about optimizer convergence (#592).

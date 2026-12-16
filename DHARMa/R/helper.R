@@ -241,12 +241,15 @@ securityAssertion <- function(context = "Not provided", stop = FALSE){
 #' @keywords internal
 
 rankTransform <- function(x){
-  pred = rank(x, ties.method = "average")
-  pred = pred / max(pred)
+  pred = rank(x, ties.method = "average", na.last = "keep") # NA stays NA (omitted by the callers), not the highest rank
+  pred = pred / max(pred, na.rm = TRUE)
   return(pred)
 }
 #rankTransform(rnorm(10))
 #prs <- rankTransform(rnorm(10))
+
+# text for "Last error:" in messages about failed refits, if the refits returned NA without an error
+noRefitError <- "none, the refit returned NA (e.g. no convergence)"
 
 # horizontal jitter of plotted points (jitterPoints, #616); fixed seed, user's random state restored
 jitterPredictor <- function(x, jitterPoints){

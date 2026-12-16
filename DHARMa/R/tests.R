@@ -115,7 +115,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), but then you need to remove rows that were excluded by the model due to NAs by hand. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument `form` in [plotResiduals]. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use [testCategorical].
 #'
-#' NA or non-finite residuals, and NA or non-finite predictor values if rank = FALSE, are omitted from the test (with rank = TRUE, NA predictor values get the highest rank).
+#' NA or non-finite residuals and NA predictor values are omitted from the test; infinite predictor values are omitted if rank = FALSE and get the lowest or highest rank if rank = TRUE.
 #'
 #' ## Plot
 #'
@@ -467,6 +467,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 testCategorical <- function(simulationOutput, catPred,
                             quantiles = c(0.25, 0.5, 0.75), plot = TRUE, smoothScatter = NULL, jitterPoints = TRUE, ...){
 
+  data.name = deparse(substitute(simulationOutput)) # needs to be before ensureDHARMa
   simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   a = list(...)
@@ -481,7 +482,10 @@ testCategorical <- function(simulationOutput, catPred,
                                                catPred, ks.test, 'punif',
                                                simplify = TRUE))
   out$uniformity$p.value = rep(NA, nlevels(catPred))
-  for(i in 1:nlevels(catPred)) out$uniformity$p.value[i] = out$uniformity$details[[i]]$p.value
+  for(i in 1:nlevels(catPred)) {
+    out$uniformity$details[[i]]$data.name = paste0(data.name, " (", levels(catPred)[i], ")")
+    out$uniformity$p.value[i] = out$uniformity$details[[i]]$p.value
+  }
   out$uniformity$p.value.cor = p.adjust(out$uniformity$p.value)
 
   if(nlevels(catPred) > 1) out$homogeneity = leveneTest_formula(res ~ catPred)
@@ -842,6 +846,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' @export
 testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c("two.sided", "greater", "less"), plot = TRUE){
 
+  data.name = deparse(substitute(simulationOutput)) # needs to be before ensureDHARMa
   simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
 
   alternative <- match.arg(alternative)
@@ -860,6 +865,7 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
                        # data.frame, as AlgDesign's model.matrix.formula requires it (#504)
                        data = data.frame(scaledResiduals = simulationOutput$scaledResiduals),
                        order.by = time, alternative = alternative)
+  out$data.name = data.name
 
   if(plot == TRUE) {
     oldpar <- par(mfrow = c(1,2))
@@ -874,7 +880,7 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
     acf(simulationOutput$scaledResiduals[order(time)], main = "Autocorrelation", ylim = c(-1,1))
     testResult = interpretTest(out$p.value, testTexts$autocorrelation, out$statistic < 2) # Durbin-Watson < 2: positive autocorrelation
     legend("topright", c(paste(out$method, " p=", round(out$p.value, digits = 5)), testResult$text),
-           text.col = testResult$col, bty="n")
+           text.col = testResult$col, bty="n", cex = 0.8)
 
   }
 
@@ -1075,8 +1081,9 @@ getPartialRefitPearson <- function(simulationOutput){
   observed = getPearsonResiduals(model)
   randomState = getRandomState(123) # fixed seed, so that the test gives the same result for the same model
   on.exit(randomState$restoreCurrent())
+  if(!inherits(model, sub("^getPartialRefit\\.", "", setdiff(as.character(utils::methods("getPartialRefit")), "getPartialRefit.default")))) getPartialRefit.default(model) # unsupported class: stop with the reason before simulating (no misleading warning)
   newresp = getSimulations(model, nsim = simulationOutput$nSim, simulateREs = "unconditional", type = "refit")
-  lastError = NULL
+  lastError = noRefitError
   simulated = vapply(seq_len(simulationOutput$nSim), function(i) tryCatch({
       r = as.vector(getPearsonResiduals(getPartialRefit(model, newresp[[i]])))
       if(length(r) != length(observed)) stop("refitted model has ", length(r), " instead of ", length(observed), " Pearson residuals")

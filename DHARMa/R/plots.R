@@ -391,7 +391,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
     a$outlier = outlier
     simulationOutput$scaledResiduals = res
     do.call(testCategorical,
-            append(list(simulationOutput = simulationOutput, catPred = pred,
+            append(list(simulationOutput = quote(simulationOutput), catPred = pred, # quote: data.name of testCategorical is then "simulationOutput", not the deparsed object
                         quantiles = quantiles, smoothScatter = smoothScatter,
                         jitterPoints = if(is.null(jitterPoints)) TRUE else jitterPoints), a))
 
