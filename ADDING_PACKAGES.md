@@ -34,7 +34,7 @@ If that is not the case, you (or the DHARMa team) have to create a new S3 wrappe
 
 The sense of this separation of work is that functions related to a specific package should stay and be maintained with this package, not with DHARMa. 
 
-Usually the DHARMa team writes the wrapper function, it's enough that you provide the S3 functions needed for DHARMa with your model, but of course you can also create a (tested) pull request with all the necessary wrapper functions, after discussing it in an issue (see [CONTRIBUTING.md](CONTRIBUTING.md)), which would allow us to integrate your package seamlessly into DHARMa. 
+Usually the DHARMa team writes the wrapper function; it's enough that you provide the S3 functions needed for DHARMa with your model, but of course you can also create a (tested) pull request with all the necessary wrapper functions, after discussing it in an issue (see [CONTRIBUTING.md](CONTRIBUTING.md)), which would allow us to integrate your package seamlessly into DHARMa. 
 
 ## Simulating new data by hand and reading this into DHARMa
 
