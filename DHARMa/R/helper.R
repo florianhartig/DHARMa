@@ -241,6 +241,7 @@ securityAssertion <- function(context = "Not provided", stop = FALSE){
 #' @keywords internal
 
 rankTransform <- function(x){
+  if(all(is.na(x))) stop("no non-missing predictor values")
   pred = rank(x, ties.method = "average", na.last = "keep") # NA stays NA (omitted by the callers), not the highest rank
   pred = pred / max(pred, na.rm = TRUE)
   return(pred)

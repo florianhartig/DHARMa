@@ -643,3 +643,7 @@ test_that("testDispersion(type = \"partialRefit\") stops for unsupported classes
   res = suppressWarnings(simulateResiduals(m, n = 20, plot = FALSE))
   expect_no_warning(expect_error(testDispersion(res, type = "partialRefit", plot = FALSE), "not available for models of class gam"))
 })
+
+test_that("rankTransform stops with a clear message if all predictor values are NA", {
+  expect_error(rankTransform(c(NA_real_, NA_real_)), "no non-missing predictor values")
+})

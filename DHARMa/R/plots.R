@@ -445,7 +445,8 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
       title(main = main, cex.main = 0.8)
       abline(h = 0.5, col = "black", lwd = 0.5, lty = 2)
       try({
-        lines(smooth.spline(pred, res, df = 10), lty = 2, lwd = 2,
+        ok = is.finite(pred) & is.finite(res) # NA predictor values (rank = TRUE keeps NA) would otherwise stop smooth.spline silently
+        lines(smooth.spline(pred[ok], res[ok], df = 10), lty = 2, lwd = 2,
               col = "black")
       }, silent = TRUE)
 
