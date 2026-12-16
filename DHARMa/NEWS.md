@@ -16,13 +16,11 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 ## Bugfixes
 
-* `testQuantiles()` and `plotResiduals()` with `rank = TRUE`: NA predictor values were drawn and tested as the highest ranks, which could show a false trend if the missingness depends on the residuals; they are now omitted, as with `rank = FALSE` (also from the smoothing line of `plotResiduals(quantreg = FALSE)`). A predictor with few distinct values plus NA values now gets the same plot type as without NA.
-
-* `simulateResiduals(refit = TRUE)`: if refits returned NA without an error, the error ended in an empty "Last error:"; it now says that the refits returned NA, and reports the last error of any refit, not only of the last one.
+* `testQuantiles()` and `plotResiduals()`: with `rank = TRUE`, NA predictor values were drawn and tested as the highest ranks, which could show a false trend if the missingness depends on the residuals; they are now omitted, as with `rank = FALSE`. With NA predictor values, `plotResiduals(quantreg = FALSE)` now also draws the smoothing line for `rank = FALSE` (before, it was silently missing), and a predictor with few distinct values plus NA gets the same plot type as without NA (#685).
 
 * `createDHARMa()` and `recalculateResiduals()`: random numbers drawn in the arguments of the call (e.g. `createDHARMa(matrix(rnorm(100), 10), rnorm(10))` or `group = sample(...)`) are no longer affected by the `seed` argument, so repeated calls no longer give identical data (#661).
 
-* `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so failed refits no longer also trigger the warning about optimizer convergence (#592).
+* `simulateResiduals(refit = TRUE)`: failed refits are no longer counted as duplicate parameter estimates, so failed refits no longer also trigger the warning about optimizer convergence; if all refits fail, the error shows the last refit error, or says that the refits returned NA (before: an empty "Last error:") (#592).
 
 * `simulateLRT()`: if some refits fail, the p-value is now calculated from the successful refits with a warning (before: p-value NA without warning); if all refits fail, it stops with the refit error (before: an unclear error from `hist()`) (#642).
 
