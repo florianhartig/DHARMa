@@ -8,7 +8,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `testDispersion()` (default `type = "DHARMa"`, `refit = FALSE`): raw residuals are now calculated relative to the mean of the fitted values and the simulated values, because fitted values of mixed models exclude the random effects that conditional simulations contain, so correctly specified mixed models were flagged as overdispersed, in particular with small groups or observation-level random effects. Dispersion statistics and p-values change, also in `plotQQunif()`, substantially for such mixed models and slightly for other models. The corrected test is often conservative for mixed models; `type = "partialRefit"` (below) usually has more power (#663).
 
-* New `testDispersion(type = "partialRefit")` for lme4, glmmTMB and spaMM (`fitme`) models, which refits the model to unconditional simulations with fixed parameters (new function `getPartialRefit()`); slower, but more accurate than the default for rare events and many groups, except for binary data with very few observations per group (#663).
+* New `testDispersion(type = "partialRefit")` for lme4, glmmTMB and spaMM (`fitme`) models, which refits the model to unconditional simulations with fixed parameters (new function `getPartialRefit()`); slower, but more accurate than the default for rare events and many groups, except for binary data with very few observations per group (#663). Unsupported model classes (e.g. mgcv `gam`, #684) stop with an error.
 
 * `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
 
@@ -18,15 +18,13 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 * `testQuantiles()` and `plotResiduals()` with `rank = TRUE`: NA predictor values were drawn and tested as the highest ranks, which could show a false trend if the missingness depends on the residuals; they are now omitted, as with `rank = FALSE`.
 
-* `simulateLRT()` (#642), `testDispersion(type = "partialRefit")` and `simulateResiduals(refit = TRUE)`: if refits returned NA without an error, the warning or error ended in an empty "Last error:"; it now says that the refits returned NA.
+* `simulateResiduals(refit = TRUE)`: if refits returned NA without an error, the error ended in an empty "Last error:"; it now says that the refits returned NA, and reports the last error of any refit, not only of the last one.
 
 * `createDHARMa()`: the help now says that NA observations give NA residuals, which stop `testOutliers()`, `plotResiduals()` and `plot()` and make some tests return NA.
 
 * `testTemporalAutocorrelation()` and the per-group tests of `testCategorical()` reported "scaledResiduals ~ 1" or "dd[x, ]" as the data name; they now report the name of the object passed in.
 
 * The legend of `testTemporalAutocorrelation()` is smaller.
-
-* `testDispersion(type = "partialRefit")` for model classes without support (e.g. mgcv `gam`, #684) now stops immediately with the error, without a misleading warning about unconditional simulations first.
 
 * `createDHARMa()` and `recalculateResiduals()`: random numbers drawn in the arguments of the call (e.g. `createDHARMa(matrix(rnorm(100), 10), rnorm(10))` or `group = sample(...)`) are no longer affected by the `seed` argument, so repeated calls no longer give identical data (#661).
 
