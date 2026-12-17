@@ -45,7 +45,7 @@ INLA stores, for each hyperparameter configuration of the integration grid (`fit
 Check (part B of the script, 500 draws each):
 
 - Rebuilding the predictor with `A` without re-drawing reproduced INLA's `Predictor` exactly (maximum difference 0).
-- iid (10 groups) and ar1 (30 time points): standardised re-drawn values had SD 1.02 and 1.00 (expected 1); the lag-1 autocorrelation of the re-drawn ar1 fields was 0.38, against 0.40 for the same estimator on AR(1) series with the drawn ρ (mean ρ 0.43; the estimator is biased low for 30 points).
+- iid (10 groups) and ar1 (30 time points): standardised re-drawn values had SD 1.02 and 1.00 (expected 1); the lag-1 autocorrelation of the re-drawn ar1 fields was 0.38, against 0.40 for the same estimator on AR(1) series with the drawn ρ (mean ρ 0.425; the estimator is biased low for 30 points).
 - besag (line graph of 25 areas) and rw2 (20 points): standardised neighbour differences and second differences had SD 1.00 (expected 1), and the sum-to-zero constraints held.
 
 What is not generic:
