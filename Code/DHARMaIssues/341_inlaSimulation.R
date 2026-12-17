@@ -131,6 +131,7 @@ if (identical(part, "check")) {
       round(cor(fit$summary.linear.predictor$mean, predict(m)), 5),
       " max abs diff:", round(max(abs(fit$summary.linear.predictor$mean - predict(m))), 4), "\n")
   cat(deparse(args(inla.posterior.sample)), sep = "\n")
+  set.seed(2)
   s = inla.posterior.sample(4000, fit, seed = 2L)
   rows = paste0("Predictor:", 1:n)
   eta = sapply(s, function(z) z$latent[rows, 1])
@@ -151,6 +152,7 @@ if (identical(part, "check")) {
       round(cor(apply(u, 2, sd), 1 / sqrt(hyp)), 3), "\n")
   fitBru = bru(~ Intercept(1) + bx(x) + re(group, model = "iid"),
                bru_obs(y ~ ., family = "poisson", data = d))
+  set.seed(3)
   etaBru = generate(fitBru, newdata = d, formula = ~ Intercept + bx + re, n.samples = 4000, seed = 3L)
   cat("inlabru generate vs INLA draws: max abs diff of means", round(max(abs(rowMeans(etaBru) - rowMeans(eta))), 4),
       " sd ratio (range)", round(range(apply(etaBru, 1, sd) / apply(eta, 1, sd)), 3), "\n")
@@ -159,7 +161,13 @@ if (identical(part, "check")) {
   a1 = ps(5L); a2 = ps(5L)
   set.seed(5); b1 = ps(0L); set.seed(5); b2 = ps(0L)
   set.seed(5); c1 = ps(5L); set.seed(5); c2 = ps(5L)
-  cat("max diff of two calls: seed only", signif(max(abs(a1 - a2)), 3), " set.seed only", signif(max(abs(b1 - b2)), 3),
+  cat("INLA, max diff of two calls: seed only", signif(max(abs(a1 - a2)), 3), " set.seed only", signif(max(abs(b1 - b2)), 3),
+      " both", signif(max(abs(c1 - c2)), 3), "\n")
+  gs = function(sd) generate(fitBru, newdata = d, formula = ~ Intercept + bx + re, n.samples = 100, seed = sd)
+  a1 = gs(5L); a2 = gs(5L)
+  set.seed(5); b1 = gs(0L); set.seed(5); b2 = gs(0L)
+  set.seed(5); c1 = gs(5L); set.seed(5); c2 = gs(5L)
+  cat("inlabru, max diff of two calls: seed only", signif(max(abs(a1 - a2)), 3), " set.seed only", signif(max(abs(b1 - b2)), 3),
       " both", signif(max(abs(c1 - c2)), 3), "\n")
   # posterior predictive variance vs plug-in variance (Poisson): extra variance from parameters
   mu = exp(eta)
