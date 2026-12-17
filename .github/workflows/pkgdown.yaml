@@ -50,13 +50,28 @@ jobs:
             -e 's#](Code/#](https://github.com/florianhartig/DHARMa/blob/HEAD/Code/#g' \
             DHARMa/pkgdown/index.md DHARMa/.github/*.md
 
+      # article "Package support" from the overview in Code/DHARMaPackageSupport (without the sections
+      # on running the checks); relative links and issue numbers point to GitHub
+      - name: Package support article
+        run: |
+          mkdir -p DHARMa/vignettes/articles
+          gh=https://github.com/florianhartig/DHARMa
+          { printf -- '---\ntitle: "Package support"\n---\n\n'
+            sed -e '1d' -e '/^## Running the checks/,$d' Code/DHARMaPackageSupport/README.md
+          } | sed -E -e "s#\]\(([^):]+)\)#]($gh/blob/HEAD/Code/DHARMaPackageSupport/\1)#g" \
+                -e "s#(^|[^[/[:alnum:]])\#([0-9]+)#\1[\#\2]($gh/issues/\2)#g" \
+            > DHARMa/vignettes/articles/packageSupport.Rmd
+
       - name: Build site
         run: pkgdown::build_site_github_pages(pkg = "DHARMa", new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
       # the "Source" links of the community pages point to their copies; link the originals instead
       - name: Source links of community pages
-        run: sed -i -e 's#blob/HEAD/DHARMa/.github/#blob/HEAD/#g' -e 's#<code>.github/#<code>#g' DHARMa/docs/*.html
+        run: |
+          sed -i -e 's#blob/HEAD/DHARMa/.github/#blob/HEAD/#g' -e 's#<code>.github/#<code>#g' DHARMa/docs/*.html
+          sed -i -e 's#blob/HEAD/DHARMa/vignettes/articles/packageSupport.Rmd#blob/HEAD/Code/DHARMaPackageSupport/README.md#g' \
+            -e 's#<code>vignettes/articles/packageSupport.Rmd#<code>Code/DHARMaPackageSupport/README.md#g' DHARMa/docs/articles/packageSupport.html
 
       - uses: actions/upload-pages-artifact@v5
         with:

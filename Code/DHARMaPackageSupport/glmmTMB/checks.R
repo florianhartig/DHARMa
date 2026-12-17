@@ -30,6 +30,8 @@ models = noWarnings(list(
   binomialWeights = glmmTMB(prop ~ Environment1 + (1|group), family = binomial, weights = rep(10, 200), data = datBin),
   betabinomialCbind = glmmTMB(cbind(observedResponse1, observedResponse0) ~ Environment1 + (1|group), family = betabinomial, data = datBinOD),
   betabinomialWeights = glmmTMB(prop ~ Environment1 + (1|group), family = betabinomial, weights = rep(10, 200), data = datBinOD),
+  combinomialCbind = glmmTMB(cbind(observedResponse1, observedResponse0) ~ Environment1 + (1|group), family = combinomial, data = datBin),
+  combinomialWeights = glmmTMB(prop ~ Environment1 + (1|group), family = combinomial, weights = rep(10, 200), data = datBin),
   nbinom1 = glmmTMB(observedResponse ~ Environment1 + (1|group), family = nbinom1, data = datOD),
   nbinom2 = glmmTMB(observedResponse ~ Environment1 + (1|group), family = nbinom2, data = datOD),
   zeroInflated = glmmTMB(observedResponse ~ Environment1 + (1|group), ziformula = ~1, family = poisson, data = datZI),
@@ -68,14 +70,12 @@ stopifnot(abs(after - before) < abs(after - v["conditional"]))
 
 # Conditioning on selected random effects ----
 
-# not available: with simulateREs = "user-specified", simulate.glmmTMB accepts
-# only re.form = NULL (default); other values stop with an error
+# not available: DHARMa stops with a message for any re.form argument (#612)
 m2 = glmmTMB(observedResponse ~ Environment1 + (1|group) + (1|ID), family = poisson, data = dat)
-o = sapply(list(group = ~(1|group), NA_ = NA, zero = ~0), function(f)
+o = sapply(list(group = ~(1|group), NA_ = NA, zero = ~0, NULL_ = NULL), function(f)
   outcome(getSimulations(m2, nsim = 2, simulateREs = "user-specified", re.form = f)))
 print(o)
-stopifnot(startsWith(o, "error"))
-stopifnot(outcome(getSimulations(m2, nsim = 2, simulateREs = "user-specified", re.form = NULL)) == "ok")
+stopifnot(sapply(o, is_outcome, "error", "re.form is not available"))
 
 # Covariance structures ----
 
@@ -90,9 +90,16 @@ cov = list(
   ou = glmmTMB(y ~ x + ou(numFactor(as.numeric(t)) + 0 | g), data = datTS),
   exp = glmmTMB(y ~ x + exp(pos + 0 | g), data = datTS)
 )
+# propto(): phylogenetic covariance matrix of 40 species, 5 observations each
+tree = ape::rcoal(40)
+C = ape::vcv(tree)
+datP = data.frame(sp = factor(rep(tree$tip.label, 5), levels = rownames(C)), g = factor(1), x = runif(200))
+datP$y = datP$x + MASS::mvrnorm(1, rep(0, 40), C)[as.character(datP$sp)] + rnorm(200, 0, 0.5)
+cov$propto = glmmTMB(y ~ x + propto(0 + sp | g, C), data = datP)
 o = sapply(cov, function(m) outcome(getSimulations(m, nsim = 2)))
 print(o)
-stopifnot(o[c("ar1", "ou")] == "ok", is_outcome(o["exp"], "message", "fall back to unconditional"))
+stopifnot(o[c("ar1", "ou")] == "ok", is_outcome(o["exp"], "message", "fall back to unconditional"),
+          is_outcome(o["propto"], "message", "fall back to unconditional"))
 
 # Refit ----
 

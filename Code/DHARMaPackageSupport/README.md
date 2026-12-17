@@ -1,33 +1,30 @@
 # Package support
 
-What DHARMa supports for each regression package, and the checks behind it. Each package folder has a `README.md` with the support and its limits, and a script (`checks.R`) whose sections back the statements in the README (some statements cite a GitHub issue instead). The scripts stop with an error if a statement no longer holds, so they can be re-run after changes to DHARMa or to the packages.
-
-The vignette (section "Supported packages and frameworks") and the package tests ([testModelTypes.R](../../DHARMa/tests/testthat/testModelTypes.R), [testCompatibility.R](../../DHARMa/tests/testthat/testCompatibility.R)) remain the user-facing documentation and the automated tests; these pages give the details and the evidence (see #446).
+What DHARMa supports for each regression package, and its main limits. The table links to a page per package with the details; each statement there is backed by checks in the repository ([Code/DHARMaPackageSupport](https://github.com/florianhartig/DHARMa/tree/HEAD/Code/DHARMaPackageSupport)) or by a GitHub issue. The short version is in the vignette "DHARMa", section "Supported packages and frameworks".
 
 ## Overview
 
 | Package | Model classes | Support | Main limits |
 |---|---|---|---|
 | [stats, MASS](stats/README.md) | `lm`, `glm`, `negbin` | full | no quasi families |
-| [lme4](lme4/README.md) | `lmerMod`, `glmerMod`, `lmerModLmerTest`; gamm4 via `$mer` | full | `na.exclude` fails (#88, #134) |
-| [glmmTMB](glmmTMB/README.md) | `glmmTMB` | full | no conditioning on selected REs; conditional simulations fall back to unconditional for `exp()` |
-| [mgcv](mgcv/README.md) | `gam`, `bam` | full (one linear predictor), partial (several, #600) | only conditional simulations; extended families need mgcViz; several linear predictors (#600); `multinom`, `gamm()$gam` and `gamm4()$gam` not supported (#418, #612) |
+| [lme4](lme4/README.md) | `lmerMod`, `glmerMod`, `lmerModLmerTest`; gamm4 via `$mer` | full | `na.exclude` fails (#88) |
+| [glmmTMB](glmmTMB/README.md) | `glmmTMB` | full, incl. `combinomial()` (#675) | no conditioning on selected REs; conditional simulations fall back to unconditional for some spatial structures (e.g. `exp`) and `propto()` (message) |
+| [mgcv](mgcv/README.md) | `gam`, `bam` | full (one linear predictor), partial (several, #600) | only conditional simulations; extended families need mgcViz; several linear predictors: no refits; `bam(rho = )`: AR1 errors not simulated (message, #671); `mvn()`, `multinom()` and some other families (#418, #174), `gamm()$gam` and `gamm4()$gam` (#669) stop |
 | [spaMM](spaMM/README.md) | `HLfit` | full | no k/n binomial via weights |
 | [GLMMadaptive](GLMMadaptive/README.md) | `MixMod` | partial | residuals sorted by the grouping factor; vector predictors must be in this order (#609); beta-binomial with more than one trial requires GLMMadaptive >= 0.9-9 (#565); no Pearson residuals |
-| [phylolm](phylolm/README.md) | `phylolm`, `phyloglm` | partial | residuals in tree tip order; vector predictors must be in this order (#609); `poisson_GEE` and models fitted in functions fail (#478); no Pearson residuals |
-| [brms](brms/README.md) | `brmsfit` | partial (univariate models) | `weights()` ignored (#7); unsupported model types with unclear errors (#612) |
+| [phylolm](phylolm/README.md) | `phylolm`, `phyloglm` | partial | residuals in tree tip order; vector predictors must be in this order (#609); `poisson_GEE` not supported (#478); no Pearson residuals |
+| [brms](brms/README.md) | `brmsfit` | partial (univariate models) | prior weights ignored, with a warning (#7); censored responses (`cens()`) give wrong residuals without a specific warning (#687); multivariate, categorical and ordinal models stop (#612) |
 | [phyr](phyr/README.md) | | not checked | #235 |
 | [gamlss](gamlss/README.md), [VGAM](vgam/README.md) | | not supported | #319, #322 |
 | [sjSDM](sjSDM/README.md) | | not supported | |
-| INLA | | not supported | no `simulate()` method; workaround: posterior samples with `inla.posterior.sample()`, response simulated by hand, read in with `createDHARMa()` (#341, not checked) |
+| INLA, inlabru | | not supported | no `simulate()` method; workaround: posterior samples with `inla.posterior.sample()` or inlabru `generate()`, response simulated by hand, read in with `createDHARMa()` with population-level fitted values; checked for Poisson GLMMs ([notes](../DHARMaIssues/341_inlaSimulation.md), #341) |
 | censReg, VAST, gjam, rstanarm | | not checked | #223, #170, #164, #58 |
 
 Problems that affect several packages:
 
 - Models fitted in a function (formula passed as an argument): formula predictors work if the variables are in the model frame or the model stores the data (glm, GLMMadaptive, spaMM, brms), refits only in the latter case; otherwise they stop (#621, #625).
-- Refits fail if NA rows were removed and the offset, the weights or a predictor are vectors outside the data (#601).
 - Conditional simulations (the default) give underdispersed residuals for correct models if each value of a latent field is informed by about one observation, e.g. `ar1()` with one observation per time step or spatial fields with one observation per location (strongly for Gaussian, less for Poisson models); the same mechanism applies to observation-level REs (not checked) (#527).
-- `rotation = "estimated"` was strongly anti-conservative unless n was much larger than the number of observations (#489). Since 0.6.0, the covariance is estimated from the observed and simulated data together, so the residuals are uniform for any n; at least 5 simulations per observation are recommended (message) (#664).
+- `rotation = "estimated"`: since 0.6.0, the residuals are uniform for any n; at least 5 simulations per observation are recommended (#489, #665).
 - `na.action = na.exclude` stops or gives unusable results (fitted values padded with NA) for all classes checked in #88 (lm, glm, glm.nb, lmer, glmer, glmmTMB, gam).
 
 ## Running the checks

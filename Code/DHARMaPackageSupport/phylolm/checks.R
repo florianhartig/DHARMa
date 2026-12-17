@@ -6,7 +6,6 @@ source("Code/DHARMaPackageSupport/supportChecks.R")
 library(phylolm)
 set.seed(123)
 
-# update() in DHARMa looks up tree and data in the global environment
 tree = ape::rcoal(60)
 taxa = sort(tree$tip.label)
 x = rTrait(n = 1, phy = tree, model = "BM", parameters = list(ancestral.state = 0, sigma2 = 10))
@@ -26,26 +25,39 @@ models = list(
 interface = sapply(models, checkInterface, nRefit = 10)
 print(t(interface))
 stopifnot(sapply(models, function(m) class(m)[1]) %in% DHARMa:::getPossibleModels())
-# simulations refit the model (parametric bootstrap), so phylolm may warn, e.g. about
-# parameter estimates at their bounds
-stopifnot(interfaceOk(interface, allowWarnings = TRUE))
+# refits may pass on phylolm warnings, e.g. about parameter estimates at their bounds
+# (interfaceOk() allows warnings for refits)
+stopifnot(interfaceOk(interface))
 
 # poisson_GEE ----
 
-# simulations use update(boot = ), which phyloglm does not offer for poisson_GEE (#478)
+# not supported: a GEE defines no distribution to simulate from; DHARMa stops with a message (#478)
 mPois = phyloglm(count ~ predictor, data = dat, phy = tree, method = "poisson_GEE")
 o = outcome(simulateResiduals(mPois))
 print(o)
-stopifnot(startsWith(o, "error"))
+stopifnot(is_outcome(o, "error", "poisson_GEE\" are not supported"))
 
 # Simulations ----
 
-# simulations are the parametric bootstrap data sets of phylolm (update(boot = nsim, save = TRUE));
+# simulations are drawn directly from the fitted model with rTrait() (#478);
 # simulateREs has no effect, the phylogenetic structure is always re-simulated
 m = models$phylolm
+set.seed(1); s = getSimulations(m, nsim = 3)
+set.seed(1); r = m$fitted.values + rTrait(n = 3, phy = DHARMa:::getPhylo(m), model = "lambda",
+                                          parameters = list(sigma2 = m$sigma2, lambda = unname(m$optpar)))
+stopifnot(isTRUE(all.equal(unname(s), unname(as.matrix(r)))))
 set.seed(1); s1 = getSimulations(m, nsim = 5, simulateREs = "conditional")
 set.seed(1); s2 = getSimulations(m, nsim = 5, simulateREs = "unconditional")
 stopifnot(identical(s1, s2))
+
+# Models fitted inside a function ----
+
+# simulations and refit find tree and data of models fitted inside a function (#478)
+fitInside = function(d, tr) list(phylolm = phylolm(trait ~ predictor, data = d, phy = tr, model = "lambda"),
+                                 phyloglm = phyloglm(bin ~ predictor, data = d, phy = tr, method = "logistic_MPLE"))
+interface = sapply(suppressWarnings(fitInside(dat, tree)), checkInterface, nRefit = 5)
+print(t(interface))
+stopifnot(interfaceOk(interface))
 
 # Residual correlation ----
 

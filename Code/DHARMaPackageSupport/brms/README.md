@@ -4,7 +4,7 @@ Model class: `brmsfit`.
 
 Support: **partial** (univariate models), with the limits listed below.
 
-Checked on 2026-11-09 with DHARMa 0.5.2 (master; development version of 0.6.0), brms 2.23.0 (rstan backend), rstan 2.32.7, StanHeaders 2.39.1.1 and R 4.6.2 (Windows).
+Checked on 2026-12-16 with DHARMa 0.6.0 (before release), brms 2.24.1 (rstan backend), rstan 2.39.1, StanHeaders 2.39.2 and R 4.6.2 (Windows); the calibration table is from the run on 2026-11-09 with DHARMa 0.5.2 and brms 2.23.0.
 All statements are backed by sections of [checks.R](checks.R) (run from the repository root: `source("Code/DHARMaPackageSupport/brms/checks.R")`; it stops if a statement no longer holds; every model is compiled, about 30 min with 2 cores) or by the package tests ([testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R), test *brms works*, skipped on CRAN; [testGetSimulations.R](../../DHARMaTests/testGetSimulations.R), [testGetPredictorNames.R](../../DHARMaTests/testGetPredictorNames.R)).
 
 ## Support
@@ -18,14 +18,15 @@ All statements are backed by sections of [checks.R](checks.R) (run from the repo
 | Observation-level REs | use `simulateREs = "unconditional"`; conditional residuals are not uniform for a correct model | checks.R, *Observation-level random effects* |
 | Conditioning on selected REs | `simulateREs = "user-specified", re_formula = ...` (passed to `posterior_predict()`), e.g. `re_formula = ~(1\|group)` | checks.R, *Conditioning on selected random effects* |
 | `refit = TRUE` | runs (each refit samples the model again), but `testDispersion()` stops (no Pearson residuals) | checks.R, *Refit* |
-| Prior weights (`weights()`) | **ignored in the simulations**, without a warning (see Known problems) | checks.R, *Prior weights* |
+| Prior weights (`weights()`) | **ignored in the simulations** (`posterior_predict()` does not use them), DHARMa warns (#7) | checks.R, *Prior weights* |
 | Offsets | `offset()` in the formula works | checks.R, *Offsets* |
 | Missing values | rows with NA are removed by brms; residuals for the complete rows | checks.R, *Missing values* |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | Predictors in `plotResiduals(form = )` | from the data object named in the call; fails for some calls (see Known problems) | checks.R, *Predictors for plotResiduals(form = )*; testGetPredictorNames.R |
 | Pearson residuals, `testDispersion(type = "PearsonChisq")` | not supported, DHARMa stops with a message; the default dispersion test works | checks.R, *Pearson residuals and dispersion tests* |
 | Number of simulations `n` | larger than the number of posterior draws: draws are reused, with a message (#591) | checks.R, *Number of simulations and posterior draws* |
-| Ordinal (`cumulative`), `categorical`, multivariate models | not supported; DHARMa stops, but with unclear messages (see Known problems) | checks.R, *Unsupported models* |
+| Ordinal (`cumulative`), `categorical`, multivariate models | not supported, DHARMa stops with a message (#612) | checks.R, *Unsupported models* |
+| Censored responses (`cens()`) | **wrong residuals**, without a specific warning (#687, see Known problems) | checks.R, *Censored responses* |
 | Own simulations via `posterior_predict()` + `createDHARMa()` | works | checks.R, *Posterior predictive simulations with createDHARMa()* |
 
 ## Calibration and power compared with glmmTMB
@@ -42,17 +43,15 @@ Poisson GLMM with 10 groups, 40 data sets per row, `n = 250` simulations; share 
 
 ## Known problems
 
-- Prior weights: `posterior_predict()` ignores `weights()`, so DHARMa simulates weighted models with the same variance for all weights, and does not warn (#7).
-- Ordinal, categorical and multivariate models stop with "argument is not a matrix" or "argument is of length zero" instead of a message that the model type is not supported; ordinal models are not mentioned as unsupported in the documentation (#612).
-- Unconditional simulations: for n = 400, the uniformity test gave p < 0.05 for 25% of the correct models (glmmTMB: 8%); see the calibration table.
-- The dispersion test detects overdispersion less often than for glmmTMB (n = 100: 13% vs. 50%), probably because the simulations include the posterior uncertainty of the parameters.
+- Censored responses (`cens()`): `posterior_predict()` does not censor the simulations, so the residuals of censored observations are wrong, without a specific warning (for a correct right-censored gaussian model, uniformity test p < 0.001; #687).
+- Unconditional simulations reject correct models more often, and the dispersion test detects overdispersion less often, than for glmmTMB (see the calibration table), probably because the simulations include the posterior uncertainty of the parameters.
 - Every `simulateResiduals()` call warns "DHARMa: only simple brms models are supported ...", also for supported models.
 
 ## Not checked
 
-- `mm()` terms and non-gaussian random effects (unconditional simulations stop for them according to the code, compatibility.R, `getSimulations.brmsfit`), censored responses (`cens()`), `mi()` and `me()` terms, `gp()`, non-linear formulas (`nl = TRUE`), other families (e.g. `zero_one_inflated_beta`, `hurdle_negbinomial`).
+- `mm()` terms and non-gaussian random effects (unconditional simulations stop for them according to the code, compatibility.R, `getSimulations.brmsfit`), `mi()` and `me()` terms, `gp()`, non-linear formulas (`nl = TRUE`), other families (e.g. `zero_one_inflated_beta`, `hurdle_negbinomial`).
 - The cmdstanr backend (not installed).
-- Installation: on the Windows machine used here, rstan 2.32.7 adds `-std=c++1y` to the compiler flags (`rstan:::PKG_CPPFLAGS_env_fun()`), which overrides the C++17 standard that StanHeaders 2.39 needs, and Stan models did not compile; for the checks, the flag was removed in the R session.
+- Installation: with rstan 2.39.1, Stan models compile without changes. With rstan 2.32.7, on the Windows machine used here, `-std=c++1y` was added to the compiler flags (`rstan:::PKG_CPPFLAGS_env_fun()`), which overrides the C++17 standard that StanHeaders 2.39 needs, and Stan models did not compile unless the flag was removed in the R session.
 
 ## Former scripts
 
