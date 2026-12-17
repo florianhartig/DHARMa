@@ -12,11 +12,17 @@
 #            reference points from the same fits (INLA, inlabru, glmer, true parameters);
 #            argument: number of groups (default 10)
 #   brms     NREP data sets, brms (default priors) through simulateResiduals(); argument as for main
+#   createDHARMa  NREP data sets (default 300), INLA joint draws read in with createDHARMa():
+#            fittedPredictedResponse omitted (default: mean of the simulations), median
+#            posterior prediction (as recommended in ?createDHARMa), population level;
+#            argument as for main. Environment DHARMA_LIB: library with another DHARMa
+#            version (e.g. 0.5.1 installed from the git tag v0.5.1), else this repository
 #   summary  rejection rates with 95% Wilson intervals
 #
 # Usage: Rscript 341_inlaSimulation.R <part> [groups]   (working directory: Code/DHARMaIssues)
-# Environment: NREP (data sets, default 500 for main, 300 for brms), NCORES (default 6)
-# Run time on the 2026 desktop PC (6 workers): main about 20 min per number of groups, brms about 4 min.
+# Environment: NREP (data sets, default 500 for main, 300 for brms and createDHARMa), NCORES (default 6)
+# Run time on the 2026 desktop PC (6 workers): main about 20 min per number of groups, brms and createDHARMa
+# about 4 min each.
 #
 # Versions: R 4.6.2, DHARMa from this repository at c0e84f7 (master), INLA 26.08.07, inlabru 2.15.0, lme4 (see sessionInfo in the rds files),
 # brms 2.24.1 / rstan 2.39.1. Seeds: data set r uses seed r (+ 1e5 for 50 groups) for set.seed() and
@@ -223,13 +229,54 @@ if (identical(part, "brms")) {
   cat("time:", format(Sys.time() - t0), "\n")
 }
 
+if (identical(part, "createDHARMa")) {
+  if (!nzchar(Sys.getenv("NREP"))) nRep = 300
+  library(parallel)
+  dharmaLib = Sys.getenv("DHARMA_LIB")
+  cl = makeCluster(nCores)
+  clusterExport(cl, c("n", "sdRE", "b", "nSim", "nGroups", "seedOf", "mkData", "dharmaLib"))
+  clusterEvalQ(cl, {
+    Sys.setenv(OMP_NUM_THREADS = 1, OPENBLAS_NUM_THREADS = 1)
+    suppressMessages({
+      if (nzchar(dharmaLib)) library(DHARMa, lib.loc = dharmaLib)
+      else pkgload::load_all("../../DHARMa", quiet = TRUE, export_all = FALSE)
+      library(INLA)})
+    inla.setOption(num.threads = "1:1")
+  })
+  t0 = Sys.time()
+  r = parLapply(cl, seq_len(nRep), function(i) tryCatch({
+    d = mkData(i, nGroups)
+    fit = inla(y ~ x + f(group, model = "iid"), family = "poisson", data = d,
+               control.compute = list(config = TRUE))
+    draws = inla.posterior.sample(nSim, fit, seed = seedOf(i, nGroups))
+    mu = exp(sapply(draws, function(s) s$latent[paste0("Predictor:", 1:n), 1]))
+    sim = matrix(rpois(length(mu), mu), n)
+    fe = fit$summary.fixed$mean
+    refs = list(default = NULL, median = apply(mu, 1, median), pop = exp(fe[1] + fe[2] * d$x))
+    z = t(sapply(refs, function(f) {
+      res = suppressMessages(createDHARMa(simulatedResponse = sim, observedResponse = d$y,
+                                          fittedPredictedResponse = f, integerResponse = TRUE))
+      t = testDispersion(res, plot = FALSE)
+      c(stat = unname(t$statistic), p = t$p.value)
+    }))
+    setNames(as.vector(z), outer(paste0("cd_", rownames(z)), colnames(z), paste, sep = "."))
+  }, error = function(e) conditionMessage(e)))
+  version = clusterEvalQ(cl, format(packageVersion("DHARMa")))[[1]]
+  stopCluster(cl)
+  ok = sapply(r, is.numeric)
+  cat("DHARMa", version, "failed:", sum(!ok), "\n"); if (any(!ok)) print(unique(unlist(r[!ok])))
+  saveRDS(list(res = do.call(rbind, r[ok]), version = version),
+          sprintf("341_createDHARMa_G%d_v%s.rds", nGroups, version))
+  cat("time:", format(Sys.time() - t0), "\n")
+}
+
 if (identical(part, "summary")) {
   wilson = function(k, N) {
     z = 1.96; p = k / N; c0 = (p + z^2 / (2 * N)) / (1 + z^2 / N)
     h = z * sqrt(p * (1 - p) / N + z^2 / (4 * N^2)) / (1 + z^2 / N)
     sprintf("%4.1f (%4.1f-%4.1f)", 100 * p, 100 * (c0 - h), 100 * (c0 + h))
   }
-  for (f in list.files(pattern = "^341_(main|brms)_G[0-9]+\\.rds$")) {
+  for (f in list.files(pattern = "^341_(main|brms|createDHARMa)_G[0-9]+.*\\.rds$")) {
     res = readRDS(f)$res
     v = unique(sub("\\..*", "", grep("\\.stat$", colnames(res), value = TRUE)))
     N = nrow(res)
@@ -239,11 +286,12 @@ if (identical(part, "summary")) {
       rejOver = sapply(v, function(s) wilson(sum(res[, paste0(s, ".p")] < 0.05 & res[, paste0(s, ".stat")] > 1), N)),
       rejUnder = sapply(v, function(s) wilson(sum(res[, paste0(s, ".p")] < 0.05 & res[, paste0(s, ".stat")] < 1), N)),
       meanP = sapply(v, function(s) round(mean(res[, paste0(s, ".p")]), 2)),
-      rejUnif = sapply(v, function(s) wilson(sum(res[, paste0(s, ".pUnif")] < 0.05), N)))
+      rejUnif = sapply(v, function(s) if (paste0(s, ".pUnif") %in% colnames(res))
+        wilson(sum(res[, paste0(s, ".pUnif")] < 0.05), N) else "-"))
     cat("\n", f, " (", N, " data sets)\n", sep = "")
     print(tab, row.names = FALSE)
     sds = grep("^sd", colnames(res), value = TRUE)
-    cat("mean estimated RE sd (true 0.5):", paste(sds, round(colMeans(res[, sds, drop = FALSE]), 3)), "\n")
+    if (length(sds)) cat("mean estimated RE sd (true 0.5):", paste(sds, round(colMeans(res[, sds, drop = FALSE]), 3)), "\n")
     if ("maxRhat" %in% colnames(res)) cat("brms convergence: share max Rhat > 1.01:", round(mean(res[, "maxRhat"] > 1.01), 3),
       " median of min ESS ratio:", round(median(res[, "minEssRatio"]), 2), "\n")
   }

@@ -62,8 +62,26 @@ brms convergence: max. R-hat over all parameters ≤ 1.04 (10 groups) and ≤ 1.
 3. **Ruled out: the prior.** A PC prior instead of the INLA default changes the estimated random-effect SD slightly, but not the results (15.2 vs 15.2 % and 90.6 vs 92.0 % with "cond"; 0.2 vs 0.6 % and 3.0 vs 3.8 % with "pop"). brms with its own default priors gives similar results.
 4. **Ruled out: the simulations** (Q1) and **the dispersion test with population-level reference** (glmer default 1.4 % and 0.6 % in total). With true parameters, the test rejects in 7.4 % (5.4–10.0) and 5.8 % (4.1–8.2) of the data sets. This is slightly above the expected 14 / 251 = 5.6 % (7.4 % is about 1.8 standard errors above it): `getP()` computes the two-sided p-value without a +1 correction, so with 250 simulations p < 0.05 means at most 6 simulations beyond the observed value in one tail.
 
+## Q3: does this affect hand-made Bayesian residuals with createDHARMa()?
+
+`?createDHARMa` recommends "the median posterior prediction as fittedPredictedResponse" for posterior predictive simulations; without `fittedPredictedResponse`, the mean of the simulations is used. For hierarchical models with conditional simulations, both are close to the conditional fitted values. Part `createDHARMa`: INLA joint draws as above, 300 data sets per setting, read in with `createDHARMa()` in DHARMa 0.6.0 (c0e84f7) and 0.5.1 (installed from the git tag v0.5.1). 0.5.1 centres the residuals at `fittedPredictedResponse` alone; 0.6.0 at its mean with the mean simulated value (#663).
+
+| `fittedPredictedResponse` | Version | 10 × 20: ratio | under | over | mean p | 50 × 4: ratio | under | over | mean p |
+|---|---|---|---|---|---|---|---|---|---|
+| omitted (mean of the simulations) | 0.5.1 | 0.87 | 15.0 (11.4–19.5) | 0.0 | 0.39 | 0.60 | 89.3 (85.3–92.3) | 0.0 | 0.03 |
+| omitted (mean of the simulations) | 0.6.0 | 0.87 | 16.3 (12.6–20.9) | 0.0 | 0.38 | 0.60 | 89.3 (85.3–92.3) | 0.0 | 0.03 |
+| median posterior prediction | 0.5.1 | 0.86 | 16.0 (12.3–20.6) | 0.0 | 0.38 | 0.60 | 87.7 (83.5–90.9) | 0.0 | 0.03 |
+| median posterior prediction | 0.6.0 | 0.86 | 16.7 (12.9–21.3) | 0.0 | 0.38 | 0.60 | 89.0 (85.0–92.1) | 0.0 | 0.03 |
+| population level | 0.5.1 | 1.01 | 0.0 (0.0–1.3) | 0.3 | 0.71 | 1.00 | 0.0 (0.0–1.3) | 0.0 | 0.78 |
+| population level | 0.6.0 | 0.95 | 0.3 (0.1–1.9) | 0.3 | 0.61 | 0.83 | 2.3 (1.1–4.7) | 0.0 | 0.42 |
+
+- With the recommended median posterior prediction, or without `fittedPredictedResponse`, correct hierarchical models are flagged as underdispersed (15–17 % with 10 groups, 88–89 % with 50 groups of 4), in 0.5.1 and 0.6.0 alike. In this Poisson setting, the centring introduced in 0.6.0 does not change this; the problem is older than 0.6.0.
+- With the population-level prediction, the ratio is about 1 in 0.5.1 (1.01 and 1.00), presumably because the bias towards overdispersion from centring at the population level (#663) and the parameter uncertainty offset each other (not tested separately); the test is very conservative (mean p 0.71 and 0.78, no flags with 50 groups). In 0.6.0, the ratio is further from 1 (0.95 and 0.83, mean p 0.61 and 0.42, 2.3 % underdispersion flags with 50 groups), presumably because the 0.6.0 centring (#663) removes the bias towards overdispersion that offset the parameter uncertainty in 0.5.1. Neither version is calibrated for posterior predictive simulations with many small groups; this belongs to #59.
+- The example in the vignette "DHARMa for Bayesians" (JAGS model without random effects) is not affected, because there the median posterior prediction is the population-level prediction.
+
 ## Consequences
 
+- For hierarchical models, `?createDHARMa` should recommend the population-level prediction (without random effects) instead of the median posterior prediction, and say that the default (mean of the simulations) gave spurious underdispersion flags for such models in this setting.
 - The recipe for `inla()` must use the population-level prediction (fixed effects only) as `fittedPredictedResponse`, as `getFitted()` does for glmer, glmmTMB and brms; the same holds for future methods for inlabru objects. The `seed` argument of `inla.posterior.sample()` / `generate()` should be set for reproducible residuals.
 - Joint posterior draws make the dispersion test conservative, and with many small groups they shift it towards underdispersion. Whether DHARMa should simulate Bayesian models with or without parameter uncertainty is issue #59.
 
