@@ -12,11 +12,17 @@ repo:
 
 navbar:
   structure:
-    left: [intro, reference, articles, news, publications]
+    left: [reference, vignettes, news]
   components:
-    publications:
-      text: Publications
-      href: https://github.com/florianhartig/DHARMa/tree/HEAD/Publications
+    vignettes:
+      text: Vignettes
+      menu:
+      - text: DHARMa (main vignette)
+        href: articles/DHARMa.html
+      - text: DHARMa for Bayesians
+        href: articles/DHARMaForBayesians.html
+      - text: DHARMa for models with covariance structures
+        href: articles/DHARMaForCovarianceStructures.html
 
 footer:
   structure:

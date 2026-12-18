@@ -1006,7 +1006,7 @@ plot(res3)
 ```{r child = "../man/rmd/supportedModels.Rmd"}
 ```
 
-The following sections give further details for each package. The article [Package support](https://florianhartig.github.io/DHARMa/articles/packageSupport.html) on the DHARMa website lists, for each package, the checks that were run and what was not checked.
+The following sections give further details for each package. The checks behind this support, and what was not checked, are documented for each package in the folder [Code/DHARMaPackageSupport](https://github.com/florianhartig/DHARMa/tree/master/Code/DHARMaPackageSupport) of the GitHub repository.
 
 ## lme4
 
