@@ -5,6 +5,7 @@
 \alias{getResiduals.default}
 \alias{getResiduals.MixMod}
 \alias{getResiduals.brmsfit}
+\alias{getResiduals.inla}
 \title{Get model residuals}
 \usage{
 getResiduals(object, ...)
@@ -14,6 +15,8 @@ getResiduals(object, ...)
 \method{getResiduals}{MixMod}(object, ...)
 
 \method{getResiduals}{brmsfit}(object, ...)
+
+\method{getResiduals}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

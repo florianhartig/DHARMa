@@ -318,7 +318,7 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
     data = tryCatch(getModelData(original$fittedModel, all.vars(expr)), error = function(e) stop("DHARMa: unable to get the data used to fit the model (", conditionMessage(e), ").", advice, call. = FALSE))
     env = environment(predictor)
     predictor = tryCatch(eval(expr, data, env), error = function(e) stop("DHARMa: unable to evaluate the formula predictor (", conditionMessage(e), ").", advice, call. = FALSE))
-    if(is.null(getCall(original$fittedModel)$data) && !inherits(original$fittedModel, "brmsfit") && NROW(predictor) > original$nObs) stop("DHARMa: the model has no stored data, so ", name, " given as formula is taken from the environment of the formula, and rows removed in the fit (e.g. because of NAs) cannot be dropped. Fit the model with the data argument, or provide ", name, " as a vector without these rows.", call. = FALSE)
+    if(!inherits(original$fittedModel, c("brmsfit", "inla")) && is.null(getCall(original$fittedModel)$data) && NROW(predictor) > original$nObs) stop("DHARMa: the model has no stored data, so ", name, " given as formula is taken from the environment of the formula, and rows removed in the fit (e.g. because of NAs) cannot be dropped. Fit the model with the data argument, or provide ", name, " as a vector without these rows.", call. = FALSE)
     # matrix-valued terms: one column (e.g. scale(x)) as vector, several columns (e.g. poly(x, 2)) as the untransformed variable
     if(is.matrix(predictor)) predictor = if(ncol(predictor) == 1) as.vector(predictor) else eval(as.name(all.vars(expr)[1]), data, env)
     # fixes #640 (formula results of the wrong length gave NA predictors after grouping)
@@ -348,6 +348,7 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
 
 # model frame of a fitted model; phyloglm has none: response and columns of the design matrix, with the terms of the formula
 getModelFrame <- function(fittedModel){
+  if(inherits(fittedModel, "inla")) return(getData(fittedModel)[getInlaInfo(fittedModel)$rows, , drop = FALSE]) # #341 (no model.frame() for INLA)
   if(!inherits(fittedModel, "phyloglm")) return(model.frame(fittedModel))
   X = fittedModel$X[, colnames(fittedModel$X) != "(Intercept)", drop = FALSE]
   X = setNames(data.frame(fittedModel$y, X, row.names = rownames(X), check.names = FALSE), c(deparse(formula(fittedModel)[[2]]), colnames(X)))
@@ -368,7 +369,7 @@ getModelData <- function(fittedModel, vars = NULL, allRows = FALSE){
   # fixes #625 (data of the fit first, data from the environment second)
   if(length(vars) && all(vars %in% names(mf))) return(mf)
   data = if(!isS4(fittedModel) && is.data.frame(fittedModel$data) && all(vars %in% names(fittedModel$data))) fittedModel$data
-  else tryCatch(getData(fittedModel), error = function(e) if(is.null(getCall(fittedModel)$data) && !inherits(fittedModel, "brmsfit")) NULL else stop(e))
+  else tryCatch(getData(fittedModel), error = function(e) if(!inherits(fittedModel, c("brmsfit", "inla")) && is.null(getCall(fittedModel)$data)) NULL else stop(e)) # the call of inla fits is a character vector
   if(is.null(data)) return(if(!allRows) mf) # fixes #622 (models without data: other variables are taken from the environment of the formula)
   data = as.data.frame(data)
   checkRefitData(fittedModel, data, rows, mf)
