@@ -45,10 +45,10 @@ ext = list(
 interface = sapply(ext, checkInterface)
 print(t(interface))
 stopifnot(requireNamespace("mgcViz", quietly = TRUE), interfaceOk(interface))
-# without mgcViz: stats::simulate fails for extended families
+# without mgcViz: DHARMa stops with a message that mgcViz is needed for extended families
 o = sapply(ext, function(m) outcome(getSimulations(m, nsim = 2, mgcViz = FALSE)))
 print(o)
-stopifnot(startsWith(o, "error"))
+stopifnot(sapply(o, is_outcome, "error", "require the package mgcViz"))
 # (standard families work without mgcViz: #567, testCompatibility.R)
 
 # Models with several linear predictors ----
@@ -59,22 +59,25 @@ lss = list(
 )
 interface = sapply(lss, checkInterface)
 print(t(interface))
-# simulations and residuals work
-stopifnot(interface[c("observedResponse", "simulations", "simulationsRefit", "simulateResiduals"), ] == "ok")
-# known problems: for gaulss, getFitted() returns the predictions of both linear
-# predictors (2n values), so tests and plots that use the fitted values fail;
-# refit fails for both families
-stopifnot(sapply(lss, function(m) length(getFitted(m))) == c(400, 200),
-          is_outcome(outcome(testDispersion(simulateResiduals(lss$gaulss), plot = FALSE)), "error"),
-          is_outcome(outcome(plotResiduals(simulateResiduals(lss$gaulss))), "error"),
-          startsWith(interface["simulateResidualsRefit", ], "error"))
-# multinom: simulateResiduals() stops with an unclear error (#418); ocat: runs
-# (correctness of the simulations not checked)
+# simulations, residuals, tests and plots work; fitted values are the first column
+# of the predictions (the mean for gaulss); refit stops with a message (#600)
+r = simulateResiduals(lss$gaulss)
+stopifnot(interface[c("observedResponse", "simulations", "fitted", "fittedResponse", "simulateResiduals"), ] == "ok",
+          isTRUE(all.equal(getFitted(lss$gaulss), predict(lss$gaulss, type = "response")[, 1], check.attributes = FALSE)),
+          outcome(testDispersion(r, plot = FALSE)) == "ok", outcome(plot(r)) == "ok",
+          sapply(interface[c("simulationsRefit", "simulateResidualsRefit"), ], is_outcome, "error", "refit = TRUE is not supported"))
+# mvn and multinom: DHARMa stops with a message; ocat: runs (correctness of the
+# simulations not checked)
 dat$cat = cut(dat$observedResponse, c(-1, 0, 2, Inf), labels = FALSE) - 1
-o = c(multinom = outcome(simulateResiduals(gam(list(cat ~ s(Environment1), ~ s(Environment1)), family = multinom(K = 2), data = dat))),
+datGauss$y2 = datGauss$observedResponse + rnorm(200)
+o = c(mvn = outcome(simulateResiduals(gam(list(observedResponse ~ s(Environment1), y2 ~ s(Environment1)), family = mvn(d = 2), data = datGauss))),
+      multinom = outcome(simulateResiduals(gam(list(cat ~ s(Environment1), ~ s(Environment1)), family = multinom(K = 2), data = dat))),
       ocat = outcome(simulateResiduals(gam(cat + 1 ~ s(Environment1), family = ocat(R = 3), data = dat))))
 print(o)
-stopifnot(is_outcome(o["multinom"], "error", "deviance"), o["ocat"] == "ok")
+stopifnot(sapply(o[c("mvn", "multinom")], is_outcome, "error", "are not supported"), o["ocat"] == "ok")
+# gamm()$gam lacks the random effects of random = ; DHARMa stops with a message
+mGamm = gamm(observedResponse ~ s(Environment1), random = list(group = ~1), family = poisson, data = dat, verbosePQL = FALSE)
+stopifnot(is_outcome(outcome(simulateResiduals(mGamm$gam)), "error", "$gam part of gamm()"))
 
 # Conditional and unconditional simulations ----
 
@@ -96,6 +99,11 @@ stopifnot(sapply(models[c("gaussian", "poisson", "binomialCbind")], refitReprodu
 
 w = runif(200, 1, 2)
 stopifnot(is_outcome(outcome(simulateResiduals(gam(observedResponse ~ s(Environment1), weights = w, family = poisson, data = dat))), "warning", "Model was fit with prior weights"))
+# gaussian: the simulations use the weights (sd ratio sqrt(16) = 4 for weights 1 and 16), no warning
+mW = gam(observedResponse ~ s(Environment1), weights = rep(c(1, 16), 100), data = datGauss)
+s = apply(getSimulations(mW, nsim = 500), 1, sd)
+print(c(sdWeight1 = mean(s[c(TRUE, FALSE)]), sdWeight16 = mean(s[c(FALSE, TRUE)])))
+stopifnot(outcome(simulateResiduals(mW)) == "ok", abs(mean(s[c(TRUE, FALSE)]) / mean(s[c(FALSE, TRUE)]) - 4) < 0.5)
 
 # Offsets ----
 
@@ -105,10 +113,18 @@ dat$area = runif(200, 1, 3)
 mOff1 = gam(observedResponse ~ s(Environment1) + offset(log(area)), family = poisson, data = dat)
 mOff2 = gam(observedResponse ~ s(Environment1), offset = log(area), family = poisson, data = dat)
 stopifnot(interfaceOk(checkInterface(mOff1)), interfaceOk(checkInterface(mOff2)))
-# gaulss with offset argument: ignored by mgcv, DHARMa does not notice (#600)
+# several linear predictors with the offset argument: ignored by mgcv, DHARMa stops (#600)
 mOffLss = gam(list(observedResponse ~ s(Environment1), ~ 1), offset = rep(5, 200), family = gaulss, data = datGauss)
-mLss = gam(list(observedResponse ~ s(Environment1), ~ 1), family = gaulss, data = datGauss)
-stopifnot(all.equal(getFitted(mOffLss), getFitted(mLss)))
+stopifnot(is_outcome(outcome(simulateResiduals(mOffLss)), "error", "mgcv ignores offsets supplied via the offset argument"))
+
+# AR1 errors in bam() ----
+
+# bam(rho = ) fits AR1 errors, which the simulations do not contain; DHARMa says so
+# in a message (#671)
+datTS = data.frame(t = 1:200, x = runif(200))
+datTS$y = as.numeric(arima.sim(list(ar = 0.7), 200)) + datTS$x
+mRho = bam(y ~ s(x), rho = 0.7, data = datTS)
+stopifnot(is_outcome(outcome(simulateResiduals(mRho)), "message", "AR1 errors of bam(..., rho = ) are not included"))
 
 # Missing values ----
 

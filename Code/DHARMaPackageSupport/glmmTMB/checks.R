@@ -90,9 +90,16 @@ cov = list(
   ou = glmmTMB(y ~ x + ou(numFactor(as.numeric(t)) + 0 | g), data = datTS),
   exp = glmmTMB(y ~ x + exp(pos + 0 | g), data = datTS)
 )
+# propto(): phylogenetic covariance matrix of 40 species, 5 observations each
+tree = ape::rcoal(40)
+C = ape::vcv(tree)
+datP = data.frame(sp = factor(rep(tree$tip.label, 5), levels = rownames(C)), g = factor(1), x = runif(200))
+datP$y = datP$x + MASS::mvrnorm(1, rep(0, 40), C)[as.character(datP$sp)] + rnorm(200, 0, 0.5)
+cov$propto = glmmTMB(y ~ x + propto(0 + sp | g, C), data = datP)
 o = sapply(cov, function(m) outcome(getSimulations(m, nsim = 2)))
 print(o)
-stopifnot(o[c("ar1", "ou")] == "ok", is_outcome(o["exp"], "message", "fall back to unconditional"))
+stopifnot(o[c("ar1", "ou")] == "ok", is_outcome(o["exp"], "message", "fall back to unconditional"),
+          is_outcome(o["propto"], "message", "fall back to unconditional"))
 
 # Refit ----
 

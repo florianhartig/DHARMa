@@ -125,9 +125,8 @@ stopifnot(length(r$scaledResiduals) == n, is_outcome(outcome(testDispersion(r, p
 
 # Prior weights ----
 
-# known problem (#7): posterior_predict() does not use weights(), so the
-# simulations of a weighted gaussian model have the wrong variance, and DHARMa
-# does not warn. The model implies sd = sigma / sqrt(weight), i.e. a ratio of
+# posterior_predict() does not use weights(), so the simulations of a weighted
+# gaussian model have the wrong variance; DHARMa warns (#7). The model implies sd = sigma / sqrt(weight), i.e. a ratio of
 # about 1.6 between observations with weight < 2 and > 4; the simulations have the
 # same sd for all weights.
 d$yWeighted = 1 + d$x + rnorm(n, 0, 1 / sqrt(d$area))
@@ -136,7 +135,7 @@ w = character()
 r = withCallingHandlers(simulateResiduals(m, n = 250), warning = function(x) {w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning")})
 s = apply(r$simulatedResponse, 1, sd)
 print(c(sdLowWeight = mean(s[d$area < 2]), sdHighWeight = mean(s[d$area > 4])))
-stopifnot(mean(s[d$area < 2]) / mean(s[d$area > 4]) < 1.1, !any(grepl("weights", w)))
+stopifnot(mean(s[d$area < 2]) / mean(s[d$area > 4]) < 1.1, any(grepl("prior weights", w, fixed = TRUE)))
 
 # Offsets ----
 
@@ -185,10 +184,8 @@ stopifnot(ndraws(m) == 100,
 
 # Unsupported models ----
 
-# multivariate and multinomial models are not supported (warning in
-# simulateResiduals() and vignette; ordinal models are not mentioned there);
-# simulateResiduals() stops, but with messages that do not name the problem
-# (no issue yet; general support for multinomial / ordinal responses: #174)
+# multivariate, categorical and ordinal models are not supported; DHARMa stops with
+# a message (#612; general support for multinomial / ordinal responses: #174)
 d$yOrd = cut(eta + rlogis(n), c(-Inf, -0.5, 0.5, 1.5, Inf), labels = FALSE)
 d$yCat = factor(sample(letters[1:3], n, TRUE))
 d$yGauss2 = d$yGauss + rnorm(n)
@@ -199,9 +196,21 @@ unsupported = list(
 )
 o = sapply(unsupported, function(m) outcome(simRes(m)))
 print(o)
-stopifnot(is_outcome(o["cumulative"], "error", "argument is not a matrix"),
-          is_outcome(o["categorical"], "error", "argument is not a matrix"),
-          is_outcome(o["multivariate"], "error", "argument is of length zero"))
+stopifnot(sapply(o, is_outcome, "error", "multivariate, categorical and ordinal brms models are not supported"))
+
+# Censored responses ----
+
+# known problem (#687): posterior_predict() does not censor the simulations,
+# so for a correct right-censored gaussian model, the residuals are not uniform
+# (censored observations get too small residuals), and DHARMa does not warn
+cutoff = quantile(d$yGauss, 0.7)
+d$yCens = pmin(d$yGauss, cutoff)
+d$censored = ifelse(d$yGauss > cutoff, "right", "none")
+m = fit(yCens | cens(censored) ~ x + (1|group), data = d)
+o = outcome(r <- simulateResiduals(m, n = 250))
+p = testUniformity(r, plot = FALSE)$p.value
+print(c(uniformity = p, maxSimulation = max(r$simulatedResponse), cutoff = cutoff))
+stopifnot(okOrSimpleWarning(o), p < 0.001, max(r$simulatedResponse) > cutoff)
 
 # Posterior predictive simulations with createDHARMa() ----
 

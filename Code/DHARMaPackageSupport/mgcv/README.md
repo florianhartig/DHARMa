@@ -1,37 +1,33 @@
 # DHARMa support for mgcv
 
-Model classes: `gam`, `bam`. Not supported: `gamm()` (see Known problems); for gamm4, see [lme4](../lme4/README.md).
+Model classes: `gam`, `bam`. Not supported: `gamm()$gam` and `gamm4()$gam` (DHARMa stops with a message, because they lack the random effects of `random =`; #669); for gamm4, use the `$mer` part, see [lme4](../lme4/README.md).
 
 Support: **full** for families with one linear predictor; **partial** for families with several linear predictors (#600).
 
-Checked on 2026-11-09 with DHARMa 0.5.2 (master; development version of 0.6.0), mgcv 1.9-4, mgcViz 0.2.1 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/mgcv/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-12-16 with DHARMa 0.6.0 (before release), mgcv 1.9-4, mgcViz 0.2.1 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/mgcv/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 
 | Feature | Status | Evidence |
 |---|---|---|
 | Standard families: gaussian, poisson, Gamma, binomial (0/1, factor, k/n as `cbind()` or proportion + weights); `gam()` and `bam()` | supported, also without mgcViz (#567) | checks.R, *Standard families*; testModelTypes.R, *mgcv::gam*; testCompatibility.R |
-| Extended families: `nb`, `ziP`, `tw`, `betar`, `scat` | supported if mgcViz is installed; without mgcViz, simulations stop ("family ... not implemented") | checks.R, *Extended families* |
-| Several linear predictors (`gaulss`, `gammals`, `gevlss`, `shash`, `ziplss`, `mvn`) | simulations and residuals run (for `mvn`, residuals wrong); fitted values wrong for `gaulss`, `gammals`, `gevlss`, `shash` (one column per linear predictor); refit fails (see Known problems) | checks.R, *Models with several linear predictors* (gaulss, ziplss); #600 |
+| Extended families: `nb`, `ziP`, `tw`, `betar`, `scat` | supported if mgcViz is installed; without mgcViz, DHARMa stops with a message that mgcViz is needed | checks.R, *Extended families* |
+| Several linear predictors (`gaulss`, `gammals`, `gevlss`, `shash`, `ziplss`) | simulations, residuals, tests and plots run; fitted values are the first column of the predictions (the mean for `gaulss` and `gammals`, the location for `gevlss` and `shash`); `refit = TRUE` and the `offset =` argument stop with a message (use `offset()` in the formula) (#600) | checks.R, *Models with several linear predictors* (gaulss, ziplss), *Offsets* |
 | `ocat` | `simulateResiduals()` runs; correctness of the simulations not checked | checks.R, *Models with several linear predictors* |
-| `multinom` | not supported, stops with an unclear error (#418, #174) | checks.R, *Models with several linear predictors* |
+| `mvn`, `multinom`, `cox.ph`, `twlss`, `cnorm`, `clog`, `cpois`, `gfam` | not supported, DHARMa stops with a message (#418, #174) | checks.R, *Models with several linear predictors* (mvn, multinom) |
 | Fitted values | without random effect smooths (`bs = "re"`, `"fs"`, #544) | testCompatibility.R |
 | `simulateREs` | only conditional; `"unconditional"` gives a warning and simulates conditionally | checks.R, *Conditional and unconditional simulations* |
 | `refit = TRUE` | supported for standard and extended families; refit reproduces the fit (checked for gaussian, poisson, k/n binomial) | checks.R, *Standard families*, *Extended families*, *Refit* |
-| Prior weights | DHARMa warns that they are ignored in the simulations; `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testModelTypes.R; testCompatibility.R |
-| Offsets | `gam()`: `offset()` and `offset =` supported, same fitted values. `bam()`: `offset()` supported; with `offset =`, DHARMa stops, because mgcv drops the offset from the fitted values (#572). `gaulss`: see Known problems | checks.R, *Offsets*; testCompatibility.R |
-| Missing values | `na.omit` (default): residuals for the complete rows; `na.exclude`: fitted values padded with NA, so the dispersion test gives NA and `plot()` and refit fail | checks.R, *Missing values* (na.omit); #88 (na.exclude) |
+| Prior weights | gaussian: used in the simulations, no warning; other families: DHARMa warns that they are ignored in the simulations; `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testModelTypes.R; testCompatibility.R |
+| Offsets | `gam()`: `offset()` and `offset =` supported, same fitted values. `bam()`: `offset()` supported; with `offset =`, DHARMa stops, because mgcv drops the offset from the fitted values (#572). Several linear predictors: `offset =` stops (see above) | checks.R, *Offsets*; testCompatibility.R |
+| Missing values | `na.omit` (default): residuals for the complete rows; `na.exclude` fails (#88) | checks.R, *Missing values* (na.omit); #88 (na.exclude) |
 | Order of residuals | data order | checks.R, *Order of residuals* |
+| `bam(rho = )` (AR1 errors) | the AR1 errors are not simulated; DHARMa says so in a message, and residuals show the autocorrelation that `rho` describes (#671) | checks.R, *AR1 errors in bam()* |
 | Pearson residuals | supported, all `testDispersion()` types (DHARMa uses `residuals(type = "scaled.pearson")`) | checks.R, *Pearson residuals and dispersion tests* |
-
-## Known problems
-
-- Several linear predictors (#600): `getFitted()` returns one column per linear predictor (e.g. 2n values for `gaulss`), so `testDispersion()`, `plotResiduals()` and `plot()` stop, and `testQuantiles(plot = FALSE)` returns a p-value without error. `refit = TRUE` fails ("need an object with call component"). For `mvn()`, DHARMa only warns about the dimension of the simulations, and the residuals are wrong. With `offset =`, mgcv ignores the offset, DHARMa does not notice.
-- `gamm()` and `gamm4()`: `simulateResiduals(model$gam)` fails, because `family()` has no method for these objects (#612); `model$gam` lacks the random effects of `random =`.
 
 ## Not checked
 
-- Correctness of `ocat` simulations; other families (`twlss`, `cox.ph`, ...), `bam(discrete = TRUE)`.
+- Correctness of `ocat` simulations; `bam(discrete = TRUE)`; families not listed above. Of the stops listed above, checks.R runs those for `mvn`, `multinom` and `gamm()$gam`; the stops for `cox.ph`, `twlss`, `cnorm`, `clog`, `cpois`, `gfam` and `gamm4()$gam` are from the code (compatibility.R, `checkModel()`), not run.
 
 ## Former scripts
 
