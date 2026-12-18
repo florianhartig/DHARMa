@@ -18,6 +18,13 @@ navbar:
       text: Publications
       href: https://github.com/florianhartig/DHARMa/tree/HEAD/Publications
 
+footer:
+  structure:
+    left: [developed_by, legal]
+    right: built_with
+  components:
+    legal: "[Legal notice / Privacy](https://florianhartig.github.io/impressum/)"
+
 # keep the address of the release notes of the former GitHub Pages site
 redirects:
   - ["DHARMa/NEWS.html", "news/index.html"]
