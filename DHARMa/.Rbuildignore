@@ -16,5 +16,6 @@ vignettes/DHARMa_cache
 ^\.claude$
 ^_pkgdown\.yml$
 ^docs$
+^vignettes/articles$
 ^pkgdown$
 ^\.github$

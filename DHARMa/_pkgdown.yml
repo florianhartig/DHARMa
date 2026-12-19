@@ -12,7 +12,7 @@ repo:
 
 navbar:
   structure:
-    left: [reference, vignettes, news]
+    left: [reference, vignettes, publications, news]
   components:
     vignettes:
       text: Vignettes
@@ -23,6 +23,9 @@ navbar:
         href: articles/DHARMaForBayesians.html
       - text: DHARMa for models with covariance structures
         href: articles/DHARMaForCovarianceStructures.html
+    publications:
+      text: Publications
+      href: articles/publications.html
 
 footer:
   structure:
