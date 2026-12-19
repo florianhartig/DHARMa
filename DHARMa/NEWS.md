@@ -1,5 +1,11 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
+# DHARMa 0.6.1
+
+## New features
+
+* `simulateResiduals()` supports models fitted with INLA (class `inla`) and inlabru (class `bru`) with one likelihood (Poisson, binomial, negative binomial, Gaussian, zero-inflated Poisson type 1, Gamma, beta), simulating from joint posterior draws conditional on all latent effects and using population-level predictions as fitted values; see `?simulateResiduals` for the supported models (#341).
+
 # DHARMa 0.6.0
 
 ## Major changes

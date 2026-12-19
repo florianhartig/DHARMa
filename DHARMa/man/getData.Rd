@@ -5,6 +5,7 @@
 \alias{getData.default}
 \alias{getData.HLfit}
 \alias{getData.brmsfit}
+\alias{getData.inla}
 \title{Get model data}
 \usage{
 getData(object, ...)
@@ -14,6 +15,8 @@ getData(object, ...)
 \method{getData}{HLfit}(object, ...)
 
 \method{getData}{brmsfit}(object, ...)
+
+\method{getData}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}
