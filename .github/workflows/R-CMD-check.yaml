@@ -22,8 +22,7 @@ jobs:
         config:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
-          # CRAN has no Windows binary of rstan 2.39 for R-devel yet; rstan 2.32.7 cannot compile models with StanHeaders 2.39, so keep StanHeaders 2.32 there until it has
-          - {os: windows-latest, r: 'devel', stan: 'StanHeaders@2.32.10'}
+          - {os: windows-latest, r: 'devel'}
           - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,   r: 'release'}
           - {os: ubuntu-latest,   r: 'oldrel-1'}
@@ -52,7 +51,6 @@ jobs:
             any::BH
             RcppEigen@0.3.4.0.2
             rjags=?ignore
-            ${{ matrix.config.stan }}
           needs: check
           working-directory: DHARMa
 
