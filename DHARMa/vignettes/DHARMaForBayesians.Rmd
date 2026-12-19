@@ -94,6 +94,8 @@ As an exercise, you could now:
 
 And check how the residuals improve. 
 
+If you add a RE and simulate conditional on it, use the population-level prediction (without the RE) as `fittedPredictedResponse`, see `?createDHARMa`.
+
 # Conditional vs. unconditional simulations in hierarchical models
 
 The most important consideration in using DHARMa with Bayesian models is how to create the simulations. You can see in my Jags code that the block

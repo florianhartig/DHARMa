@@ -24,15 +24,15 @@ This is a major maintenance release of DHARMa with several substantial improveme
 * Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s."; `testGeneric()` has a new argument `interpretation` (#645, #652).
 * Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints` in `plotResiduals()` and `testCategorical()`) (#615, #617).
 * Package website <https://florianhartig.github.io/DHARMa/> (#667); help pages with return values, overview tables and figures (#673, #678).
-* `outliers(strict = TRUE)`, `groupLevels` from `recalculateResiduals()`, `$rotated` (#658, #624, #665).
+* Smaller additions: `outliers(strict = TRUE)` returns only observations outside the range of all simulations; `recalculateResiduals()` returns the group of each grouped residual in `$groupLevels`; DHARMa objects record in `$rotated` whether residuals were rotated (#658, #624, #665).
 
 ## Bug fixes and smaller changes
 
-* Wrong results in special cases: formula arguments used only their first variable and are now evaluated as written, e.g. `form = ~log(x)` (#624, #631); `glmmTMB` `combinomial()` with a proportion response and `weights` (#686); `phyloglm` with `y ~ x - 1` (#668); non-integer simulations with binomial weights in `gam` (#629); `recalculateResiduals()` did not aggregate predictors per group (#624).
+* Wrong results in special cases: formula arguments used only their first variable and are now evaluated as written, e.g. `form = ~log(x)` (#624, #631); `glmmTMB` `combinomial()` models are now treated as k/n binomial models: residuals were wrong with a proportion response and `weights`, and with `cbind()` the fitted values were proportions (#675, #686); `phyloglm` with `y ~ x - 1` (#668); non-integer simulations with binomial weights in `gam` (#629); `recalculateResiduals()` did not aggregate predictors per group (#624).
 * Refits: data changed after fitting is now an error instead of being used silently (#623, #631, #677); failed refits no longer cause false warnings or NA p-values in `simulateLRT()` and `testDispersion(refit = TRUE)` (#658, #666, #674, #685); refits now work for `lmerTest`, `spaMM` with transformed response, `GLMMadaptive` with `cbind()` and `glmmTMB` with `propto()` (#626, #657, #665).
-* Messages: unsupported models and inputs give clear messages instead of unclear or internal errors (#618, #626, #629, #643, #665, #669, 0e3ffd5); new messages for `bam(rho = )` and `glmmTMB` `propto()` models and for `method = "traditional"` without refits (#665, #669); the prior-weights warning also covers `brms` and no longer appears for Gaussian `gam` models or weights of 1 (#626, #669, #673); the startup message names the changes (#678).
+* Messages: unsupported models and inputs give clear messages instead of unclear or internal errors (#618, #626, #629, #643, #665, #669); new messages for `bam(rho = )` and `glmmTMB` `propto()` models and for `method = "traditional"` without refits (#665, #669); the prior-weights warning also covers `brms` and no longer appears for Gaussian `gam` models or weights of 1 (#626, #669, #673); the startup message names the changes (#678).
 * `createDHARMa()` help: for hierarchical models with conditional simulations, the recommended median posterior prediction as `fittedPredictedResponse` made `testDispersion()` report underdispersion for correct models; the help now recommends the population-level prediction (#341).
-* Small fixes in tests, plots, printed output and helper functions (#617, #627, #635, #639, #668, #669, #673, #678, #685, 0e3ffd5, 67ec2bb).
+* Small fixes in tests, plots, printed output and helper functions (#617, #627, #635, #639, #668, #669, #673, #678, #685).
 
 # DHARMa 0.5.1
 
