@@ -44,7 +44,7 @@ Suggests:
     phylolm (>= 2.6.5),
     brms,
     INLA,
-    inlabru
+    inlabru (>= 2.13.0)
 Additional_repositories: https://inla.r-inla-download.org/R/stable
 Enhances:
     rstan,

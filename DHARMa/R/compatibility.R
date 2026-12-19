@@ -1425,7 +1425,7 @@ getInlaInfo <- function(object){
   if(isTRUE(args$control.family[[1]]$variant > 0)) stop("DHARMa: only variant 0 of INLA likelihoods is supported.")
   if(isTRUE(args$control.family[[1]]$beta.censor.value > 0)) stop("DHARMa: INLA beta models with beta.censor.value are not supported.")
   link = object$misc$linkfunctions$names
-  if(length(link) != 1 || !link %in% c("log", "logit", "probit", "cloglog", "identity")) stop("DHARMa: the link of this INLA model is not supported.")
+  if(length(link) != 1 || !link %in% c("log", "logit", "probit", "cloglog", "identity")) stop("DHARMa: the link of this INLA model is not supported. Supported are log, logit, probit, cloglog and identity.")
   if(inherits(object, "bru")){
     obs = inlabru::as_bru_obs_list(object)
     if(length(obs) != 1 || !isTRUE(obs[[1]]$is_additive)) stop("DHARMa: only inlabru models with one observation model and an additive predictor are supported.")
@@ -1558,7 +1558,7 @@ getFamily.inla <- function (object, ...){
 getData.inla <- function (object, ...){
   data = object$.args$data
   if(inherits(object, "bru")) data = inlabru::as_bru_obs_list(object)[[1]]$data
-  if(!is.data.frame(data)) stop("DHARMa: the data of this INLA model are not a data.frame (e.g. a model fitted with inla.stack()); please pass predictors to plotResiduals() and the tests directly.")
+  if(!is.data.frame(data)) stop("DHARMa: the data of this INLA model are not a data.frame (e.g. data given as a list or with inla.stack()); please pass predictors to plotResiduals() and the tests directly.")
   data
 }
 
