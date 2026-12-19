@@ -31,11 +31,12 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          # rjags: see R-CMD-check.yaml
+          # rjags, INLA: see R-CMD-check.yaml
           extra-packages: |
             any::pkgdown
             local::.
             rjags=?ignore
+            INLA=?ignore
           needs: website
           working-directory: DHARMa
 
