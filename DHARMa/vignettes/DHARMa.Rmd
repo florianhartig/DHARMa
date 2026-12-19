@@ -15,7 +15,7 @@ abstract: "The 'DHARMa' package uses a simulation-based approach to create readi
   interpretable scaled (quantile) residuals for fitted generalized linear (mixed)
   models. Currently supported are linear and generalized linear (mixed) models from
   'lme4' (classes `lmerMod`, `glmerMod`), 'glmmTMB', 'GLMMadaptive', 'spaMM', and 'brms'
-  (simple models); phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm');
+  (simple models); models with one likelihood from 'INLA' and 'inlabru'; phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm');
   generalized additive models ('gam' from 'mgcv'); 'glm' (including 'negbin' from 'MASS', but excluding
   quasi-distributions) and 'lm' model classes. Moreover, externally created simulations,
   e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'STAN',
@@ -1053,6 +1053,10 @@ DHARMa residuals work with phyr, but the correct implementation is not fully tes
 ## brms
 
 Simple brms models are supported as of DHARMa version 0.5.0. This means that essentially, all models you could also fit with glmmTMB are possible to check with DHARMa. Note that predictions are based on the median of the posterior. See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
+
+## INLA and inlabru
+
+Models fitted with INLA (class `inla`) and inlabru (class `bru`) are supported as of DHARMa version 0.6.1, for one likelihood (`poisson`, `binomial`, `nbinomial`, `gaussian`, `zeroinflatedpoisson1`, `gamma` or `beta`) and models fitted with `control.compute = list(config = TRUE)`. As INLA has no `simulate()` function, DHARMa draws the linear predictor and the likelihood hyperparameters jointly from the posterior (`inla.posterior.sample()`) and simulates the observations from the likelihood. Simulations are therefore conditional on all latent effects, including parameter uncertainty; unconditional simulations, `refit = TRUE` and Pearson residuals are not available. The fitted values used in the plots and tests are population-level predictions (see `?getFitted`), because INLA's fitted values include the random effects, which makes correctly specified models look underdispersed. For models fitted with `inla.stack()`, give predictors as vectors (e.g. `plotResiduals(res, dat$x)`). Other INLA models stop with an error; for these, simulations can be created by hand and read in with `createDHARMa()` (see below). See also <https://github.com/florianhartig/DHARMa/issues/341>.
 
 ## Unsupported packages
 
