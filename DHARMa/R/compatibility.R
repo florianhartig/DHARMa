@@ -255,7 +255,7 @@ getFittedResponse <- function (object, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
 #'
-#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]), and as proportions for binomial models with more than one trial.
+#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]), and as proportions for binomial models with more than one trial ([simulateResiduals] stores them multiplied by the number of trials, i.e. on the scale of the number of successes).
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
