@@ -81,19 +81,19 @@ plotResiduals(simulationOutput, rank = TRUE, smoothScatter = TRUE)
   plotResiduals(simulationOutput, form = ~ Environment1)
 
   # plot against all predictors
-  plotResiduals(simulationOutput, form = ~.)
+  plotResiduals(simulationOutput, form = ~., quantreg = FALSE)
 
   # if pred is a factor, or if asFactor = TRUE, will produce a boxplot
   plotResiduals(simulationOutput, form = ~group)
 
   # plot residuals against multiple predictors at once
-  plotResiduals(simulationOutput, form = ~Environment1 + Environment2)
+  plotResiduals(simulationOutput, form = ~Environment1 + Environment2, quantreg = FALSE)
 
   # plot residuals against a predictor for all respective group levels
   plotResiduals(simulationOutput, form = ~Environment1|group, quantreg = FALSE)
 
   # plot residuals against a predictor for a specific group level, here group 1
-  plotResiduals(simulationOutput, form = ~Environment1|group == "1")
+  plotResiduals(simulationOutput, form = ~Environment1|group == "1", quantreg = FALSE)
 
   # plot residuals against a predictor for selected group levels, here groups 1 and 2
   plotResiduals(simulationOutput, form = ~Environment1|group \%in\% c("1", "2"), quantreg = FALSE)
@@ -104,7 +104,7 @@ plotResiduals(simulationOutput, rank = TRUE, smoothScatter = TRUE)
   # because there was an NA in Environment2. When using the variable Environment1
   # from the global environment, we have to remove this observation as well
   plotResiduals(simulationOutput,
-                form = testData$Environment1[complete.cases(testData)])
+                form = testData$Environment1[complete.cases(testData)], quantreg = FALSE)
 
 
   # to diagnose overdispersion and heteroskedasticity it can be useful to

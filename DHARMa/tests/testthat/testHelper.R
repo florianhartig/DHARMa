@@ -89,7 +89,7 @@ test_that("hasWeights", {
   w = rep(c(1, 2), each = 100)
 
   # no weights
-  m = glm(prop ~ Environment1, family = binomial, data = d)
+  m = suppressWarnings(glm(prop ~ Environment1, family = binomial, data = d)) # non-integer successes
   expect_false(DHARMa:::hasWeights(m))
 
   # proportion response + number of trials as weights: no warning (issue #540)

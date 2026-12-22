@@ -49,7 +49,7 @@ checkModel <- function(fittedModel, stop = FALSE){
     brmsFamily = family(fittedModel)$family
     if(is.null(brmsFamily) || brmsFamily %in% c("categorical", "multinomial", "dirichlet", "dirichlet2", "logistic_normal", "cumulative", "sratio", "cratio", "acat", "hurdle_cumulative"))
       stop("DHARMa: multivariate, categorical and ordinal brms models are not supported.")
-    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. This includes all models you could also fit with glmmTMB. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
+    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error, and censored responses (cens()) give wrong residuals; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
   }
 
   if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
@@ -228,7 +228,7 @@ getFitted <- function (object, ...) {
 #'
 #' Wrapper to get the fitted/predicted values of the model on the same scale as the observed response ([getObservedResponse]) and the simulations ([getSimulations]).
 #'
-#' For most models, this is identical to [getFitted]. The exception are binomial and beta-binomial models with more than one trial per observation (k/n models), specified either as cbind(successes, failures) or as proportions with the number of trials provided via weights. For these models, [getObservedResponse] and [getSimulations] return the number of successes, whereas [getFitted] returns the predicted proportions. getFittedResponse returns the predicted proportions multiplied by the number of trials, i.e. the expected number of successes.
+#' For most models, this is identical to [getFitted]. The exception are binomial, beta-binomial and Conway-Maxwell-binomial models with more than one trial per observation (k/n models), specified either as cbind(successes, failures) or as proportions with the number of trials provided via weights. For these models, [getObservedResponse] and [getSimulations] return the number of successes, whereas [getFitted] returns the predicted proportions. getFittedResponse returns the predicted proportions multiplied by the number of trials, i.e. the expected number of successes.
 #'
 #' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (observed or simulated response minus the mean of fitted response and simulated response), and as default predictor in [plotResiduals] and [testQuantiles].
 #'
@@ -479,8 +479,8 @@ getFittedResponse.default <- function (object, ...){
   getFitted(object, ...) * getTrials(object)
 }
 
-# binomial and beta-binomial families (names in glm/glmmTMB, spaMM and GLMMadaptive)
-isBinomialFamily <- function(object) getFamily(object)$family %in% c("binomial", "betabinomial", "betabin", "beta binomial")
+# binomial, beta-binomial and Conway-Maxwell-binomial families (names in glm/glmmTMB, spaMM and GLMMadaptive)
+isBinomialFamily <- function(object) getFamily(object)$family %in% c("binomial", "betabinomial", "betabin", "beta binomial", "combinomial")
 
 # fixes #620 (fixed lists of family names missed integer-valued families): TRUE if all simulations are whole numbers
 isIntegerValued <- function(simulations){
