@@ -531,8 +531,14 @@ test_that("GLMMadaptive works",
 test_that("brms works",
           {
             skip_if_not_installed("brms")
+            # cmdstanr backend if CmdStan is available, otherwise brms' default (rstan); skip if the model cannot be compiled
+            if(requireNamespace("cmdstanr", quietly = TRUE) && !is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL))){
+              oldOptions = options(brms.backend = "cmdstanr")
+              on.exit(options(oldOptions), add = TRUE)
+            }
             set.seed(1)
-            fittedModel <- brms::brm(observedResponse ~ Environment1 + (1|group), data = testData$lmm)
+            fittedModel <- tryCatch(brms::brm(observedResponse ~ Environment1 + (1|group), data = testData$lmm),
+                                    error = function(e) skip(paste("brms model could not be compiled:", conditionMessage(e))))
             runEverything(fittedModel, testData$lmm, doRefit = FALSE)
             expect_error(getPearsonResiduals(fittedModel), "not supported")
             # REs re-simulated (#574)
