@@ -118,14 +118,14 @@ The table lists common packages and the temporal, spatial and phylogenetic covar
 | Package | Temporal | Spatial | Phylogenetic | `simulateREs` options in DHARMa | `rotation = "fitted"` |
 |:--------|:---------|:--------|:-------------|:--------------------------------|:----------------------|
 | glmmTMB | `ar1()`, `ou()` | `exp()`, `gau()`, `mat()` | `propto()` | both; only unconditional for `exp()`, `gau()`, `mat()`, `propto()` (1) | yes (2) |
-| spaMM | `AR1()`, `ARp()`, `ARMA()` | `Matern()`, `Cauchy()`, `IMRF()`, `adjacency()` | `corrMatrix()` with a matrix from the tree | both | no |
-| lme4 | `ar1()` | — | — | both | no |
+| spaMM | `AR1()`, `ARp()`, `ARMA()` | `Matern()`, `Cauchy()`, `IMRF()`, `adjacency()` | `corrMatrix()` with a matrix from the tree | both | yes (2) |
+| lme4 | `ar1()` | — | — | both | yes (2) |
 | brms | `ar()`, `arma()` and other autocorrelation terms | `car()`, `sar()`, `gp()` | `gr(..., cov = )` | conditional; see (3) | no |
 | mgcv | smooths of time; `bam(..., rho = )` | smooths of coordinates, e.g. `bs = "gp"`, `bs = "mrf"` | — | conditional only; see (4) | no |
-| phylolm | — | — | `phylolm()`, `phyloglm()` | covariance always simulated (5) | no |
+| phylolm | — | — | `phylolm()`, `phyloglm()` | covariance always simulated (5) | `phylolm()` (2) |
 | nlme | `corAR1()`, `corCAR1()`, `corARMA()` | `corExp()`, `corGaus()`, `corSpher()` and others | `corBrownian()`, `corPagel()` and others from 'ape' | not supported | no |
 
-(1) glmmTMB currently does not support conditional simulations for these structures; with `simulateREs = "conditional"`, DHARMa gives a message and falls back to unconditional simulations. (2) For the families and links listed in `?getResponseCovariance`, without zero-inflation and prior weights. (3) Unconditional simulations stop with an error for `gr(..., cov = )`; the autocorrelation terms, `car()`, `sar()` and `gp()` were not tested. (4) The fitted smooths are kept fixed. The AR1 errors of `bam(..., rho = )` are not included in the simulations, so the residuals keep the autocorrelation that `rho` describes, and autocorrelation tests reject correct models; DHARMa gives a message (see [issue #671](https://github.com/florianhartig/DHARMa/issues/671)). (5) `simulateREs` has no effect.
+(1) glmmTMB currently does not support conditional simulations for these structures; with `simulateREs = "conditional"`, DHARMa gives a message and falls back to unconditional simulations. (2) For the families, links and models listed in `?getResponseCovariance` (e.g. Gaussian, and Poisson / negative binomial with log link; for spaMM Gaussian and Poisson; for phylolm the models BM, OU, lambda, kappa, delta and EB), without zero-inflation and prior weights. (3) Unconditional simulations stop with an error for `gr(..., cov = )`; the autocorrelation terms, `car()`, `sar()` and `gp()` were not tested. (4) The fitted smooths are kept fixed. The AR1 errors of `bam(..., rho = )` are not included in the simulations, so the residuals keep the autocorrelation that `rho` describes, and autocorrelation tests reject correct models; DHARMa gives a message (see [issue #671](https://github.com/florianhartig/DHARMa/issues/671)). (5) `simulateREs` has no effect.
 
 Models fitted with 'nlme' (`gls()`, `lme()`) are not supported by DHARMa, but 'nlme' provides rotated residuals itself via `residuals(fit, type = "normalized")`. For packages without `rotation = "fitted"`, see [When `rotation = "fitted"` is not available](#when-rotation-fitted-is-not-available).
 
@@ -214,7 +214,7 @@ for (type in names(resList)) {
 par(op)
 ```
 
-`rotation = "fitted"` is currently available for glmmTMB models with Gaussian (identity or log link), Poisson and negative binomial (log link) families, without zero-inflation and prior weights; see `?getResponseCovariance`. For other models, you can pass a covariance matrix to `rotation` (see [Supplying a covariance matrix](#supplying-a-covariance-matrix)) or use `rotation = "estimated"` (below).
+`rotation = "fitted"` is currently available for glmmTMB, lme4 and spaMM models with Gaussian (identity or log link), Poisson and negative binomial (log link) families (spaMM: Gaussian and Poisson), without zero-inflation and prior weights, and for phylolm models; see `?getResponseCovariance`. For other models, you can pass a covariance matrix to `rotation` (see [Supplying a covariance matrix](#supplying-a-covariance-matrix)) or use `rotation = "estimated"` (below).
 
 The rotated residuals can be used for the other DHARMa tests and plots as well, e.g. `plot(resRot)`. If several tests are run on the same residuals (e.g. those in `plot()` and an autocorrelation test), the chance that at least one rejects a correct model grows with the number of tests, so **a single weakly significant result is weak evidence against the model**.
 
@@ -288,7 +288,7 @@ A significant test on rotated residuals suggests that the fitted covariance stru
 
 ## When `rotation = "fitted"` is not available
 
-For models not covered by `rotation = "fitted"`, there are two alternatives: rotation with a covariance estimated from the observed and simulated data, or with a covariance matrix of the response that you calculate from the fitted parameters. Both require simulations that contain the fitted covariance, i.e. unconditional simulations, which DHARMa supports e.g. for spaMM and lme4 (see the [table](#covariance-structures-and-packages)). For packages with conditional simulations only (mgcv, brms with `gr(..., cov = )`), rotation is therefore not possible. For 'phylolm', simulations always contain the phylogenetic covariance (`simulateREs` has no effect), so both alternatives can be used.
+For models not covered by `rotation = "fitted"`, there are two alternatives: rotation with a covariance estimated from the observed and simulated data, or with a covariance matrix of the response that you calculate from the fitted parameters. Both require simulations that contain the fitted covariance, i.e. unconditional simulations, which DHARMa supports e.g. for spaMM and lme4 models with other families (see the [table](#covariance-structures-and-packages)). For packages with conditional simulations only (mgcv, brms with `gr(..., cov = )`), rotation is therefore not possible. For `phyloglm()` models and the `phylolm()` model "trend", simulations always contain the phylogenetic covariance (`simulateREs` has no effect), so both alternatives can be used.
 
 ### Rotation with an estimated covariance
 
@@ -343,7 +343,14 @@ testTemporalAutocorrelation(resAR2, time = ~time)
 acf(residuals(resAR2), lag.max = 3, plot = FALSE) # the data are sorted by time
 ```
 
-The Durbin-Watson test is not significant (DW = 2.22, p = 0.17), and the verdict printed in the plot ("no autocorrelation problem") refers only to this test. The rotated residuals are only weakly correlated at lag 1 (-0.11), because the fitted AR1 parameter absorbs most of the lag-1 correlation. At lag 2, however, they are correlated (0.22), above the approximate 95 % bound for independent residuals (dashed lines in the ACF panel, here 0.16). This is the lag at which the AR2 process is most strongly correlated, i.e. the part of the dependence that the AR1 structure cannot describe. A pronounced correlation at short lags beyond lag 1 is therefore a sign that the covariance structure has the wrong form, even if the Durbin-Watson test is not significant (see [What to do if the rotated test is significant](#what-to-do-if-the-rotated-test-is-significant)). Single values just outside the bounds at long lags, on the other hand, are expected by chance when many lags are shown.
+A formal test of several lags jointly is the Ljung-Box test, `type = "Ljung-Box"` in `testTemporalAutocorrelation()`. It tests lags 1 to `lag` (default 10); for rotated residuals, set `fitdf` to the number of correlation parameters of the model (1 for AR1), which are fitted to the same data:
+
+```{r, eval = hasGlmmTMB}
+testTemporalAutocorrelation(resAR2, time = ~time, type = "Ljung-Box",
+                            lag = 10, fitdf = 1, plot = FALSE)
+```
+
+The Durbin-Watson test is not significant (DW = 2.22, p = 0.17), and the verdict printed in the plot ("no autocorrelation problem") refers only to this test. The rotated residuals are only weakly correlated at lag 1 (-0.11), because the fitted AR1 parameter absorbs most of the lag-1 correlation. At lag 2, however, they are correlated (0.22), above the approximate 95 % bound for independent residuals (dashed lines in the ACF panel, here 0.16). This is the lag at which the AR2 process is most strongly correlated, i.e. the part of the dependence that the AR1 structure cannot describe. The Ljung-Box test, which includes the larger lags, is significant (p = 0.017). A pronounced correlation at short lags beyond lag 1 is therefore a sign that the covariance structure has the wrong form, even if the Durbin-Watson test is not significant (see [What to do if the rotated test is significant](#what-to-do-if-the-rotated-test-is-significant)). Single values just outside the bounds at long lags, on the other hand, are expected by chance when many lags are shown.
 
 ### Irregular time steps
 
