@@ -12,11 +12,27 @@ repo:
 
 navbar:
   structure:
-    left: [intro, reference, articles, news, publications]
+    left: [reference, vignettes, publications, news]
   components:
+    vignettes:
+      text: Vignettes
+      menu:
+      - text: DHARMa (main vignette)
+        href: articles/DHARMa.html
+      - text: DHARMa for Bayesians
+        href: articles/DHARMaForBayesians.html
+      - text: DHARMa for models with covariance structures
+        href: articles/DHARMaForCovarianceStructures.html
     publications:
       text: Publications
-      href: https://github.com/florianhartig/DHARMa/tree/HEAD/Publications
+      href: articles/publications.html
+
+footer:
+  structure:
+    left: [developed_by, legal]
+    right: built_with
+  components:
+    legal: "[Legal notice / Privacy](https://florianhartig.github.io/impressum/)"
 
 # keep the address of the release notes of the former GitHub Pages site
 redirects:

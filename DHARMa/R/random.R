@@ -10,7 +10,7 @@
 #'
 #' b) change the current random state in a way that the previous state can be restored.
 #'
-#' @return a list with various infos about the random state after function execution, as well as a function to restore the previous state before the function execution.
+#' @return a list with information about the random state after function execution, as well as a function to restore the previous state before the function execution.
 #' @seealso [simulateResiduals]
 #' @export
 #' @example inst/examples/getRandomStateHelp.R
