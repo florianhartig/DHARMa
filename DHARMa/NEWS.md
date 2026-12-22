@@ -1,11 +1,5 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
-# DHARMa 0.6.1
-
-## New features
-
-* `simulateResiduals()` supports models fitted with INLA (class `inla`) and inlabru (class `bru`) with one likelihood (Poisson, binomial, negative binomial, Gaussian, zero-inflated Poisson type 1, Gamma, beta), simulating from joint posterior draws conditional on all latent effects and using population-level predictions as fitted values; see `?simulateResiduals` for the supported models (#341).
-
 # DHARMa 0.6.0
 
 ## Major changes
@@ -19,6 +13,8 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 * `testOutliers()` uses the binomial test by default, also for integer responses; the bootstrap is the default only for traditional residuals (incl. `refit = TRUE`) with duplicated non-integer simulated values and nObs <= 500, and no longer overestimates the expected outlier frequency; the message about inflated type I error rates is removed (#653, #202).
 
 * DHARMa no longer imports the package gap, which brought about 40 further packages into a DHARMa installation: `plotQQunif()` now draws the QQ plot with base R (same plot as before). Its arguments `xlab` and `ylab` now work; the gap-specific options `logscale`, `type`, `base`, `ci` and `alpha` are ignored with a warning; `lcol` still sets the color of the 1:1 line (#648).
+
+* `simulateResiduals()` supports models fitted with INLA (class `inla`) and inlabru (class `bru`) with one likelihood (Poisson, binomial, negative binomial, Gaussian, zero-inflated Poisson type 1, Gamma, beta), simulating from joint posterior draws conditional on all latent effects and using population-level predictions as fitted values; see `?simulateResiduals` for the supported models (#341).
 
 ## Bugfixes
 
