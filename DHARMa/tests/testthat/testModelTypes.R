@@ -697,6 +697,13 @@ test_that("INLA and inlabru work",
             res = simulateResiduals(fit, n = 100)
             expect_equal(res$fittedPredictedResponse, dat$N * plogis(drop(cbind(1, dat$x) %*% fit$summary.fixed$mean)))
             expect_true(all(res$simulatedResponse <= dat$N))
+            expect_equal(res$fittedResiduals, dat$k - res$fittedPredictedResponse)
+            datN0 = dat; datN0$N[1] = 0; datN0$k[1] = 0
+            expect_error(simulateResiduals(INLA::inla(k ~ x, family = "binomial", data = datN0, Ntrials = N, control.compute = cc)), "Ntrials = 0")
+
+            # zero-inflated Poisson: fitted values include the zero probability
+            fit = INLA::inla(y ~ x, family = "zeroinflatedpoisson1", data = dat, E = E, control.compute = cc)
+            expect_equal(getFitted(fit), dat$E * exp(drop(cbind(1, dat$x) %*% fit$summary.fixed$mean)) * (1 - fit$summary.hyperpar[1, "mean"]))
 
             # inla.stack with rows for predictions (NA response): only the observed rows are used
             stk = INLA::inla.stack(data = list(y = c(dat$y, rep(NA, 5)), e = c(dat$E, rep(1, 5))), A = list(1),

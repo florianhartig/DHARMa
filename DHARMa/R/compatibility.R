@@ -255,7 +255,7 @@ getFittedResponse <- function (object, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
 #'
-#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]), and for binomial models with more than one trial as proportions (brms: numbers of successes); [simulateResiduals] stores them as numbers of successes.
+#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]; INLA and inlabru: population level, as [getFitted]), and for binomial models with more than one trial as proportions (brms: numbers of successes); [simulateResiduals] stores them as numbers of successes.
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -490,6 +490,7 @@ isIntegerValued <- function(simulations){
 
 # number of trials per observation for k/n binomial models, 1 otherwise
 getTrials <- function(object){
+  if(inherits(object, "inla")) return(getInlaInfo(object)$Ntrials) # INLA has no model.frame(); Ntrials is 1 for non-binomial likelihoods (#341)
   out = 1
   if(isBinomialFamily(object)){
     x = model.frame(object)
@@ -1450,6 +1451,7 @@ getInlaInfo <- function(object){
   # E only for Poisson-type families, Ntrials only for binomial, scale only for gaussian, gamma and beta
   usedBy = list(E = c("poisson", "nbinomial", "zeroinflatedpoisson1"), Ntrials = "binomial", scale = c("gaussian", "gamma", "beta"))
   for(name in names(usedBy)) if(!family %in% usedBy[[name]] && any(out[[name]] != 1)) stop("DHARMa: ", name, " is not supported for the INLA likelihood ", family, ".")
+  if(any(out$Ntrials == 0)) stop("DHARMa: observations with Ntrials = 0 are not supported. Please remove them from your data and refit your model.") # as #325 for other models
   out
 }
 
@@ -1493,7 +1495,7 @@ getSimulations.inla <- function (object, nsim = 1, simulateREs = c("conditional"
 
 #' @rdname getFitted
 #' @export
-#' @note For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means.
+#' @note For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means; for zeroinflatedpoisson1, multiplied by one minus the posterior mean of the zero probability.
 getFitted.inla <- function (object, ...){
   info = getInlaInfo(object)
   cf = object$misc$configs
@@ -1508,13 +1510,9 @@ getFitted.inla <- function (object, ...){
     }
     else if(!models[[tag]] %in% inlaZeroModels) stop("DHARMa: the population-level prediction is not available for the INLA model component ", tag, " (", models[[tag]], ").")
   }
-  info$invlink(getInlaPredictor(object, latent, info$rows)) * info$E
-}
-
-#' @rdname getFittedResponse
-#' @export
-getFittedResponse.inla <- function (object, ...){
-  getFitted(object, ...) * getInlaInfo(object)$Ntrials
+  out = info$invlink(getInlaPredictor(object, latent, info$rows)) * info$E
+  if(info$family == "zeroinflatedpoisson1") out = out * (1 - object$summary.hyperpar[info$hyper, "mean"])
+  out
 }
 
 #' @rdname getObservedResponse
@@ -1532,7 +1530,7 @@ getFixedEffects.inla <- function(object, ...){
 #' @rdname getResiduals
 #' @export
 getResiduals.inla <- function (object, ...){
-  getObservedResponse(object) - getFittedResponse(object)
+  getObservedResponse(object) / getTrials(object) - getFitted(object)
 }
 
 #' @rdname getPearsonResiduals

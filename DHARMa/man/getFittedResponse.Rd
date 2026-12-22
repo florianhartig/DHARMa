@@ -4,7 +4,6 @@
 \alias{getFittedResponse}
 \alias{getFittedResponse.default}
 \alias{getFittedResponse.brmsfit}
-\alias{getFittedResponse.inla}
 \title{Get fitted/predicted values on the scale of the observed response}
 \usage{
 getFittedResponse(object, ...)
@@ -12,8 +11,6 @@ getFittedResponse(object, ...)
 \method{getFittedResponse}{default}(object, ...)
 
 \method{getFittedResponse}{brmsfit}(object, ...)
-
-\method{getFittedResponse}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

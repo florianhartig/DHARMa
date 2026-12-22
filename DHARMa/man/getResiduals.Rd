@@ -24,7 +24,7 @@ getResiduals(object, ...)
 \item{...}{additional parameters to be passed on, usually to the residual function of the respective model class.}
 }
 \value{
-a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike \link{getFitted}), and for binomial models with more than one trial as proportions (brms: numbers of successes); \link{simulateResiduals} stores them as numbers of successes.
+a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike \link{getFitted}; INLA and inlabru: population level, as \link{getFitted}), and for binomial models with more than one trial as proportions (brms: numbers of successes); \link{simulateResiduals} stores them as numbers of successes.
 }
 \description{
 Wrapper to get the residuals of a fitted model.
