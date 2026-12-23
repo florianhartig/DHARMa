@@ -1,5 +1,11 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
+# DHARMa 0.6.1 (in development)
+
+## Bug fixes and smaller changes
+
+* `getData()` failed for most models (e.g. `glm`, `glmmTMB`) if `lme4`, `nlme` or `mgcv` were attached after DHARMa, because the function of the same name in `nlme` was called; this function now also works for the model classes supported by DHARMa. The minimal R version is now 3.6.0 (#676).
+
 # DHARMa 0.6.0
 
 This is a major maintenance release of DHARMa with several substantial improvements of core functions. As a result, the exact numerical values of residuals and of several test results differ from earlier versions (details in the linked pull requests); earlier results can be reproduced with DHARMa 0.5.1.

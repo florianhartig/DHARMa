@@ -407,6 +407,7 @@ test_that("getData works for brms models with a data expression (#621)", {
   testData = createData(sampleSize = 100, family = poisson())
   m = brms::brm(observedResponse ~ Environment1, data = testData[testData$Environment1 > 0, ], family = poisson, empty = TRUE)
   expect_equal(getData(m), testData[testData$Environment1 > 0, ])
+  expect_equal(do.call(nlme::getData, list(m), envir = baseenv()), getData(m)) # #676
   fitBrms = function(formula, data) brms::brm(formula, data = data, family = poisson, empty = TRUE)
   m = fitBrms(observedResponse ~ Environment1, testData)
   expect_error(getData(m), "cannot locate the original data")
