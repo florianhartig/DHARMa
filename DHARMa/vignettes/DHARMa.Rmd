@@ -378,7 +378,7 @@ Summary of the syntax for supported packages (this is only relevant for simulate
 | mgcv               | not available           | default                      |not available|
 | brms                | new group levels, `sample_new_levels = "gaussian"` | `re_formula = NULL` (default)    | not available               |
 
-For lme4 up to version 2.1-0, conditioning on specific REs is only correct if the re-simulated REs have more levels than the REs conditioned on; otherwise, they can be simulated with the variance of another RE (see <https://github.com/lme4/lme4/issues/1025>, fixed in lme4 2.1-1, which is not yet on CRAN).
+For lme4 up to version 2.1-0, conditioning on specific REs is only correct if the re-simulated REs have more levels than the REs conditioned on; otherwise, they can be simulated with the variance of another RE (see <https://github.com/lme4/lme4/issues/1025>).
 
 
 
@@ -1034,7 +1034,7 @@ glmmTMB is nearly fully supported since DHARMa 0.2.7 and glmmTMB 1.0.0. As of DH
 
 spaMM is supported by DHARMa since 0.2.1
 
-Conditioning on specific REs is not available: with e.g. `re.form = ~(1 | group)`, the simulations still contain the fitted values of the other REs, so that the residuals are misleading (DHARMa gives a warning).
+Conditioning on specific REs is not available: for models with several REs, a formula such as `re.form = ~(1 | group)` gives misleading residuals, because fitted and re-simulated REs are added (DHARMa gives a warning).
 
 ## GLMMadaptive
 

@@ -42,7 +42,7 @@ test_that("Conditional, unconditional and user-specified simulations work for sp
   expect_no_error(res1 <- simulateResiduals(fittedModel, simulateREs = "conditional"))
   expect_no_error(res2 <- simulateResiduals(fittedModel, simulateREs = "unconditional"))
   expect_no_warning(res3 <- simulateResiduals(fittedModel, simulateREs = "user-specified"))
-  expect_warning(res4 <- simulateResiduals(fittedModel, simulateREs = "user-specified", re.form = ~(1|group)), "if re.form omits random effects")
+  expect_warning(res4 <- simulateResiduals(fittedModel, simulateREs = "user-specified", re.form = ~(1|group)), "formula in re.form gives misleading residuals")
 
   expect_equal(residuals(res1), residuals(res4))
   expect_equal(residuals(res2), residuals(res3))
