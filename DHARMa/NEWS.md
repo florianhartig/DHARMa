@@ -1,5 +1,9 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
+# DHARMa 0.6.1
+
+* New vignette "Supported packages" with the level of support, limitations and workarounds for each regression package; it replaces the corresponding section of the main vignette (#446).
+
 # DHARMa 0.6.0
 
 This is a major maintenance release of DHARMa with several substantial improvements of core functions. As a result, the exact numerical values of residuals and of several test results differ from earlier versions (details in the linked pull requests); earlier results can be reproduced with DHARMa 0.5.1.

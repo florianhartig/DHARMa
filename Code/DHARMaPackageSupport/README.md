@@ -1,16 +1,16 @@
 # Package support
 
-What DHARMa supports for each regression package, and its main limits. The table links to a page per package with the details; each statement there is backed by checks in the repository ([Code/DHARMaPackageSupport](https://github.com/florianhartig/DHARMa/tree/HEAD/Code/DHARMaPackageSupport)) or by a GitHub issue. The short version is in the vignette "DHARMa", section "Supported packages and frameworks".
+What DHARMa supports for each regression package, and its main limits. The table links to a page per package with the details; each statement there is backed by checks in the repository ([Code/DHARMaPackageSupport](https://github.com/florianhartig/DHARMa/tree/HEAD/Code/DHARMaPackageSupport)) or by a GitHub issue. The version for users is the vignette [Supported packages](../../DHARMa/vignettes/DHARMaSupportedPackages.Rmd); update it when the support of a package changes.
 
 ## Overview
 
 | Package | Model classes | Support | Main limits |
 |---|---|---|---|
 | [stats, MASS](stats/README.md) | `lm`, `glm`, `negbin` | full | no quasi families |
-| [lme4](lme4/README.md) | `lmerMod`, `glmerMod`, `lmerModLmerTest`; gamm4 via `$mer` | full | `na.exclude` fails (#88) |
+| [lme4](lme4/README.md) | `lmerMod`, `glmerMod`, `lmerModLmerTest`; gamm4 via `$mer` | full | `na.exclude` fails (#88); conditioning on selected REs only correct if the others have more levels (lme4 <= 2.1-0, lme4/lme4#1025) |
 | [glmmTMB](glmmTMB/README.md) | `glmmTMB` | full, incl. `combinomial()` (#675) | no conditioning on selected REs; conditional simulations fall back to unconditional for some spatial structures (e.g. `exp`) and `propto()` (message) |
 | [mgcv](mgcv/README.md) | `gam`, `bam` | full (one linear predictor), partial (several, #600) | only conditional simulations; extended families need mgcViz; several linear predictors: no refits; `bam(rho = )`: AR1 errors not simulated (message, #671); `mvn()`, `multinom()` and some other families (#418, #174), `gamm()$gam` and `gamm4()$gam` (#669) stop |
-| [spaMM](spaMM/README.md) | `HLfit` | full | no k/n binomial via weights |
+| [spaMM](spaMM/README.md) | `HLfit` | full | no k/n binomial via weights; no conditioning on selected REs (simulations of spaMM keep the fitted values of the others) |
 | [GLMMadaptive](GLMMadaptive/README.md) | `MixMod` | partial | residuals sorted by the grouping factor; vector predictors must be in this order (#609); beta-binomial with more than one trial requires GLMMadaptive >= 0.9-9 (#565); no Pearson residuals |
 | [phylolm](phylolm/README.md) | `phylolm`, `phyloglm` | partial | residuals in tree tip order; vector predictors must be in this order (#609); `poisson_GEE` not supported (#478); no Pearson residuals |
 | [brms](brms/README.md) | `brmsfit` | partial (univariate models) | prior weights ignored, with a warning (#7); censored responses (`cens()`) give wrong residuals without a specific warning (#687); multivariate, categorical and ordinal models stop (#612) |

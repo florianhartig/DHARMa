@@ -364,21 +364,7 @@ If the model is correctly specified and the fitting procedure is unbiased (discl
 *Note:* Although unconditional residuals implicitly also test the normal distribution of the REs, it is probably not a bad idea to additionally check for normality of the RE distribution. As this is not based on quantile residuals, there is no special DHARMa function for this, so you should just extract the REs, and then run e.g. a Shapiro test.
 
 
-As of DHARMa 0.5.0, the **default is conditional simulation on all random effects of the fitted model**. Setting `simulateREs = "user-specified"` allows you to return to the previous DHARMa default, which used the respective default setting for the simulate function of your model class. Then, the `simulateResiduals` function allows users to pass on parameters to the simulate function of the fitted model object, using its respective syntax. It further allows specifying only a subset of random effects to be conditioned on, but note that this is not possible for all model classes (see table below). Conditional simulations are also currently not available for certain residual covariance structures (see section "Residual correlation structures").
-
-Summary of the syntax for supported packages (this is only relevant for simulateREs = "user-specified"):
-
-|                    |                         |                              |                               |
-|:-------------------|:------------------------|:-----------------------------|:------------------------------|
-| **Package**        | **Unconditional**       | **Conditional on all REs**   |**Conditional on specific REs**|
-| lme4               | `re.form = NA` (default)| `re.form = NULL`             | `re.form = ~(1 | group)`      |
-| spaMM              | `re.form = NA` (default)| `re.form = NULL`             | `re.form = ~(1 | group)`      |
-| glmmTMB            | `set_simcodes(model$obj, val = "random", terms = "ALL")`, then `simulate(model)` (default)| `set_simcodes(model$obj, val = "fix", terms = "ALL")`, then `simulate(model)`            | not available|
-| GLMMadaptive       | `type = "subject_specific"`, `new_RE = TRUE` | `type = "subject_specific"` (default) |not available|
-| mgcv               | not available           | default                      |not available|
-| brms                | new group levels, `sample_new_levels = "gaussian"` | `re_formula = NULL` (default)    | not available               |
-
-
+As of DHARMa 0.5.0, the **default is conditional simulation on all random effects of the fitted model**. Setting `simulateREs = "user-specified"` allows you to return to the previous DHARMa default, which used the respective default setting for the simulate function of your model class. Then, the `simulateResiduals` function allows users to pass on parameters to the simulate function of the fitted model object, using its respective syntax. It further allows specifying only a subset of random effects to be conditioned on, but note that this is currently only possible for lme4 models (see the vignette "Supported packages", section "Conditioning on specific random effects"). Conditional simulations are also currently not available for certain residual covariance structures (see section "Residual correlation structures").
 
 ### Integer treatment / randomization
 
@@ -1001,93 +987,8 @@ plot(res3)
 
 **Conclusions:** if you see overdispersion or a pattern after grouping, it highlights a model error that is structured by group. As the pattern usually highlights a model misfit, rather than a dispersion problem akin to what happens in an overdispersed binomial (which has major impacts on p-values and CIs), I view this binomial grouping pattern as less critical. Likely, most conclusions will not change if you ignore the problem. Nevertheless, you should try to understand the reason for it. When the group is spatial, it could be a sign of residual spatial autocorrelation which could be addressed by a spatial RE or a spatial model. When grouped by a continuous variable, it could be a sign of a nonlinear effect.
 
-# Supported packages and frameworks
+# Supported packages
 
-```{r child = "../man/rmd/supportedModels.Rmd"}
-```
-
-The following sections give further details for each package. The checks behind this support, and what was not checked, are documented for each package in the folder [Code/DHARMaPackageSupport](https://github.com/florianhartig/DHARMa/tree/master/Code/DHARMaPackageSupport) of the GitHub repository.
-
-## lme4
-
-Possible to condition on specific REs via re.form, see help of predict.merMod, simulate.merMod and ?simulateResiduals.
-
-## mgcv
-
-When using mgcv with DHARMa, it is highly recommended to also install mgcViz. Since version 0.4.5, this will allow DHARMa to use the simulate.gam function in mgcViz, which is more general than the default simulate function. For example, without mgcViz, it will not be possible to simulate from mgcv::gam objects fitted with extended families.
-
-Without mgcViz (or with `mgcViz = FALSE`), DHARMa uses the simulate function of the stats package, which works for standard families such as gaussian, poisson, binomial or Gamma; for other families, DHARMa stops with an error.
-
-Models with several linear predictors (a list of formulae, e.g. `gaulss()`) are supported for simulated residuals, but not with `refit = TRUE`. The fitted values used in the plots and tests are the first column of the predictions, which is the mean for `gaulss()` and `gammals()`, but the location parameter for e.g. `gevlss()` and `shash()`.
-
-## gamm4
-
-Models fitted with gamm4 return a list that contains an lme4 object under the name "mer". You can test this object like an lme4 model, so e.g. simulateResiduals(myGamm4Model\$mer). All remarks regarding lme4 objects apply.
-
-## glmmTMB
-
-glmmTMB is nearly fully supported since DHARMa 0.2.7 and glmmTMB 1.0.0. As of DHARMa 0.5.0 there is an implemented option to adjust whether simulations should be conditional on the fitted random effects or not by using the simulateREs argument in simulateResiduals. Conditional simulations are, however, not available for `propto()` and spatial structures such as `exp()` and `mat()`; DHARMa then simulates unconditionally, with a message. `ar1()` and `ou()` are simulated conditionally.
-
-## spaMM
-
-spaMM is supported by DHARMa since 0.2.1
-
-Possible to condition on specific REs via re.form, see help of simulate.HLfit and ?simulateResiduals.
-
-## GLMMadaptive
-
-GLMMadaptive is supported by DHARMa since 0.3.4.
-
-Note that `mixed_model()` sorts the data by the grouping factor, and DHARMa residuals of GLMMadaptive models are returned in this sorted order. Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `group = ~g` in `recalculateResiduals()`) are taken in this order automatically (since DHARMa 0.6.0). If you supply predictors as vectors (e.g. `data$x`), sort your data by the grouping factor before fitting the model; otherwise, residuals and predictors are silently misaligned.
-
-## phylolm
-
-phylolm (version \>= 2.6.5) is supported by DHARMa since 0.4.7 for both model classes phylolm and phyloglm. phyloglm models with `method = "poisson_GEE"` are not supported (DHARMa stops with an error), because a GEE specifies no distribution to simulate from and phyloglm returns no simulations for this method. See also <https://github.com/florianhartig/DHARMa/issues/478>
-
-Note that phylolm orders the observations by the tip labels of the tree, and DHARMa residuals are returned in this order. As for GLMMadaptive, predictors given as formula are taken in this order automatically (since DHARMa 0.6.0); predictors given as vectors must be in the order of the tip labels.
-
-## phyr
-
-DHARMa residuals work with phyr, but the correct implementation is not fully tested as of DHARMa 0.4.2. See also <https://github.com/florianhartig/DHARMa/issues/235>
-
-## brms
-
-Simple brms models are supported as of DHARMa version 0.5.0. Models with censored responses (`cens()`) currently give wrong residuals, see <https://github.com/florianhartig/DHARMa/issues/687>. Note that the fitted values are the median of the population-level posterior prediction (`posterior_epred(re_formula = NA)`). See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
-
-## Unsupported packages
-
-If confronted with an unsupported package, `DHARMa` will try to use standard S3 functions such as `coef()`, `simulate()` etc. to perform simulations. If no error occurs, a residual object will be calculated, and a warning will be provided that this package has not been checked for full functionality. In many cases, the results can be used though (but no guarantee, maybe check with null simulations if the results are OK). Other than that, see my general comments about [adding new R packages to DHARMa](https://github.com/florianhartig/DHARMa/blob/master/ADDING_PACKAGES.md)
-
-GEE models (e.g. `geepack::geeglm`) are not supported. For some families (e.g. Poisson, binomial), they run through DHARMa via inherited glm methods, but the simulations ignore the working correlation and the scale parameter. Plots of residuals against fitted values or predictors can show problems in the mean structure, but the tests assume independent data with the GLM dispersion and will therefore flag overdispersion and within-cluster correlation that the GEE accounts for. See <https://github.com/florianhartig/DHARMa/issues/339>.
-
-## Importing external simulations (e.g. from Bayesian software or unsupported packages)
-
-DHARMa can also import external simulations from a fitted model via `createDHARMa()`, which will be interesting for unsupported packages and for Bayesians.
-
-**Bayesians should note the extra Vignette on "DHARMa for Bayesians" regarding the interpretation of these residuals.**
-
-Here, an example for how to create simulations for a Poisson glm. Of course, it doesn't make sense to do this as glm is a supported model class, but you could do the same in case you want to check a model class that is currently not supported by `DHARMa`.
-
-```{r, eval = TRUE}
-testData = createData(sampleSize = 200, overdispersion = 0.5, family = poisson())
-fittedModel <- glm(observedResponse ~ Environment1, family = "poisson", 
-                   data = testData)
-
-simulatePoissonGLM <- function(fittedModel, n){
-  pred = predict(fittedModel, type = "response")
-  nObs = length(pred)
-  sim = matrix(nrow = nObs, ncol = n)
-  for(i in 1:n) sim[,i] = rpois(nObs, pred)
-  return(sim)
-}
-
-sim = simulatePoissonGLM(fittedModel, 100)
-
-DHARMaRes = createDHARMa(simulatedResponse = sim, 
-                         observedResponse = testData$observedResponse, 
-                         fittedPredictedResponse = predict(fittedModel, type = "response"), 
-                         integerResponse = TRUE)
-#plot(DHARMaRes, quantreg = FALSE)
-```
+The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes which model classes DHARMa supports, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`. The table of supported model classes is also shown in `?simulateResiduals`.
 
 *Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*

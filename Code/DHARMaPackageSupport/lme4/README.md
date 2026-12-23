@@ -4,7 +4,7 @@ Model classes: `lmerMod`, `glmerMod` (including `glmer.nb()`), `lmerModLmerTest`
 
 Support: **full**, with the limits below.
 
-Checked on 2026-11-14 with DHARMa 0.5.2 (master; development version of 0.6.0), lme4 2.1-0, lmerTest 3.2-1, gamm4 0.3-0 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/lme4/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-12-23 with DHARMa 0.6.0 (before release), lme4 2.1-0, lmerTest 3.2-1, gamm4 0.3-0 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/lme4/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 
@@ -17,7 +17,7 @@ Checked on 2026-11-14 with DHARMa 0.5.2 (master; development version of 0.6.0), 
 | gamm4 | supported via `simulateResiduals(model$mer)` | checks.R, *gamm4* |
 | Fitted values | without random effects (`re.form = ~0`) | testCompatibility.R |
 | `simulateREs` | conditional (default) and unconditional supported | checks.R, *Conditional and unconditional simulations*; testCompatibility.R |
-| Conditioning on selected REs | supported with `simulateREs = "user-specified", re.form = ~(1\|group)`; `re.form` alone stops with an error | checks.R, *Conditioning on selected random effects* |
+| Conditioning on selected REs | supported with `simulateREs = "user-specified", re.form = ~(1\|group)`; `re.form` alone stops with an error. Up to lme4 2.1-0, the re-simulated REs are drawn with a wrong variance unless they have more levels than the REs conditioned on (lme4/lme4#1025, fixed in 2.1-1) | checks.R, *Conditioning on selected random effects* |
 | `refit = TRUE` | supported, refit reproduces the fit | checks.R, *Model classes and families*, *Refit* |
 | Prior weights | ignored in the simulations (lme4 ignores them), DHARMa warns (not for weights that are all 1, e.g. from gamm4); `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testCompatibility.R |
 | Offsets | `offset()` and `offset =` supported, same fitted values; refit reproduces the fit | checks.R, *Offsets* |

@@ -16,7 +16,7 @@ All statements are backed by sections of [checks.R](checks.R) (run from the repo
 | Fitted values (`getFitted()`) | median of `posterior_epred(re_formula = NA)`, on the response scale (proportions for k/n binomial) | checks.R, *Fitted values* |
 | `simulateREs = "conditional"` (default) / `"unconditional"` | supported. Unconditional simulations draw new REs per group and include the posterior uncertainty of the RE sd, so they vary more than for an ML fit (glmmTMB) of the same model. They stop with a message for grouping variables used elsewhere, e.g. in `ar(gr = )`, and for `gr(..., cov = , by = )` (#574) | checks.R, *Conditional and unconditional simulations*; testGetSimulations.R |
 | Observation-level REs | use `simulateREs = "unconditional"`; conditional residuals are not uniform for a correct model | checks.R, *Observation-level random effects* |
-| Conditioning on selected REs | `simulateREs = "user-specified", re_formula = ...` (passed to `posterior_predict()`), e.g. `re_formula = ~(1\|group)` | checks.R, *Conditioning on selected random effects* |
+| Conditioning on selected REs | not available: `simulateREs = "user-specified", re_formula = ~(1\|group)` (passed to `posterior_predict()`) runs, but sets the other REs to zero instead of re-simulating them, so that simulations of correct models are too narrow | checks.R, *Conditioning on selected random effects* |
 | `refit = TRUE` | runs (each refit samples the model again), but `testDispersion()` stops (no Pearson residuals) | checks.R, *Refit* |
 | Prior weights (`weights()`) | **ignored in the simulations** (`posterior_predict()` does not use them), DHARMa warns (#7) | checks.R, *Prior weights* |
 | Offsets | `offset()` in the formula works | checks.R, *Offsets* |

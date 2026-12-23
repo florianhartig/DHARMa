@@ -15,7 +15,7 @@ Checked on 2026-12-16 with DHARMa 0.6.0 (before release), glmmTMB 1.1.15.2 and R
 | Fitted values | without random effects; for zero-inflated models the expected response including the zero-inflation | checks.R, *Fitted values*; testCompatibility.R |
 | `simulateREs` | conditional (default) and unconditional supported; DHARMa restores the simulation settings of the model afterwards (#538) | checks.R, *Conditional and unconditional simulations*; testCompatibility.R |
 | Conditioning on selected REs | not supported: DHARMa stops with a message for any `re.form` argument (#612) | checks.R, *Conditioning on selected random effects* |
-| Covariance structures | conditional simulations supported for `ar1()` and `ou()`; for `exp()` and `propto()` (and, from the code, not run, other structures for which conditional simulation fails, e.g. `gau()`, `mat()`), DHARMa falls back to unconditional simulations with a message. With one observation per time step, conditional residuals of correct Gaussian models are underdispersed; use `simulateREs = "unconditional"`, with `rotation = "fitted"` to test autocorrelation (#527, #665) | checks.R, *Covariance structures*; #527 |
+| Covariance structures | conditional simulations supported for `ar1()` and `ou()`; for `exp()`, `mat()`, `cs()` and `propto()` (and, from the code, not run, other structures for which conditional simulation fails, e.g. `gau()`), DHARMa falls back to unconditional simulations with a message. With one observation per time step, conditional residuals of correct Gaussian models are underdispersed; use `simulateREs = "unconditional"`, with `rotation = "fitted"` to test autocorrelation (#527, #665) | checks.R, *Covariance structures*; #527 |
 | `refit = TRUE` | supported, refit reproduces the fit; refits of some families (betabinomial, nbinom, genpois, tweedie) may raise convergence warnings of glmmTMB | checks.R, *Families*, *Refit* |
 | Prior weights | DHARMa warns that they are ignored in the simulations; `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testCompatibility.R |
 | Offsets | `offset()` and `offset =` supported, same fitted values; refit reproduces the fit | checks.R, *Offsets* |
@@ -26,7 +26,7 @@ Checked on 2026-12-16 with DHARMa 0.6.0 (before release), glmmTMB 1.1.15.2 and R
 ## Not checked
 
 - Families `compois`, `ordbeta`, `skewnormal`, `lognormal` and others not listed above.
-- Covariance structures other than `ar1()`, `ou()`, `exp()` and `propto()` (e.g. `gau()`, `mat()`, `us()`, `rr()`); the fallback for them is from the code (compatibility.R, `getSimulations.glmmTMB`), not run.
+- Covariance structures other than `ar1()`, `ou()`, `exp()`, `mat()`, `cs()` and `propto()` (e.g. `gau()`, `us()`, `rr()`); the fallback for them is from the code (compatibility.R, `getSimulations.glmmTMB`), not run.
 
 ## Former scripts
 

@@ -23,7 +23,7 @@ Checked on 2026-12-16 with DHARMa 0.6.0 (before release), mgcv 1.9-4, mgcViz 0.2
 | Missing values | `na.omit` (default): residuals for the complete rows; `na.exclude` fails (#88) | checks.R, *Missing values* (na.omit); #88 (na.exclude) |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | `bam(rho = )` (AR1 errors) | the AR1 errors are not simulated; DHARMa says so in a message, and residuals show the autocorrelation that `rho` describes (#671) | checks.R, *AR1 errors in bam()* |
-| Pearson residuals | supported, all `testDispersion()` types (DHARMa uses `residuals(type = "scaled.pearson")`) | checks.R, *Pearson residuals and dispersion tests* |
+| Pearson residuals | supported, all `testDispersion()` types (DHARMa uses `residuals(type = "scaled.pearson")`), except for `ziP`, `betar`, `ocat` and families with several linear predictors (e.g. `gaulss`, `ziplss`), for which `testDispersion(type = "PearsonChisq")` stops | checks.R, *Pearson residuals and dispersion tests* |
 
 ## Not checked
 
