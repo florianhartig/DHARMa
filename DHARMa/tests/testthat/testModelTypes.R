@@ -704,6 +704,7 @@ test_that("INLA and inlabru work",
             # zero-inflated Poisson: fitted values include the zero probability
             fit = INLA::inla(y ~ x, family = "zeroinflatedpoisson1", data = dat, E = E, control.compute = cc)
             expect_equal(getFitted(fit), dat$E * exp(drop(cbind(1, dat$x) %*% fit$summary.fixed$mean)) * (1 - fit$summary.hyperpar[1, "mean"]))
+            expect_error(getFitted(INLA::inla(y ~ x, family = "zeroinflatedpoisson1", data = dat, E = E, control.family = list(hyper = list(prob = list(initial = 0, fixed = TRUE))), control.compute = cc)), "fixed likelihood hyperparameters")
 
             # inla.stack with rows for predictions (NA response): only the observed rows are used
             stk = INLA::inla.stack(data = list(y = c(dat$y, rep(NA, 5)), e = c(dat$E, rep(1, 5))), A = list(1),

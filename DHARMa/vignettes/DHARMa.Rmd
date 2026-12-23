@@ -1058,6 +1058,16 @@ Simple brms models are supported as of DHARMa version 0.5.0. Models with censore
 
 Models fitted with INLA (class `inla`) and inlabru (class `bru`) are supported as of DHARMa version 0.6.0, for one likelihood (`poisson`, `binomial`, `nbinomial`, `gaussian`, `zeroinflatedpoisson1`, `gamma` or `beta`) and models fitted with `control.compute = list(config = TRUE)`. As INLA has no `simulate()` function, DHARMa draws the linear predictor and the likelihood hyperparameters jointly from the posterior (`inla.posterior.sample()`) and simulates the observations from the likelihood. Simulations are therefore conditional on all latent effects, including parameter uncertainty; unconditional simulations, `refit = TRUE` and Pearson residuals are not available. The fitted values used in the plots and tests are population-level predictions (see `?getFitted`), because INLA's fitted values include the random effects, which makes correctly specified models look underdispersed. If the data are not a data.frame (e.g. given as a list or with `inla.stack()`), give predictors as vectors (e.g. `plotResiduals(res, dat$x)`). Other INLA models stop with an error; for these, simulations can be created by hand and read in with `createDHARMa()` (see below). See also <https://github.com/florianhartig/DHARMa/issues/341>.
 
+```{r, eval = FALSE}
+library(INLA)
+# dat: data.frame with columns count, x and group
+fit = inla(count ~ x + f(group, model = "iid"), family = "poisson", data = dat,
+           control.compute = list(config = TRUE))
+res = simulateResiduals(fit)
+plot(res)
+plotResiduals(res, form = ~x)
+```
+
 ## Unsupported packages
 
 If confronted with an unsupported package, `DHARMa` will try to use standard S3 functions such as `coef()`, `simulate()` etc. to perform simulations. If no error occurs, a residual object will be calculated, and a warning will be provided that this package has not been checked for full functionality. In many cases, the results can be used though (but no guarantee, maybe check with null simulations if the results are OK). Other than that, see my general comments about [adding new R packages to DHARMa](https://github.com/florianhartig/DHARMa/blob/master/ADDING_PACKAGES.md)

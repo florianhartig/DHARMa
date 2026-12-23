@@ -1451,7 +1451,8 @@ getInlaInfo <- function(object){
   # E only for Poisson-type families, Ntrials only for binomial, scale only for gaussian, gamma and beta
   usedBy = list(E = c("poisson", "nbinomial", "zeroinflatedpoisson1"), Ntrials = "binomial", scale = c("gaussian", "gamma", "beta"))
   for(name in names(usedBy)) if(!family %in% usedBy[[name]] && any(out[[name]] != 1)) stop("DHARMa: ", name, " is not supported for the INLA likelihood ", family, ".")
-  if(any(out$Ntrials == 0)) stop("DHARMa: observations with Ntrials = 0 are not supported. Please remove them from your data and refit your model.") # as #325 for other models
+  if(any(out$Ntrials == 0)) stop("DHARMa: observations with Ntrials = 0 are not supported. Please remove them from your data and refit your model.") # as for glm and gam (#325)
+  if(!all(out$hyper %in% rownames(object$summary.hyperpar))) stop("DHARMa: INLA models with fixed likelihood hyperparameters are not supported.")
   out
 }
 
@@ -1487,7 +1488,6 @@ getSimulations.inla <- function (object, nsim = 1, simulateREs = c("conditional"
     stop("DHARMa: the observations of this INLA model could not be matched to its linear predictor.")
   out = sapply(draws, function(d){
     h = d$hyperpar[info$hyper]
-    if(length(h) != length(info$hyper) || anyNA(h)) stop("DHARMa: INLA models with fixed likelihood hyperparameters are not supported.")
     info$sim(length(info$rows), info$invlink(d$latent[predRows, 1]), h, info$E, info$Ntrials, info$scale)
   })
   data.matrix(out)
@@ -1495,7 +1495,7 @@ getSimulations.inla <- function (object, nsim = 1, simulateREs = c("conditional"
 
 #' @rdname getFitted
 #' @export
-#' @note For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means; for zeroinflatedpoisson1, multiplied by one minus the posterior mean of the zero probability.
+#' @note For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means; multiplied by the exposure E, if given; for zeroinflatedpoisson1, multiplied by one minus the posterior mean of the zero probability.
 getFitted.inla <- function (object, ...){
   info = getInlaInfo(object)
   cf = object$misc$configs

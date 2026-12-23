@@ -49,7 +49,7 @@ For mgcv models with several linear predictors (e.g. gaulss), the first column o
 If you implement this function for a new model class, you should include an option to modify which random effects (REs) are included in the predictions. If this option is not available, it is essential that predictions are provided marginally/unconditionally, i.e. without the RE estimates (because of https://github.com/florianhartig/DHARMa/issues/43), which corresponds to re.form = ~0 in lme4.
 }
 \note{
-For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means; for zeroinflatedpoisson1, multiplied by one minus the posterior mean of the zero probability.
+For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means; multiplied by the exposure E, if given; for zeroinflatedpoisson1, multiplied by one minus the posterior mean of the zero probability.
 }
 \examples{
 testData = createData(sampleSize = 400, family = gaussian())
