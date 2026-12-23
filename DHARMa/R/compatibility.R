@@ -74,7 +74,7 @@ checkModel <- function(fittedModel, stop = FALSE){
 #' returns a list of supported model classes
 #'
 #' @keywords internal
-getPossibleModels <- function(){c("lm", "glm", "negbin", "lmerMod", "lmerModLmerTest", "glmerMod", "gam", "bam", "glmmTMB", "HLfit", "MixMod", "phylolm", "phyloglm", "brmsfit")}
+getPossibleModels <- function(){c("lm", "glm", "negbin", "lmerMod", "lmerModLmerTest", "glmerMod", "gam", "bam", "glmmTMB", "HLfit", "MixMod", "phylolm", "phyloglm", "brmsfit", "inla", "bru")}
 
 
 weightsWarning = "Model was fit with prior weights. These will be ignored in the simulation. See ?getSimulations for details."
@@ -255,7 +255,7 @@ getFittedResponse <- function (object, ...) {
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
 #'
-#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]), and for binomial models with more than one trial as proportions (brms: numbers of successes); [simulateResiduals] stores them as numbers of successes.
+#' @return a numeric vector with the residuals on the response scale (type = "response" of the residual function of the model class), one per observation: observed minus fitted values, for mixed models usually conditional on the fitted random effects (unlike [getFitted]; INLA and inlabru: population level, as [getFitted]), and for binomial models with more than one trial as proportions (brms: numbers of successes); [simulateResiduals] stores them as numbers of successes.
 #'
 #' @example inst/examples/wrappersHelp.R
 #'
@@ -490,6 +490,7 @@ isIntegerValued <- function(simulations){
 
 # number of trials per observation for k/n binomial models, 1 otherwise
 getTrials <- function(object){
+  if(inherits(object, "inla")) return(getInlaInfo(object)$Ntrials) # INLA has no model.frame(); Ntrials is 1 for non-binomial likelihoods (#341)
   out = 1
   if(isBinomialFamily(object)){
     x = model.frame(object)
@@ -1389,3 +1390,181 @@ getPredictorNames.brmsfit <- function (object,...){
   return(predictorNames)
 }
 
+
+
+####### INLA and inlabru #########
+
+# #341: INLA has no simulate() method. Observation noise per likelihood, in INLA's parametrisation
+# (inla.doc(<family>); checked by parameter recovery in Code/DHARMaIssues/341_inlaImplementation.md).
+# mu = inverse link of the predictor, h = likelihood hyperparameter of the posterior draw, selected
+# by its name in inla.posterior.sample() (hyper)
+inlaFamilies = list(
+  poisson = list(hyper = NULL, sim = function(n, mu, h, E, Ntrials, scale) stats::rpois(n, E * mu)),
+  binomial = list(hyper = NULL, sim = function(n, mu, h, E, Ntrials, scale) stats::rbinom(n, Ntrials, mu)),
+  nbinomial = list(hyper = "size for the nbinomial observations (1/overdispersion)", sim = function(n, mu, h, E, Ntrials, scale) stats::rnbinom(n, mu = E * mu, size = h)),
+  gaussian = list(hyper = "Precision for the Gaussian observations", sim = function(n, mu, h, E, Ntrials, scale) stats::rnorm(n, mu, 1 / sqrt(h * scale))),
+  zeroinflatedpoisson1 = list(hyper = "zero-probability parameter for zero-inflated poisson_1", sim = function(n, mu, h, E, Ntrials, scale) stats::rpois(n, E * mu) * stats::rbinom(n, 1, 1 - h)),
+  gamma = list(hyper = "Precision-parameter for the Gamma observations", sim = function(n, mu, h, E, Ntrials, scale) stats::rgamma(n, shape = h * scale, rate = h * scale / mu)),
+  beta = list(hyper = "precision parameter for the beta observations", sim = function(n, mu, h, E, Ntrials, scale) stats::rbeta(n, mu * h * scale, (1 - mu) * h * scale))
+)
+
+# random-effect models (labels of fit$model.random) set to 0 for the population-level prediction, and
+# smooth effects of covariates kept at their posterior mean (as smooth terms of gam models)
+inlaZeroModels = c("IID model", "AR1 model", "AR(p) model", "Ornstein-Uhlenbeck model", "Besags ICAR model", "Proper version of Besags ICAR model", "BYM2 model", "SPDE2 model")
+inlaKeepModels = c("RW1 model", "RW2 model")
+
+# all information DHARMa needs from an inla or bru fit; stops for everything that is not supported
+getInlaInfo <- function(object){
+  if(!requireNamespace("INLA", quietly = TRUE)) stop("DHARMa: package INLA is needed for INLA and inlabru models.")
+  args = object$.args
+  cf = object$misc$configs
+  if(is.null(cf)) stop("DHARMa: INLA models must be fitted with control.compute = list(config = TRUE), so that posterior samples can be drawn.")
+  if(is.null(cf$A)) stop("DHARMa: only INLA models fitted with inla.mode = \"compact\" (the default) are supported.")
+  family = args$family
+  if(length(family) != 1) stop("DHARMa: INLA and inlabru models with several likelihoods are not supported.")
+  if(is.null(inlaFamilies[[family]])) stop("DHARMa: the INLA likelihood ", family, " is not supported. Supported are ", paste(names(inlaFamilies), collapse = ", "), ".")
+  if(isTRUE(args$control.family[[1]]$variant > 0)) stop("DHARMa: only variant 0 of INLA likelihoods is supported.")
+  if(isTRUE(args$control.family[[1]]$beta.censor.value > 0)) stop("DHARMa: INLA beta models with beta.censor.value are not supported.")
+  link = object$misc$linkfunctions$names
+  if(length(link) != 1 || !link %in% c("log", "logit", "probit", "cloglog", "identity")) stop("DHARMa: the link of this INLA model is not supported. Supported are log, logit, probit, cloglog and identity.")
+  if(inherits(object, "bru")){
+    obs = inlabru::as_bru_obs_list(object)
+    if(length(obs) != 1 || !isTRUE(obs[[1]]$is_additive)) stop("DHARMa: only inlabru models with one observation model and an additive predictor are supported.")
+  }
+  data = args$data
+  y = eval(args$formula[[2]], data, environment(args$formula))
+  if(!is.numeric(y) || !is.null(dim(y))) stop("DHARMa: the response of this INLA model is not supported.")
+  rows = which(!is.na(y)) # rows with NA response are predictions
+  value = function(name){ # E, Ntrials, scale and weights: argument of inla(), or column of the inlabru data
+    v = args[[name]]
+    if(is.null(v)) v = data[[paste0("BRU.", name)]]
+    if(is.null(v)) v = 1
+    v = rep_len(v, length(y))[rows]
+    if(anyNA(v)) stop("DHARMa: ", name, " of this INLA model contains NA values.")
+    v
+  }
+  if(any(value("weights") != 1)) stop("DHARMa: INLA models with weights are not supported, because likelihood weights do not define a distribution to simulate from.")
+  out = list(family = family, sim = inlaFamilies[[family]]$sim, hyper = inlaFamilies[[family]]$hyper,
+             invlink = get(paste0("inla.link.inv", link), envir = asNamespace("INLA")), y = y[rows], rows = rows,
+             E = value("E"), Ntrials = value("Ntrials"), scale = value("scale"),
+             predTag = if(cf$mpred > 0) "APredictor" else "Predictor")
+  # E only for Poisson-type families, Ntrials only for binomial, scale only for gaussian, gamma and beta
+  usedBy = list(E = c("poisson", "nbinomial", "zeroinflatedpoisson1"), Ntrials = "binomial", scale = c("gaussian", "gamma", "beta"))
+  for(name in names(usedBy)) if(!family %in% usedBy[[name]] && any(out[[name]] != 1)) stop("DHARMa: ", name, " is not supported for the INLA likelihood ", family, ".")
+  if(any(out$Ntrials == 0)) stop("DHARMa: observations with Ntrials = 0 are not supported. Please remove them from your data and refit your model.") # as for glm and gam (#325)
+  if(!all(out$hyper %in% rownames(object$summary.hyperpar))) stop("DHARMa: INLA models with fixed likelihood hyperparameters are not supported.")
+  out
+}
+
+# linear predictor of the observed rows from a latent field (without the predictor rows), as INLA computes it
+getInlaPredictor <- function(object, latent, rows){
+  cf = object$misc$configs
+  eta = as.vector(cf$A %*% latent) + cf$offsets[cf$mpred + seq_len(cf$npred)]
+  if(cf$mpred > 0) eta = as.vector(cf$pA %*% eta) + cf$offsets[seq_len(cf$mpred)]
+  eta[rows]
+}
+
+# positions of a latent component in the latent field without the predictor rows
+getInlaComponent <- function(object, tag){
+  cf = object$misc$configs
+  i = match(tag, cf$contents$tag)
+  cf$contents$start[i] - cf$npred - cf$mpred + seq_len(cf$contents$length[i]) - 1
+}
+
+#' @rdname getSimulations
+#' @export
+getSimulations.inla <- function (object, nsim = 1, simulateREs = c("conditional", "unconditional", "user-specified"), type = c("normal", "refit"), ...){
+  simulateREs <- match.arg(simulateREs)
+  type <- match.arg(type)
+  if(simulateREs != "conditional") stop("DHARMa: for INLA and inlabru models, only conditional simulations (simulateREs = \"conditional\") are available.")
+  if(type == "refit") stop("DHARMa: refits are not supported for INLA and inlabru models.")
+  info = getInlaInfo(object)
+  # one joint posterior draw per simulation; the seed is taken from DHARMa's random stream, because INLA's draws are only reproducible with set.seed() and seed
+  draws = INLA::inla.posterior.sample(nsim, object, seed = sample.int(.Machine$integer.max, 1))
+  predRows = paste0(info$predTag, ":", info$rows)
+  latentRows = !grepl("^(A?Predictor):", rownames(draws[[1]]$latent))
+  # safety net: the observed rows must be the predictor that INLA computes from the latent field
+  if(!isTRUE(all.equal(draws[[1]]$latent[predRows, 1], getInlaPredictor(object, draws[[1]]$latent[latentRows, 1], info$rows), check.attributes = FALSE)))
+    stop("DHARMa: the observations of this INLA model could not be matched to its linear predictor.")
+  out = sapply(draws, function(d){
+    h = d$hyperpar[info$hyper]
+    info$sim(length(info$rows), info$invlink(d$latent[predRows, 1]), h, info$E, info$Ntrials, info$scale)
+  })
+  data.matrix(out)
+}
+
+#' @rdname getFitted
+#' @export
+#' @note For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means; multiplied by the exposure E, if given; for zeroinflatedpoisson1, multiplied by one minus the posterior mean of the zero probability.
+getFitted.inla <- function (object, ...){
+  info = getInlaInfo(object)
+  cf = object$misc$configs
+  latent = numeric(ncol(cf$A))
+  for(tag in object$names.fixed) latent[getInlaComponent(object, tag)] = object$summary.fixed[tag, "mean"]
+  models = stats::setNames(object$model.random, names(object$summary.random))
+  for(tag in names(models)){
+    if(models[[tag]] %in% inlaKeepModels){
+      idx = getInlaComponent(object, tag)
+      if(length(idx) != nrow(object$summary.random[[tag]])) stop("DHARMa: the latent block of the INLA model component ", tag, " does not match its summary.")
+      latent[idx] = object$summary.random[[tag]]$mean
+    }
+    else if(!models[[tag]] %in% inlaZeroModels) stop("DHARMa: the population-level prediction is not available for the INLA model component ", tag, " (", models[[tag]], ").")
+  }
+  out = info$invlink(getInlaPredictor(object, latent, info$rows)) * info$E
+  if(info$family == "zeroinflatedpoisson1") out = out * (1 - object$summary.hyperpar[info$hyper, "mean"])
+  out
+}
+
+#' @rdname getObservedResponse
+#' @export
+getObservedResponse.inla <- function (object, ...){
+  getInlaInfo(object)$y
+}
+
+#' @rdname getFixedEffects
+#' @export
+getFixedEffects.inla <- function(object, ...){
+  stats::setNames(object$summary.fixed[, "mean"], rownames(object$summary.fixed))
+}
+
+#' @rdname getResiduals
+#' @export
+getResiduals.inla <- function (object, ...){
+  getObservedResponse(object) / getTrials(object) - getFitted(object)
+}
+
+#' @rdname getPearsonResiduals
+#' @export
+getPearsonResiduals.inla <- function (object, ...){
+  stop("DHARMa: Pearson residuals are not supported for INLA and inlabru models.")
+}
+
+#' @rdname getRefit
+#' @export
+getRefit.inla <- function(object, newresp, ...){
+  stop("DHARMa: refits are not supported for INLA and inlabru models.")
+}
+
+#' @rdname getFamily
+#' @export
+getFamily.inla <- function (object, ...){
+  list(family = object$.args$family, link = object$misc$linkfunctions$names)
+}
+
+#' @rdname getData
+#' @export
+getData.inla <- function (object, ...){
+  data = object$.args$data
+  if(inherits(object, "bru")) data = inlabru::as_bru_obs_list(object)[[1]]$data
+  if(!is.data.frame(data)) stop("DHARMa: the data of this INLA model are not a data.frame (e.g. data given as a list or with inla.stack()); please pass predictors to plotResiduals() and the tests directly.")
+  data
+}
+
+#' @rdname getPredictorNames
+#' @export
+getPredictorNames.inla <- function (object, ...){
+  intersect(all.vars(object$.args$formula[[3]]), names(getData(object)))
+}
+
+#' @exportS3Method stats::nobs
+nobs.inla <- function(object, ...) sum(!is.na(eval(object$.args$formula[[2]], object$.args$data, environment(object$.args$formula))))

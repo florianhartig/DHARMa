@@ -25,6 +25,7 @@ This is a major maintenance release of DHARMa with several substantial improveme
 
 * `testDispersion(type = "partialRefit")` and `getPartialRefit()`: a dispersion test for mixed models with more power than the default, which is often conservative (#666).
 * Models with covariance structures: `getResponseCovariance()`, `rotation = "fitted"` and a new vignette (#665).
+* INLA and inlabru: `simulateResiduals()` supports models with one likelihood, simulating from joint posterior draws conditional on all latent effects; fitted values are population-level predictions (#341, #688).
 * Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s."; `testGeneric()` has a new argument `interpretation` (#645, #652).
 * Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints` in `plotResiduals()` and `testCategorical()`) (#615, #617).
 * Package website <https://florianhartig.github.io/DHARMa/> (#667); help pages with return values, overview tables and figures (#673, #678).

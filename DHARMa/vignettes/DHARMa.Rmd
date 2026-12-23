@@ -15,7 +15,7 @@ abstract: "The 'DHARMa' package uses a simulation-based approach to create readi
   interpretable scaled (quantile) residuals for fitted generalized linear (mixed)
   models. Currently supported are linear and generalized linear (mixed) models from
   'lme4' (classes `lmerMod`, `glmerMod`), 'glmmTMB', 'GLMMadaptive', 'spaMM', and 'brms'
-  (simple models); phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm');
+  (simple models); models with one likelihood from 'INLA' and 'inlabru'; phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm');
   generalized additive models ('gam' from 'mgcv'); 'glm' (including 'negbin' from 'MASS', but excluding
   quasi-distributions) and 'lm' model classes. Moreover, externally created simulations,
   e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'STAN',
@@ -229,7 +229,8 @@ DHARMa can be applied directly to models fitted with the following packages:
 | mgcv | `gam()`, `bam()` | full |
 | GLMMadaptive | `mixed_model()` | partial |
 | phylolm | `phylolm()`, `phyloglm()` | partial |
-| brms | `brm()` (univariate models) | partial |
+| brms | `brm()` (not multivariate, categorical or ordinal) | partial |
+| INLA, inlabru | `inla()`, `bru()` (one likelihood) | partial |
 
 "Full" support means that the standard models of the package work, "partial" that there are restrictions for common model types or uses. The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the simulation options, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`.
 

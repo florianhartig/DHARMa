@@ -6,6 +6,7 @@
 \alias{getObservedResponse.HLfit}
 \alias{getObservedResponse.phylolm}
 \alias{getObservedResponse.phyloglm}
+\alias{getObservedResponse.inla}
 \title{Get model response}
 \usage{
 getObservedResponse(object, ...)
@@ -17,6 +18,8 @@ getObservedResponse(object, ...)
 \method{getObservedResponse}{phylolm}(object, ...)
 
 \method{getObservedResponse}{phyloglm}(object, ...)
+
+\method{getObservedResponse}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

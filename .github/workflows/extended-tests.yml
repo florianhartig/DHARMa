@@ -23,12 +23,13 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          # rjags=?ignore and RcppEigen@0.3.4.0.2: see R-CMD-check.yaml
+          # rjags=?ignore, INLA=?ignore and RcppEigen@0.3.4.0.2: see R-CMD-check.yaml
           extra-packages: |
             any::BH
             RcppEigen@0.3.4.0.2
             local::.
             rjags=?ignore
+            INLA=?ignore
           working-directory: DHARMa
 
       - name: Run extended tests
