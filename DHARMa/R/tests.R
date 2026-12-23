@@ -771,6 +771,8 @@ testZeroInflation <- function(simulationOutput, ...){
 #'
 #' @details This function applies a user-defined summary to the simulated / observed data of a DHARMa object and compares the observed summary with the distribution of the simulated summaries; the reported statistic is the ratio of the observed summary to the mean simulated summary.
 #'
+#' The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). It is never 0 and keeps the nominal type I error rate under H0.
+#'
 #' The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary (x - predictions), as done in [testDispersion].
 #'
 #' @note The summary function is applied to the response on the scale of [getObservedResponse], which may not always be what you want.
@@ -1061,9 +1063,14 @@ testPhylogeneticAutocorrelation <- function(simulationOutput,
 
 getP <- function(simulated, observed, alternative, plot = FALSE, ...){
 
-  if(alternative == "greater") p = mean(simulated >= observed)
-  if(alternative == "less") p = mean(simulated <= observed)
-  if(alternative == "two.sided") p = min(min(mean(simulated <= observed), mean(simulated >= observed) ) * 2,1)
+  # exact Monte Carlo p-value: the observed statistic is one of the nSim + 1 values,
+  # so that P(p <= alpha) <= alpha under H0 and p is never 0
+  nSim = length(simulated)
+  pGreater = (sum(simulated >= observed) + 1) / (nSim + 1)
+  pLess = (sum(simulated <= observed) + 1) / (nSim + 1)
+  if(alternative == "greater") p = pGreater
+  if(alternative == "less") p = pLess
+  if(alternative == "two.sided") p = min(min(pLess, pGreater) * 2, 1)
 
   if(plot == TRUE){
     hist(simulated, xlim = range(simulated, observed), col = "lightgrey", main = "Distribution of test statistic \n grey = simulated, red = observed, black = simulation mean", cex.main = 0.8, ...)

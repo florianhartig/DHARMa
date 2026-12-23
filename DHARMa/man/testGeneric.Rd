@@ -30,6 +30,8 @@ This function tests if a user-defined summary differs when applied to simulated 
 \details{
 This function applies a user-defined summary to the simulated / observed data of a DHARMa object and compares the observed summary with the distribution of the simulated summaries; the reported statistic is the ratio of the observed summary to the mean simulated summary.
 
+The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). It is never 0 and keeps the nominal type I error rate under H0.
+
 The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary (x - predictions), as done in \link{testDispersion}.
 }
 \note{

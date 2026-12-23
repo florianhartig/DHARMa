@@ -20,7 +20,7 @@
       	vs. simulated
       
       data:  simulationOutput
-      dispersion = 1.2432, p-value = 0.088
+      dispersion = 1.2432, p-value = 0.09562
       alternative hypothesis: two.sided
       
 
@@ -30,11 +30,11 @@
 
 ---
 
-    list(statistic = 1.24319495767561, p.value = 0.044)
+    list(statistic = 1.24319495767561, p.value = 0.047808764940239)
 
 ---
 
-    list(statistic = 1.24319495767561, p.value = 0.088)
+    list(statistic = 1.24319495767561, p.value = 0.0956175298804781)
 
 ---
 
@@ -42,7 +42,7 @@
 
 ---
 
-    list(statistic = 1.24319495767561, p.value = 0.088)
+    list(statistic = 1.24319495767561, p.value = 0.0956175298804781)
 
 ---
 
@@ -58,21 +58,21 @@
       	simulation under H0 = fitted model
       
       data:  simulationOutput
-      ratioObsSim = 1.0547, p-value = 0.656
+      ratioObsSim = 1.0547, p-value = 0.6614
       alternative hypothesis: two.sided
       
 
 ---
 
-    list(statistic = 1.05472870033986, p.value = 0.752)
+    list(statistic = 1.05472870033986, p.value = 0.752988047808765)
 
 ---
 
-    list(statistic = 0.97096650961416, p.value = 0.848)
+    list(statistic = 0.97096650961416, p.value = 0.852589641434263)
 
 ---
 
-    list(statistic = 0.97096650961416, p.value = 0.424)
+    list(statistic = 0.97096650961416, p.value = 0.426294820717131)
 
 ---
 
@@ -83,13 +83,13 @@
       	DHARMa generic simulation test
       
       data:  simulationOutput
-      ratioObsSim = 1.0071, p-value = 0.952
+      ratioObsSim = 1.0071, p-value = 0.9562
       alternative hypothesis: two.sided
       
 
 ---
 
-    list(statistic = 1.07523793830879, p.value = 0.264)
+    list(statistic = 1.07523793830879, p.value = 0.270916334661355)
 
 ---
 
@@ -105,7 +105,7 @@
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.048)
+    list(statistic = 2.1701148227098, p.value = 0.0557768924302789)
 
 ---
 
@@ -113,11 +113,11 @@
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.024)
+    list(statistic = 2.1701148227098, p.value = 0.0278884462151394)
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.048)
+    list(statistic = 2.1701148227098, p.value = 0.0557768924302789)
 
 ---
 
@@ -125,7 +125,7 @@
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.048)
+    list(statistic = 2.1701148227098, p.value = 0.0557768924302789)
 
 ---
 
@@ -133,15 +133,15 @@
 
 ---
 
-    list(statistic = 1.0070968858676, p.value = 0.952)
+    list(statistic = 1.0070968858676, p.value = 0.956175298804781)
 
 ---
 
-    list(statistic = 1.50571900974715, p.value = 0.024)
+    list(statistic = 1.50571900974715, p.value = 0.0318725099601594)
 
 ---
 
-    list(statistic = 1.12200622650945, p.value = 0.2)
+    list(statistic = 1.12200622650945, p.value = 0.207171314741036)
 
 # correlation tests work
 
