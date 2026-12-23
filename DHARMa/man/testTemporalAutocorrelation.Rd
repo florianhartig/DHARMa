@@ -10,7 +10,7 @@ testTemporalAutocorrelation(simulationOutput, time,
 \arguments{
 \item{simulationOutput}{an object of class DHARMa, either created via \link{simulateResiduals} for supported models or by \link{createDHARMa} for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.}
 
-\item{time}{time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended).}
+\item{time}{time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended). A factor is used in the order of its levels; levels that are numbers must be in increasing order.}
 
 \item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see \link[lmtest:dwtest]{lmtest::dwtest}).}
 

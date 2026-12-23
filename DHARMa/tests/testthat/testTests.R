@@ -447,6 +447,9 @@ test_that("formula predictors: transformations, grouped residuals, model order (
   gv = rnorm(10)
   expect_error(testQuantiles(resGroup, predictor = ~gv, plot = FALSE), "returned 10 values")
   expect_error(recalculateResiduals(simulationOutput, sel = ~which(Environment1 > 0)), "TRUE or FALSE")
+  # one value per observation, but not logical: must not be used as row indices
+  expect_error(recalculateResiduals(simulationOutput, sel = ~as.numeric(Environment1 > 0)), "100 numeric values.*TRUE or FALSE")
+  expect_error(recalculateResiduals(simulationOutput, sel = ~f), "100 factor values.*TRUE or FALSE")
   expect_error(testQuantiles(simulationOutput, predictor = ~Environment1 | group, plot = FALSE), "within groups")
   expect_error(recalculateResiduals(simulationOutput, group = ~group + f), "interaction")
   expect_error(recalculateResiduals(simulationOutput, sel = rep(FALSE, 100)), "number of residuals < 2")
@@ -563,6 +566,12 @@ test_that("input checks and clear errors (#612)", {
   expect_error(testTemporalAutocorrelation(res, time = NULL), "please provide time")
   expect_error(testTemporalAutocorrelation(res, time = as.character(1:100), plot = FALSE), "alphabetical")
   expect_error(testTemporalAutocorrelation(res, time = replace(1:100, 50, NA), plot = FALSE), "NA values")
+  expect_error(testTemporalAutocorrelation(res, time = factor(as.character(1:100)), plot = FALSE), "increasing order")
+  expect_equal(testTemporalAutocorrelation(res, time = factor(1:100), plot = FALSE)$p.value,
+               testTemporalAutocorrelation(res, time = 1:100, plot = FALSE)$p.value)
+  expect_error(testSpatialAutocorrelation(res, x = testData$x, y = factor(testData$y), plot = FALSE), "y is a factor")
+  expect_error(testGeneric(res, summary = "mean", plot = FALSE), "must be a function")
+  expect_error(testGeneric(res, summary = range, plot = FALSE), "must return one number")
   expect_error(testSpatialAutocorrelation(res, x = replace(testData$x, 50, NA), y = testData$y, plot = FALSE), "NA values")
   expect_equal(testSpatialAutocorrelation(res, distMat = dist(cbind(testData$x, testData$y)), plot = FALSE)$p.value,
                testSpatialAutocorrelation(res, distMat = as.matrix(dist(cbind(testData$x, testData$y))), plot = FALSE)$p.value)

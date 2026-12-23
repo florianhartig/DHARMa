@@ -426,7 +426,7 @@ test_that("brms: unsupported models, weights and draws give clear messages (#612
   expect_error(checkModel(brms::brm(brms::bf(brms::mvbind(y1, y2) ~ x) + brms::set_rescor(TRUE), data = d, empty = TRUE)), "multivariate")
   # empty models: the checks run before posterior_predict(), which then fails
   m = brms::brm(y | weights(w) ~ x, family = poisson, data = d, empty = TRUE)
-  expect_error(expect_warning(getSimulations(m, nsim = 2), "prior weights"))
+  expect_warning(expect_error(getSimulations(m, nsim = 2)), "prior weights")
   m = brms::brm(y ~ x, family = poisson, data = d, empty = TRUE)
   expect_error(getSimulations(m, nsim = 2, draw_ids = 1:2), "draw_ids and ndraws cannot be passed")
   expect_error(getSimulations(m, nsim = 2, ndraws = 2), "draw_ids and ndraws cannot be passed")
