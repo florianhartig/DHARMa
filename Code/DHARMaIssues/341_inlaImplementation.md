@@ -62,3 +62,33 @@ So the mechanism is generic for proper models; intrinsic and augmented models ne
 - A response simulation in inlabru would be the table above, with inverse link, hyperparameters and E / Ntrials / scale taken from the fit; it covers the families of #341 and inlabru-org/inlabru#319, plus gamma.
 - Conditioning per component could use the stored `Qprior` and `A`; the user would choose the components to re-draw (default: none, i.e. conditional on all latent components, as tested in `341_inlaSimulation.md`). Intrinsic models need a rule for their null space.
 - DHARMa would then need only a thin method that calls this and sets the population-level fitted values.
+
+## DHARMa support: design decision (2026-12-18)
+
+Question: should DHARMa support INLA and inlabru fits directly now, before inlabru offers a response simulation (inlabru-org/inlabru#319), or only document the `createDHARMa()` recipe? Three independent design proposals were collected; all three recommended direct but narrow support. The decisive argument: with documentation only, users still have to choose the fitted values themselves, and the obvious choice (INLA's fitted values, conditional on the random effects) flags correct models as underdispersed (`341_inlaSimulation.md`).
+
+Decision:
+
+- `simulateResiduals()` works on `inla` objects; `bru` objects inherit these methods (class `c("bru", "iinla", "inla")`). One internal helper (`getInlaInfo()`) reads family, link, response, E / Ntrials / scale and the observed rows, and stops for everything not supported: missing `config = TRUE`, several likelihoods, likelihoods outside the table, nbinomial variants other than 0, links with parameters, weights, E / Ntrials / scale for families that do not use them, non-additive inlabru predictors, and fixed likelihood hyperparameters (found by name, not by position).
+- Simulations: joint posterior draws, conditional on all latent effects; `simulateREs = "unconditional"` stops (the re-drawing above is not yet generic for intrinsic, augmented and large spatial models). The seed of `inla.posterior.sample()` is drawn from DHARMa's random stream, so `simulateResiduals(seed = )` is reproducible.
+- Observed rows: rows with a non-NA response, of `APredictor` (with `inla.stack()` or inlabru) or `Predictor`. As a safety net, the predictor of the first draw is rebuilt from its latent field with INLA's `A` / `pA` matrices and offsets; if it does not match, DHARMa stops.
+- Fitted values: population level, built with the same `A` / `pA`: fixed effects at their posterior means, zero-mean random effects (iid, ar1, ar, ou, besag, besagproper, bym2, SPDE) set to 0, rw1 / rw2 smooths at their posterior means (as smooth terms of gam models); other latent models stop.
+- Not now: unconditional simulations, refit (`refit = TRUE`, `simulateLRT()`), Pearson residuals, several likelihoods, survival likelihoods. INLA (not on CRAN) and inlabru are in Suggests, with `Additional_repositories`; the tests are skipped on CRAN and without INLA.
+- Once inlabru offers a response simulation, `getSimulations()` can call it for `bru` objects; fitted values, checks and tests stay.
+
+## DHARMa support: calibration (2026-12-18)
+
+Script `341_inlaSupport.R` (log not committed): `simulateResiduals()` on correctly specified GLMMs (random intercept, 20 groups of 10, n = 200; E, Ntrials or scale varying between observations), 100 data sets per likelihood; share of p < 0.05 (two-sided dispersion test):
+
+| likelihood | uniformity | dispersion | mean dispersion ratio | quantiles | outliers |
+|---|---|---|---|---|---|
+| poisson (inla) | 0.00 | 0.01 | 0.93 | 0.08 | 0.00 |
+| poisson (bru) | 0.00 | 0.01 | 0.93 | 0.08 | 0.00 |
+| binomial | 0.02 | 0.06 | 0.96 | 0.05 | 0.00 |
+| nbinomial | 0.00 | 0.00 | 0.99 | 0.01 | 0.00 |
+| gaussian | 0.00 | 0.00 | 0.94 | 0.03 | 0.00 |
+| zeroinflatedpoisson1 | 0.00 | 0.00 | 0.97 | 0.03 | 0.00 |
+| gamma | 0.00 | 0.01 | 0.92 | 0.00 | 0.00 |
+| beta | 0.00 | 0.00 | 0.94 | 0.03 | 0.00 |
+
+No false alarms beyond the 5 % level within Monte Carlo error (100 data sets: about ±4 percentage points), and inla and bru gave identical rates. As expected for posterior predictive simulations (#59), the tests are conservative (dispersion ratio 0.92–0.99, uniformity rarely rejected). Power: negative binomial data (size 2) fitted as Poisson were flagged by the dispersion test in 99 %, the uniformity test in 78 %, the quantile test in 65 % and the outlier test in 84 % of 100 data sets (dispersion ratio 2.34).

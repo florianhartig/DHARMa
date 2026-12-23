@@ -11,6 +11,7 @@
 \alias{getRefit.phylolm}
 \alias{getRefit.phyloglm}
 \alias{getRefit.brmsfit}
+\alias{getRefit.inla}
 \title{Get model refit}
 \usage{
 getRefit(object, newresp, ...)
@@ -32,6 +33,8 @@ getRefit(object, newresp, ...)
 \method{getRefit}{phyloglm}(object, newresp, ...)
 
 \method{getRefit}{brmsfit}(object, newresp, ...)
+
+\method{getRefit}{inla}(object, newresp, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

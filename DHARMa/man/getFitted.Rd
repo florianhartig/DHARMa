@@ -9,6 +9,7 @@
 \alias{getFitted.phylolm}
 \alias{getFitted.phyloglm}
 \alias{getFitted.brmsfit}
+\alias{getFitted.inla}
 \title{Get fitted/predicted values}
 \usage{
 getFitted(object, ...)
@@ -26,6 +27,8 @@ getFitted(object, ...)
 \method{getFitted}{phyloglm}(object, ...)
 
 \method{getFitted}{brmsfit}(object, ...)
+
+\method{getFitted}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}
@@ -44,6 +47,9 @@ The purpose of this wrapper is to extract the fitted values, which is implemente
 For mgcv models with several linear predictors (e.g. gaulss), the first column of the predictions is returned. This is the mean for gaulss and gammals, but the location parameter for gevlss and shash.
 
 If you implement this function for a new model class, you should include an option to modify which random effects (REs) are included in the predictions. If this option is not available, it is essential that predictions are provided marginally/unconditionally, i.e. without the RE estimates (because of https://github.com/florianhartig/DHARMa/issues/43), which corresponds to re.form = ~0 in lme4.
+}
+\note{
+For INLA and inlabru models, the fitted values are the population-level predictions: fixed effects at their posterior means, random effects (iid, ar1, ar, ou, besag, besagproper, bym2, spde) set to zero, smooth effects (rw1, rw2) at their posterior means; for zeroinflatedpoisson1, multiplied by one minus the posterior mean of the zero probability.
 }
 \examples{
 testData = createData(sampleSize = 400, family = gaussian())
