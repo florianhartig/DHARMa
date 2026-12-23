@@ -216,6 +216,23 @@ library(DHARMa)
 citation("DHARMa")
 ```
 
+## Supported packages
+
+DHARMa can be applied directly to models fitted with the following packages:
+
+| Package | Models fitted with | Support |
+|:--------|:-------------------|:--------|
+| stats, MASS | `lm()`, `glm()` (not quasi families), `glm.nb()` | full |
+| lme4 (also lmerTest, gamm4) | `lmer()`, `glmer()`, `glmer.nb()`; `gamm4()`: `$mer` part | full |
+| glmmTMB | `glmmTMB()` | full |
+| spaMM | `fitme()`, `HLfit()`, `HLCor()`, `corrHLfit()` | full |
+| mgcv | `gam()`, `bam()` | full |
+| GLMMadaptive | `mixed_model()` | partial |
+| phylolm | `phylolm()`, `phyloglm()` | partial |
+| brms | `brm()` (univariate models) | partial |
+
+"Full" support means that the standard models of the package work, "partial" that there are restrictions for common model types or uses. The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the simulation options, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`.
+
 ## Calculating scaled residuals
 
 Let's assume we have a fitted model that is supported by DHARMa.
@@ -986,9 +1003,5 @@ plot(res3)
 ```
 
 **Conclusions:** if you see overdispersion or a pattern after grouping, it highlights a model error that is structured by group. As the pattern usually highlights a model misfit, rather than a dispersion problem akin to what happens in an overdispersed binomial (which has major impacts on p-values and CIs), I view this binomial grouping pattern as less critical. Likely, most conclusions will not change if you ignore the problem. Nevertheless, you should try to understand the reason for it. When the group is spatial, it could be a sign of residual spatial autocorrelation which could be addressed by a spatial RE or a spatial model. When grouped by a continuous variable, it could be a sign of a nonlinear effect.
-
-# Supported packages
-
-The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes which model classes DHARMa supports, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`. The table of supported model classes is also shown in `?simulateResiduals`.
 
 *Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*

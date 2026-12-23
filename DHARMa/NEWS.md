@@ -2,7 +2,7 @@ NOTE: for more news about the package, see https://github.com/florianhartig/DHAR
 
 # DHARMa 0.6.1
 
-* New vignette "Supported packages" with the level of support, limitations and workarounds for each regression package; it replaces the corresponding section of the main vignette (#446).
+* New vignette "Supported packages" with the level of support, limitations and workarounds for each regression package; the main vignette only gives an overview (#446).
 
 # DHARMa 0.6.0
 
