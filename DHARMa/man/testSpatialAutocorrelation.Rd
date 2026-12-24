@@ -11,9 +11,9 @@ testSpatialAutocorrelation(simulationOutput, x = NULL, y = NULL,
 \arguments{
 \item{simulationOutput}{an object of class DHARMa, either created via \link{simulateResiduals} for supported models or via \link{createDHARMa} for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.}
 
-\item{x}{the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). Factors cause an error, unless their levels are 1, 2, 3, ...}
+\item{x}{the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).}
 
-\item{y}{the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). Factors cause an error, unless their levels are 1, 2, 3, ...}
+\item{y}{the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).}
 
 \item{distMat}{optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.}
 

@@ -570,8 +570,8 @@ test_that("input checks and clear errors (#612)", {
   for(lev in list(1:100, 100:1)) expect_equal(testTemporalAutocorrelation(res, time = factor(1:100, levels = lev), plot = FALSE)$p.value,
                                               testTemporalAutocorrelation(res, time = 1:100, plot = FALSE)$p.value)
   expect_error(testSpatialAutocorrelation(res, x = testData$x, y = factor(testData$y), plot = FALSE), "y is a factor")
-  expect_equal(testSpatialAutocorrelation(res, x = factor(rep(1:10, 10)), y = rep(1:10, each = 10), plot = FALSE)$p.value,
-               testSpatialAutocorrelation(res, x = rep(1:10, 10), y = rep(1:10, each = 10), plot = FALSE)$p.value)
+  for(first in c(1, 1.1, 2001)) expect_equal(testSpatialAutocorrelation(res, x = factor(rep(first + 0:9, 10)), y = rep(1:10, each = 10), plot = FALSE)$p.value,
+                                             testSpatialAutocorrelation(res, x = rep(1:10, 10), y = rep(1:10, each = 10), plot = FALSE)$p.value)
   expect_error(testGeneric(res, summary = "mean", plot = FALSE), "must be a function")
   expect_error(testGeneric(res, summary = range, plot = FALSE), "must return one number")
   expect_error(testGeneric(res, summary = function(x) if(identical(x, res$observedResponse)) 1 else range(x), plot = FALSE), "must return one number")

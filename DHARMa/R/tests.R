@@ -903,8 +903,8 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #' This function performs a Moran's I test for distance-based spatial (or similar type) autocorrelation on the calculated quantile residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or via [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). Factors cause an error, unless their levels are 1, 2, 3, ...
-#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). Factors cause an error, unless their levels are 1, 2, 3, ...
+#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
+#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
 #' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative spatial autocorrelation (see [ape::Moran.I]).
 #' @param plot if TRUE, and if x and y is provided, plot the output (see details).
@@ -957,9 +957,9 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 
   # if not provided, create distance matrix based on x and y
   if(is.null(distMat)){
-    # distances between factors are calculated from the level numbers, which is only correct for the levels 1, 2, 3, ...
-    wrongLevels = function(z) is.factor(z) && !identical(levels(z), as.character(seq_along(levels(z))))
-    if(wrongLevels(x) || wrongLevels(y)) stop("DHARMa::testSpatialAutocorrelation: x or y is a factor whose level numbers differ from its values. Please convert it, e.g. with as.numeric(as.character(x)).")
+    # distances between factors are calculated from the level numbers, which is only correct if the levels increase in steps of 1
+    wrongLevels = function(z) is.factor(z) && !all(round(diff(suppressWarnings(as.numeric(levels(z)))), 8) %in% 1)
+    if(wrongLevels(x) || wrongLevels(y)) stop("DHARMa::testSpatialAutocorrelation: x or y is a factor whose levels are not numbers that increase in steps of 1. Please convert it, e.g. with as.numeric(as.character(x)).")
     distMat <- as.matrix(dist(cbind(x, y)))
   }
 

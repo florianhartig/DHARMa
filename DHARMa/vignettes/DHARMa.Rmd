@@ -378,7 +378,7 @@ Summary of the syntax for supported packages (this is only relevant for simulate
 | mgcv               | not available           | default                      |not available|
 | brms                | new group levels, `sample_new_levels = "gaussian"` | `re_formula = NULL` (default)    | not available               |
 
-For lme4 up to version 2.1-0, conditioning on specific REs is only correct if the re-simulated REs have more levels than the REs conditioned on; otherwise, they can be simulated with the variance of another RE (see <https://github.com/lme4/lme4/issues/1025>).
+For lme4 up to version 2.1-0, conditioning on specific REs is only reliable if the re-simulated REs have more levels than the REs conditioned on; otherwise, they can be simulated with the variance of another RE (see <https://github.com/lme4/lme4/issues/1025>).
 
 
 
@@ -1012,7 +1012,7 @@ The following sections give further details for each package. The checks behind 
 
 ## lme4
 
-Possible to condition on specific REs via re.form, see help of predict.merMod, simulate.merMod and ?simulateResiduals.
+Possible to condition on specific REs via re.form, see help of predict.merMod, simulate.merMod and ?simulateResiduals (for lme4 up to version 2.1-0, see the note in section "Conditional vs. unconditional simulations").
 
 ## mgcv
 
