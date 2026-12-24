@@ -385,3 +385,28 @@ test_that("refit = TRUE: failed refits are not counted as duplicate parameter es
   expect_true(any(grepl("produced an error", warnings)))
   expect_false(any(grepl("duplicate", warnings)))
 })
+
+test_that("lme4 models: random effects are assigned to the right rows with NAs in different rows, subset and changed data (#134, #679)", {
+  set.seed(1)
+  d = data.frame(x = rnorm(100), g = factor(rep(1:10, 10)))
+  d$y = d$x + rnorm(10, sd = 5)[d$g] + rnorm(100)
+  dNA = d
+  dNA$y[3] = NA
+  dNA$x[50] = NA
+  dResponse = d
+  dResponse$y[d$x > 0.5] = NA
+  dSorted = d
+  mSorted = lme4::lmer(y ~ x + (1 | g), data = dSorted)
+  dSorted = d[order(d$x), ] # changed after the fit
+  fits = list(
+    mSorted,
+    lme4::lmer(y ~ x + (1 | g), data = dNA),
+    lme4::lmer(y ~ x + (1 | g), data = d, subset = x > 0),
+    lme4::lmer(y ~ x + (I(x - mean(x)) | g), data = dResponse, control = lme4::lmerControl(check.conv.singular = "ignore"))) # mean() of all rows
+  res = simulateResiduals(fits[[2]], n = 100, simulateREs = "user-specified", use.u = TRUE)
+  expect_gt(cor(rowMeans(res$simulatedResponse), fitted(fits[[2]])), 0.99)
+  for(m in fits){
+    expect_no_warning(res <- simulateResiduals(m, n = 100))
+    expect_gt(cor(rowMeans(res$simulatedResponse), fitted(m)), 0.99)
+  }
+})
