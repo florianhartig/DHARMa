@@ -156,7 +156,7 @@ As an example, imagine we add a RE in the likelihood of the previous model, to a
   for(j in 1:nGroups){
    RE[j] ~ dnorm(0,tauRE)  
   }
-  
+
   tauRE ~ dgamma(0.001, 0.001) # prior for the precision of the RE
 ```
 

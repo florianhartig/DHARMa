@@ -12,6 +12,6 @@ print(citation("DHARMa"), style = "text")
 
 ## Publications on the methods in DHARMa
 
-- Leite, M. S., Rettelbach, D. & Hartig, F. (2025). Dispersion tests in generalised linear mixed-effects models: a methods comparison and practical guide. EcoEvoRxiv preprint. <https://doi.org/10.32942/X23M14>
+- Leite, M. S., Rettelbach, D. & Hartig, F. (2025). Dispersion tests in generalized linear mixed-effects models: a methods comparison and practical guide for ecologists. EcoEvoRxiv preprint. <https://doi.org/10.32942/X23M14>
 
   Compares the dispersion tests available in `testDispersion()` for Poisson and binomial GLMs and GLMMs in simulations, and gives recommendations for which test to use. [Summary](https://github.com/florianhartig/DHARMa/blob/master/Publications/Leite2025-dispersion-tests.md)
