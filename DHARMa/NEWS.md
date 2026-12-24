@@ -1,5 +1,10 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
+# DHARMa 0.6.1
+
+* brms models with censored responses (`cens()`): residuals and tests of correct models indicated problems, because the simulations of brms are not censored. Censored observations are now replaced by simulations from their censoring region; combinations with `refit = TRUE` or autocorrelation terms stop with an error (#687).
+* `simulateLRT()` with brms models returned meaningless results and now stops with an error (#687).
+
 # DHARMa 0.6.0
 
 This is a major maintenance release of DHARMa with several substantial improvements of core functions. As a result, the exact numerical values of residuals and of several test results differ from earlier versions (details in the linked pull requests); earlier results can be reproduced with DHARMa 0.5.1.
