@@ -156,6 +156,8 @@ As an example, imagine we add a RE in the likelihood of the previous model, to a
   for(j in 1:nGroups){
    RE[j] ~ dnorm(0,tauRE)  
   }
+  
+  tauRE ~ dgamma(0.001, 0.001) # prior for the precision of the RE
 ```
 
 The predictions lambda[i] now depend on a lower-level stochastic effect, which is described by RE[j] ~ dnorm(0,tauRE). We can now decide to create posterior predictive simulations conditional on posterior estimates RE[j] (conditional simulations), in which case we would have to change nothing in the block for the posterior predictive simulations. For `fittedPredictedResponse`, however, use the population-level prediction (without the RE), see `?createDHARMa`. Alternatively, we can decide that we want to re-simulate the RE (unconditional simulations), in which case we have to copy the entire structure of the likelihood in the predictions

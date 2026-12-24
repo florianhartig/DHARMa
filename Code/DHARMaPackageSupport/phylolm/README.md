@@ -4,7 +4,7 @@ Model classes: `phylolm`, `phyloglm`.
 
 Support: **partial**: supported for gaussian `phylolm()` and binary `phyloglm()`, with the limits below.
 
-Checked on 2026-12-16 with DHARMa 0.6.0 (before release), phylolm 2.6.5 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/phylolm/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R).
+Checked on 2026-12-23 with DHARMa 0.6.0 (before release), phylolm 2.6.5 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/phylolm/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R).
 
 ## Support
 
