@@ -13,7 +13,7 @@ What DHARMa supports for each regression package, and its main limits. The table
 | [spaMM](spaMM/README.md) | `HLfit` | full | no k/n binomial via weights |
 | [GLMMadaptive](GLMMadaptive/README.md) | `MixMod` | partial | residuals sorted by the grouping factor; vector predictors must be in this order (#609); beta-binomial with more than one trial requires GLMMadaptive >= 0.9-9 (#565); no Pearson residuals |
 | [phylolm](phylolm/README.md) | `phylolm`, `phyloglm` | partial | residuals in tree tip order; vector predictors must be in this order (#609); `poisson_GEE` not supported (#478); no Pearson residuals |
-| [brms](brms/README.md) | `brmsfit` | partial (univariate models) | prior weights ignored, with a warning (#7); censored responses (`cens()`): wrong residuals before DHARMa 0.6.1, not with `refit = TRUE` or autocorrelation terms (#687); multivariate, categorical and ordinal models stop (#612) |
+| [brms](brms/README.md) | `brmsfit` | partial (univariate models) | prior weights ignored, with a warning (#7); censored responses (`cens()`): wrong residuals before DHARMa 0.6.0, not with `refit = TRUE` or autocorrelation terms (#687); multivariate, categorical and ordinal models stop (#612) |
 | [phyr](phyr/README.md) | | not checked | #235 |
 | [gamlss](gamlss/README.md), [VGAM](vgam/README.md) | | not supported | #319, #322 |
 | [sjSDM](sjSDM/README.md) | | not supported | |

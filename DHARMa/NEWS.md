@@ -1,10 +1,5 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
-# DHARMa 0.6.1
-
-* brms models with censored responses (`cens()`): residuals and tests of correct models indicated problems, because the simulations of brms are not censored. Censored observations are now replaced by simulations from their censoring region; combinations with `refit = TRUE` or autocorrelation terms stop with an error (#687).
-* `simulateLRT()` with brms models returned meaningless results and now stops with an error (#687).
-
 # DHARMa 0.6.0
 
 This is a major maintenance release of DHARMa with several substantial improvements of core functions. As a result, the exact numerical values of residuals and of several test results differ from earlier versions (details in the linked pull requests); earlier results can be reproduced with DHARMa 0.5.1.
@@ -27,6 +22,7 @@ This is a major maintenance release of DHARMa with several substantial improveme
 * `testDispersion(type = "partialRefit")` and `getPartialRefit()`: a dispersion test for mixed models with more power than the default, which is often conservative (#666).
 * Models with covariance structures: `getResponseCovariance()`, `rotation = "fitted"` and a new vignette (#665).
 * INLA and inlabru: `simulateResiduals()` supports models with one likelihood, simulating from joint posterior draws conditional on all latent effects; fitted values are population-level predictions (#341, #688).
+* brms models with censored responses (`cens()`): residuals and tests of correct models indicated problems, because the simulations of brms are not censored. Censored observations are now replaced by simulations from their censoring region; combinations with `refit = TRUE` or autocorrelation terms stop with an error (#687, #697).
 * Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s."; `testGeneric()` has a new argument `interpretation` (#645, #652).
 * Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints` in `plotResiduals()` and `testCategorical()`) (#615, #617).
 * Package website <https://florianhartig.github.io/DHARMa/> (#667); help pages with return values, overview tables and figures (#673, #678).
@@ -35,6 +31,7 @@ This is a major maintenance release of DHARMa with several substantial improveme
 ## Bug fixes and smaller changes
 
 * Wrong results in special cases: formula arguments used only their first variable and are now evaluated as written, e.g. `form = ~log(x)` (#624, #631); `glmmTMB` `combinomial()` models are now treated as k/n binomial models: residuals were wrong with a proportion response and `weights`, and with `cbind()` the fitted values were proportions (#675, #686); `phyloglm` with `y ~ x - 1` (#668); non-integer simulations with binomial weights in `gam` (#629); `recalculateResiduals()` did not aggregate predictors per group (#624).
+* `simulateLRT()` with brms models returned meaningless results and now stops with an error (#687, #697).
 * Refits: data changed after fitting is now an error instead of being used silently (#623, #631, #677); failed refits no longer cause false warnings or NA p-values in `simulateLRT()` and `testDispersion(refit = TRUE)` (#658, #666, #674, #685); refits now work for `lmerTest`, `spaMM` with transformed response, `GLMMadaptive` with `cbind()` and `glmmTMB` with `propto()` (#626, #657, #665).
 * Messages: unsupported models and inputs give clear messages instead of unclear or internal errors (#618, #626, #629, #643, #665, #669); new messages for `bam(rho = )` and `glmmTMB` `propto()` models and for `method = "traditional"` without refits (#665, #669); the prior-weights warning also covers `brms` and no longer appears for Gaussian `gam` models or weights of 1 (#626, #669, #673); the startup message names the changes (#678).
 * `createDHARMa()` help: for hierarchical models with conditional simulations, the recommended median posterior prediction as `fittedPredictedResponse` made `testDispersion()` report underdispersion for correct models; the help now recommends the population-level prediction (#341).
