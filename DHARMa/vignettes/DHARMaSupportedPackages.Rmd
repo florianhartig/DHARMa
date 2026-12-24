@@ -183,7 +183,11 @@ If DHARMa stops with an error, or if you do not trust the results, you can creat
 
 ## phyr
 
-`phyr::pglmm()` models worked in earlier versions, with a warning. This was not fully tested, and not checked with the current version, see [#235](https://github.com/florianhartig/DHARMa/issues/235).
+`phyr::pglmm()` models are not officially supported, but `simulateResiduals()` runs for gaussian, binomial and poisson models, with the warning described above (checked with phyr 1.1.3, see [#235](https://github.com/florianhartig/DHARMa/issues/235)). In our checks, the residuals of correct gaussian and 0/1 binomial models with `bayes = FALSE` (the default) were approximately uniform.
+
+-   **Poisson and k/n binomial models**: by default, `pglmm()` adds an observation-level random effect (`add.obs.re = TRUE`). DHARMa conditions on it, so that residuals of correct models can look underdispersed, see section "Few observations per random effect value". Unconditional simulations are not available; `simulateREs = "unconditional"` has no effect.
+-   **Bayesian models** (`bayes = TRUE`): do not use DHARMa for gaussian models, because the simulations of phyr do not include the residual variance. For poisson models, the fitted values include the random effects, so that residuals of correct models can show a trend against them.
+-   **Other restrictions**: in `plotResiduals()`, provide predictors as vectors, e.g. `plotResiduals(res, dat$x)`. Remove rows with missing values before you fit the model. Refits and Pearson residuals are not available.
 
 ## GEE models
 
