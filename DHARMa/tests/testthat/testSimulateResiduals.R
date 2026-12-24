@@ -95,7 +95,7 @@ test_that("Simulations work for mgcv::gam", {
 })
 
 
-test_that("refit = TRUE: k/n binomial residuals are on the scale of the number of successes (#598)", {
+test_that("k/n binomial residuals are on the scale of the number of successes, with and without refit (#598, #680)", {
 
   set.seed(1)
   testData = data.frame(x = runif(50), N = sample(5:15, 50, replace = TRUE))
@@ -109,6 +109,9 @@ test_that("refit = TRUE: k/n binomial residuals are on the scale of the number o
   res2 = simulateResiduals(fittedModel2, n = 10, refit = TRUE)
   expect_equal(res2$fittedResiduals, res$fittedResiduals)
   expect_true(res2$integerResponse)
+
+  res0 = simulateResiduals(fittedModel, n = 10)
+  expect_equal(res0$fittedResiduals, res$fittedResiduals)
 })
 
 

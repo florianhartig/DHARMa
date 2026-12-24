@@ -5,6 +5,7 @@
 \alias{getFamily.default}
 \alias{getFamily.phylolm}
 \alias{getFamily.phyloglm}
+\alias{getFamily.inla}
 \title{Get model family}
 \usage{
 getFamily(object, ...)
@@ -14,6 +15,8 @@ getFamily(object, ...)
 \method{getFamily}{phylolm}(object, ...)
 
 \method{getFamily}{phyloglm}(object, ...)
+
+\method{getFamily}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

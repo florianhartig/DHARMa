@@ -492,6 +492,10 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
 #' @param fittedModel a fitted model object
 #' @return No return value, called for side effects (the plot).
 #' @seealso [plotResiduals], [plot.DHARMa]
+#' @examples
+#' testData = createData(sampleSize = 200)
+#' fittedModel <- lm(observedResponse ~ Environment1, data = testData)
+#' plotConventionalResiduals(fittedModel)
 #' @export
 plotConventionalResiduals <- function(fittedModel){
   opar <- par(mfrow = c(1,3), oma = c(0,1,2,1))

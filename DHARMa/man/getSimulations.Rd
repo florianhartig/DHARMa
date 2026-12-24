@@ -12,6 +12,7 @@
 \alias{getSimulations.phylolm}
 \alias{getSimulations.phyloglm}
 \alias{getSimulations.brmsfit}
+\alias{getSimulations.inla}
 \title{Get model simulations}
 \usage{
 getSimulations(object, nsim = 1, simulateREs = c("conditional",
@@ -54,6 +55,10 @@ getSimulations(object, nsim = 1, simulateREs = c("conditional",
   type = c("normal", "refit"), ...)
 
 \method{getSimulations}{brmsfit}(object, nsim = 1,
+  simulateREs = c("conditional", "unconditional", "user-specified"),
+  type = c("normal", "refit"), ...)
+
+\method{getSimulations}{inla}(object, nsim = 1,
   simulateREs = c("conditional", "unconditional", "user-specified"),
   type = c("normal", "refit"), ...)
 }

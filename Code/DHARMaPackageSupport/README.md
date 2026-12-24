@@ -17,7 +17,7 @@ What DHARMa supports for each regression package, and its main limits. The table
 | [phyr](phyr/README.md) | | not checked | #235 |
 | [gamlss](gamlss/README.md), [VGAM](vgam/README.md) | | not supported | #319, #322 |
 | [sjSDM](sjSDM/README.md) | | not supported | |
-| INLA, inlabru | | not supported | no `simulate()` method; workaround: posterior samples with `inla.posterior.sample()` or inlabru `generate()`, response simulated by hand, read in with `createDHARMa()` with population-level fitted values; checked for Poisson GLMMs ([notes](../DHARMaIssues/341_inlaSimulation.md), #341) |
+| INLA, inlabru | `inla`, `bru` | partial (development version, #341) | one likelihood (poisson, binomial, nbinomial, gaussian, zeroinflatedpoisson1, gamma, beta), `config = TRUE` required; conditional simulations only (joint posterior draws); no refit, no Pearson residuals, no weights; calibration in [notes](../DHARMaIssues/341_inlaImplementation.md) |
 | censReg, VAST, gjam, rstanarm | | not checked | #223, #170, #164, #58 |
 
 Problems that affect several packages:

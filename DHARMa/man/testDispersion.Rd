@@ -93,7 +93,7 @@ testDispersion(simulationOutput2)
 
 # for mixed models (lme4, glmmTMB, spaMM): refits with all parameters except the
 # random effects fixed, slower but more powerful, and more accurate for rare events and many groups
-testDispersion(simulateResiduals(fittedModel, n = 50), type = "partialRefit")
+testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit")
 
 # often useful to test dispersion per group (in particular for binomial data, see vignette)
 simulationOutputAggregated = recalculateResiduals(simulationOutput, group = testData$group)
