@@ -672,6 +672,7 @@ test_that("INLA and inlabru work",
             skip_on_cran()
             skip_if_not_installed("INLA")
             skip_if_not_installed("inlabru")
+            skip_if_not_installed("sn") # needed by INLA, not declared by DHARMa, so hidden by R CMD check --as-cran
             INLA::inla.setOption(num.threads = "1:1")
             set.seed(123)
             n = 100
