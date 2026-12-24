@@ -4,7 +4,7 @@
 util
 ^data-raw$
 tests/testthat/Rplots.pdf
-vignettes/*.R
+^vignettes/[^/]*\.R$
 vignettes/*.html
 vignettes/*.pdf
 vignettes/DHARMa_files

@@ -24,6 +24,8 @@ abstract: "The 'DHARMa' package uses a simulation-based approach to create readi
   linear regression. The package also provides a number of plot and test functions
   for typical model misspecification problems, such as over/underdispersion, zero-inflation,
   and residual spatial, temporal and phylogenetic autocorrelation."
+bibliography: references.bib
+link-citations: true
 editor_options:
   chunk_output_type: console
 ---
@@ -41,7 +43,17 @@ set.seed(123)
 
 # Motivation
 
-The interpretation of conventional residuals for generalized linear (mixed) and other hierarchical statistical models is often problematic. As an example, here the result of conventional Deviance, Pearson and raw residuals for two Poisson GLMMs, one that is lacking a quadratic effect, and one that fits the data perfectly. Could you tell which is the correct model?
+## Why DHARMa?
+
+Every regression model makes assumptions, for example about the distribution of the response, the functional form of the predictors, or the independence of the observations. If these assumptions are violated, estimates, confidence intervals and p-values can be wrong, and the model summary will usually not tell you so. The standard tool to detect such problems is to check the residuals. For linear regressions, this is well established. For generalized linear (mixed) and other hierarchical models, conventional residuals are much harder to interpret. DHARMa closes this gap.
+
+The name DHARMa stands for "Diagnostics for HierArchical Regression Models" - which, strictly speaking, would make DHARM. But in German, Darm means intestines; plus, the meaning of DHARMa in Hinduism makes the current abbreviation so much more suitable for a package that tests whether your model is in harmony with your data:
+
+> From Wikipedia, 28/08/16: In Hinduism, dharma signifies behaviours that are considered to be in accord with rta, the order that makes life and universe possible, and includes duties, rights, laws, conduct, virtues and 'right way of living'.
+
+## Why standard residuals don't work for GLMMs
+
+As an example of the problems with conventional residuals, here is the result of conventional Deviance, Pearson and raw residuals for two Poisson GLMMs, one that is lacking a quadratic effect, and one that fits the data perfectly. Could you tell which is the correct model?
 
 ```{r, echo = FALSE, fig.width=6, fig.height=3}
 library(lme4)
@@ -74,6 +86,8 @@ But even experienced statistical analysts currently have few options to diagnose
 
 -   Moreover, if residuals are checked, they are usually checked conditional on the fitted random effect estimates. Thus, standard checks only check the final level of the random structure in a GLMM. One can perform extra checks on the random effects, but it is somewhat unsatisfactory that there is no check on the entire model structure (unconditional).
 
+## Randomized quantile residuals
+
 DHARMa aims at solving these problems by creating readily interpretable residuals for generalized linear (mixed) models that are standardized to values between 0 and 1, and that can be interpreted as intuitively as residuals for the linear model. This is achieved by a simulation-based approach, similar to the Bayesian p-value or the parametric bootstrap, that transforms the residuals to a standardized scale. The basic steps are:
 
 1.  Simulate new response data from the fitted model for each observation.
@@ -88,23 +102,13 @@ These steps are visualized in the following figure
 
 The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the model that is fit, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
 
-Precisely, if k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as (k + U (t + 1)) / (nSim + 1), with U a uniform random number between 0 and 1. The reasoning is simple: if the model is correct, the observed value is just one more draw from the same distribution as the simulations, so among the nSim + 1 values it is equally likely to be the smallest, the second smallest, ..., or the largest. DHARMa therefore divides the interval from 0 to 1 into nSim + 1 cells of equal width, one for each possible rank, and places the residual at a random position within the cell of the observation's rank (panel a of the figure below). For discrete responses, the observed value can be equal to t simulated values; as one cannot tell which of these t + 1 equal values is "the observation", the residual is placed at random within their t + 1 cells (panel b). Cells that are equally likely, each filled evenly, give exactly flat residuals for any model and any number of simulations, if the parameters of the model are known; for fitted models, the estimation of the parameters makes this approximate, as for all residuals. The same construction is used for Monte Carlo tests (Dufour, 2006) and for outlier tests with conformal p-values (Bates et al., 2023); details and further references are given in `?getQuantile`.
+## Exact definition and properties of the residuals
 
-Until DHARMa 0.5.1, the residual was k / nSim (spread between k / nSim and (k + t) / nSim for ties), i.e. the observation was not counted as one of the values. This is the usual simulation-based approximation of randomized quantile residuals (Dunn & Smyth, 1996), and for most checks, the difference is small. For count data, however, an observation equal to the largest or smallest simulated value fell into the outermost cell too often (second figure below), so that `testOutliers()` reported too many outliers for a correct model, increasingly so for large data sets. With few simulations and very many observations, the uniformity test could also detect that the old residuals lie on a grid. The new definition removes these errors for all tests and plots that use the residuals, instead of correcting each test separately. It does not make every test more powerful: at the same rate of false positives, tests on the old residuals can have more power against some alternatives and less against others, in particular with few simulations or small data sets. In practice, the change means that
+If k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as
 
--   all residuals, and the p-values of tests based on them, change once;
--   outlier tests for count data flag fewer observations;
--   residuals of continuous responses now also contain a random number, so they depend on the seed (fixed by default, see the section on reproducibility below);
--   DHARMa objects created with earlier versions give a warning and should be recalculated with `simulateResiduals()`;
--   code that compared residuals with 0 or 1 to find outliers should use `outliers()` ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)).
+(k + U (t + 1)) / (nSim + 1)
 
-References for these paragraphs (for Dunn & Smyth, 1996, see below):
-
--   Bates, S., Candès, E., Lei, L., Romano, Y., & Sesia, M. (2023). Testing for outliers with conformal p-values. The Annals of Statistics 51, 149-178. <https://doi.org/10.1214/22-AOS2244>
-
--   Dufour, J.-M. (2006). Monte Carlo tests with nuisance parameters: A general approach to finite-sample inference and nonstandard asymptotics. Journal of Econometrics 133, 443-477. <https://doi.org/10.1016/j.jeconom.2005.06.007>
-
-The following figure shows these calculations for one observation and nSim = 9 simulations. The black steps show the number of simulations below each value, divided by nSim + 1. (a) For a continuous response, k = 6 simulations are smaller than the observed value, and the residual is drawn uniformly within the 7th of the 10 cells, i.e. (6 + U) / 10. (b) For a discrete response, k = 5 simulations are smaller than and t = 3 equal to the observed value, and the residual is drawn uniformly over t + 1 = 4 cells (the observation counts as one of the tied values). Residuals in the outer cells (red) are simulation outliers (see `?testOutliers`), so an observation equal to the smallest or largest simulated value is an outlier only with probability 1 / (t + 1); therefore, plots mark only observations outside the range of all simulations as outliers (`outliers(strict = TRUE)`). (c) With `method = "traditional"`, the residual is the value of the linearly interpolated empirical cumulative distribution of the simulations at the observed value, which is exactly 0 or 1 outside the simulations; for integer responses, the observed and each simulated value are first shifted by an independent U(-0.5, 0.5) (red bar: possible values of the shifted observation). (d) With `refit = TRUE`, the model is refitted to each simulated data set, and the (response) residual of the fitted model is compared in the same way with the residuals of the refitted models.
+with U a uniform random number between 0 and 1. The reasoning is simple: if the model is correct, the observed value is just one more draw from the same distribution as the simulations, so among the nSim + 1 values it is equally likely to be the smallest, the second smallest, ..., or the largest. DHARMa therefore divides the interval from 0 to 1 into nSim + 1 cells of equal width, one for each possible rank, and places the residual at a random position within the cell of the observation's rank (panel a of the figure below). For discrete responses, the observed value can be equal to t simulated values; as one cannot tell which of these t + 1 equal values is "the observation", the residual is placed at random within their t + 1 cells (panel b). Panels c and d show the two alternatives, `method = "traditional"` and `refit = TRUE`.
 
 ```{r residualCalculation, echo = FALSE, fig.width = 8, fig.height = 7.2}
 # data-raw/helpFigures.R evaluates this chunk for the figure in ?getQuantile: keep it self-contained and redraw that figure after changes
@@ -157,45 +161,17 @@ ecdfPanel(c(-1.5, -1, -0.7, -0.4, -0.2, 0.1, 0.5, 1.2, 1.6), 0.8, c(-2.2, 2.2), 
 par(oldPar)
 ```
 
-The following figure shows the effect of the change for 50,000 Poisson observations, each compared with 20 simulations from the correct distribution (few simulations make the effect easier to see): the old residuals fall too often into the two outlier cells, the new ones are flat.
+The figure shows the calculation for one observation (red line) and nSim = 9 simulations (triangles). The black line is the number of simulations below each value, divided by nSim + 1 (in c and d, the interpolated cumulative distribution of the simulations). (a) k = 6 simulations are smaller than the observed value, so the residual is drawn uniformly within the 7th of the 10 cells. (b) k = 5 simulations are smaller than and t = 3 equal to the observed value, so the residual is drawn uniformly over 4 cells. (c) With `method = "traditional"`, the residual is the value of the interpolated cumulative distribution at the observed value (dashed line); integer responses are shifted by a random number between -0.5 and 0.5 (red bar). (d) With `refit = TRUE`, the residual of the fitted model is compared with the residuals of models that were refitted to the simulated data. For details, see `?getQuantile`.
 
-```{r residualOldNew, echo = FALSE, fig.width = 8, fig.height = 3.8}
-# residuals of 50,000 Poisson observations (mean 3) compared with nSim = 20
-# simulations from the same distribution, i.e. a correct model with known
-# parameters; local seed, random state restored for later chunks
-local({
-  oldSeed = if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
-  set.seed(1)
-  nObs = 50000; nSim = 20
-  obs = rpois(nObs, 3)
-  sims = matrix(rpois(nObs * nSim, 3), nObs)
-  k = rowSums(sims < obs); t = rowSums(sims == obs)
-  oldRes = (k + runif(nObs) * t) / nSim             # DHARMa <= 0.5.1
-  newRes = (k + runif(nObs) * (t + 1)) / (nSim + 1) # DHARMa >= 0.6.0
-  if (is.null(oldSeed)) rm(.Random.seed, envir = globalenv()) else assign(".Random.seed", oldSeed, envir = globalenv())
-  cellCounts = function(r) tabulate(pmin(floor(r * (nSim + 1)), nSim) + 1, nSim + 1) / nObs * (nSim + 1)
-  cols = c("grey60", "dodgerblue3")
-  oldPar = par(mar = c(4.2, 4.2, 1, 1))
-  barplot(rbind(cellCounts(oldRes), cellCounts(newRes)), beside = TRUE, col = cols, border = NA,
-          names.arg = c("outlier", rep("", nSim - 1), "outlier"), ylim = c(0, 1.6), las = 1,
-          xlab = paste0("The ", nSim + 1, " cells of the scaled residual, from 0 to 1"),
-          ylab = "Frequency relative to a uniform distribution")
-  abline(h = 1, lty = 2)
-  legend("top", c("until DHARMa 0.5.1: (k + U t) / nSim", "since DHARMa 0.6.0: (k + U (t + 1)) / (nSim + 1)"),
-         fill = cols, border = NA, bty = "n", ncol = 2, cex = 0.85)
-  par(oldPar)
-})
-```
+The residuals have the following properties:
 
-I currently prepare a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing
+-   **Uniform for correct models**: cells that are equally likely, each filled evenly, give exactly flat residuals for any response distribution and any number of simulations, if the parameters of the model are known. For fitted models, the estimation of the parameters makes this approximate, as for all residuals. For mixed models with few observations per random effect level, the deviation can be larger, see section "Conditional vs. unconditional simulations". The same construction is used for Monte Carlo tests [@dufour2006] and for outlier tests with conformal p-values [@bates2023].
+-   **Randomized**: the residuals contain a random number and therefore depend on the random seed, which is fixed by default (see the section on reproducibility below).
+-   **Outliers are expected**: also for a correct model, a residual falls into each of the two outer cells (red) with probability 1 / (nSim + 1). `testOutliers()` therefore tests if there are more or fewer outliers than expected.
 
--   Dunn, P. K., and Smyth, G. K. (1996). Randomized quantile residuals. Journal of Computational and Graphical Statistics 5, 236-244.
+In DHARMa 0.3.3 to 0.5.1, the residual was defined as k / nSim, or a random value between k / nSim and (k + t) / nSim for ties, i.e. the observation was not counted as one of the values. The difference is small for most checks, but for count data, `testOutliers()` reported too many outliers for correct models. With the new definition, all residuals (except with `refit = TRUE`) and the p-values of tests based on them change once. DHARMa objects created with earlier versions give a warning and should be recalculated with `simulateResiduals()`, and code that compared residuals with 0 or 1 to find outliers should use `outliers()` ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)). For the full history of the definition, see `?getQuantile`.
 
--   Gelman, A. & Hill, J. Data analysis using regression and multilevel/hierarchical models Cambridge University Press, 2006
-
-p.s.: DHARMa stands for "Diagnostics for HierArchical Regression Models" - which, strictly speaking, would make DHARM. But in German, Darm means intestines; plus, the meaning of DHARMa in Hinduism makes the current abbreviation so much more suitable for a package that tests whether your model is in harmony with your data:
-
-> From Wikipedia, 28/08/16: In Hinduism, dharma signifies behaviours that are considered to be in accord with rta, the order that makes life and universe possible, and includes duties, rights, laws, conduct, virtues and 'right way of living'.
+I currently prepare a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing @dunn1996 and @gelman2006.
 
 # Workflow in DHARMa
 
@@ -386,11 +362,9 @@ As of DHARMa 0.5.0, the **default is conditional simulation on all random effect
 
 ### Integer treatment / randomization
 
-A third option is the treatment of integer responses. The background of this option is that, for integer-valued variables, some additional steps are necessary to make sure that the residual distribution becomes flat (essentially, we have to smooth away the integer nature of the data). The idea is explained in
+A third option is the treatment of integer responses. The background of this option is that, for integer-valued variables, some additional steps are necessary to make sure that the residual distribution becomes flat (essentially, we have to smooth away the integer nature of the data). The idea is explained in @dunn1996.
 
--   Dunn, P. K., and Smyth, G. K. (1996). Randomized quantile residuals. Journal of Computational and Graphical Statistics 5, 236-244.
-
-The default `method = "PIT"` draws each residual uniformly from the range of ranks that the observation could take among the simulated values (wider if simulated values are tied with it), so it does not need to know whether the response is integer-valued (see the definition of the residuals in the section "Motivation"). The old procedure, `method = "traditional"`, gives a message and is no longer recommended for `refit = FALSE`; models with `refit = TRUE` always use it. Only in these two cases does `integerResponse` matter. See `?simulateResiduals` and `?getQuantile` for details. Usually, these options should simply be kept at their defaults.
+The default `method = "PIT"` draws each residual uniformly from the range of ranks that the observation could take among the simulated values (wider if simulated values are tied with it), so it does not need to know whether the response is integer-valued (see the section "Exact definition and properties of the residuals"). The old procedure, `method = "traditional"`, gives a message and is no longer recommended for `refit = FALSE`; models with `refit = TRUE` always use it. Only in these two cases does `integerResponse` matter. See `?simulateResiduals` and `?getQuantile` for details. Usually, these options should simply be kept at their defaults.
 
 ### Calculating residuals for groups or subsets
 
@@ -487,15 +461,15 @@ All of these tests are included in the `testDispersion` function, see `?testDisp
 testDispersion(simulationOutput)
 ```
 
-**IMPORTANT INFO:** we have made extensive simulations (see [Leite M.S., Rettelbach, D. and Hartig, F. (2025)](https://ecoevorxiv.org/repository/view/10807/)), which have shown that the various tests have certain advantages and disadvantages. The figure below shows the general performance of the dispersion tests for Poisson and binomial models for: GLMs in general, GLMs with small sample size or intercept (“small data”), GLMMs with one random effect with few groups/levels, GLMMs with many groups/levels in a random effect, and computational time for calculating the test (speed). The symbols mean: “-” bad performance, “+” good performance, “++” very good performance.
+**IMPORTANT INFO:** we have made extensive simulations [see @leite2025], which have shown that the various tests have certain advantages and disadvantages. The figure below shows the general performance of the dispersion tests for Poisson and binomial models for: GLMs in general, GLMs with small sample size or intercept (“small data”), GLMMs with one random effect with few groups/levels, GLMMs with many groups/levels in a random effect, and computational time for calculating the test (speed). The symbols mean: “-” bad performance, “+” good performance, “++” very good performance.
 
 ![Table rating the simulation-based, nonparametric Pearson and parametric Pearson dispersion tests for GLMs, small-data GLMs, GLMMs with few or many random-effect groups, and speed.](testDispersion.jpeg){.center width="600"}
 
 The basic results are that:
 
--   In Leite et al., the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
+-   In @leite2025, the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
 -   Option 2, the parametric Pearson-chi2, is fast if Pearson residuals are available, but based on a naive expectation of residual degrees of freedom (df, counts RE as 1 df) and the test statistic is thus biased towards underdispersion for mixed-effects models. Similar to the df approximation, bias increases with the number of RE levels. When testing only for overdispersion (`alternative = "greater"`), this makes the test more conservative, but it also costs power.
--   The DHARMa default option 1 is fast and, PROVIDED that simulations are made conditional on the fitted REs, was only slightly less powerful than test 3 in Leite et al. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in Leite et al. were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
+-   The DHARMa default option 1 is fast and, PROVIDED that simulations are made conditional on the fitted REs, was only slightly less powerful than test 3 in @leite2025. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in @leite2025 were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
 
 **Note:** Conditional simulations are the default as of DHARMa v0.5.0. The problem with unconditional simulations is that they introduce additional variance in the simulated response by also re-simulating the lower-level stochastic process (random effects). This variability strongly reduces the power of the dispersion test. Re-simulating conditional on the fitted random effects acts only at the higher-level stochastic process, the distribution (e.g. Poisson or binomial proportion). As over/underdispersion is a problem at the distribution-level, conditional simulations are the more adequate basis for dispersion tests, and results in substantially higher test power and sensitivity.
 
@@ -1004,5 +978,10 @@ plot(res3)
 ```
 
 **Conclusions:** if you see overdispersion or a pattern after grouping, it highlights a model error that is structured by group. As the pattern usually highlights a model misfit, rather than a dispersion problem akin to what happens in an overdispersed binomial (which has major impacts on p-values and CIs), I view this binomial grouping pattern as less critical. Likely, most conclusions will not change if you ignore the problem. Nevertheless, you should try to understand the reason for it. When the group is spatial, it could be a sign of residual spatial autocorrelation which could be addressed by a spatial RE or a spatial model. When grouped by a continuous variable, it could be a sign of a nonlinear effect.
+
+# References
+
+::: {#refs}
+:::
 
 *Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*
