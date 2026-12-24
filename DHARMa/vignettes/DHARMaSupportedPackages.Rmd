@@ -69,7 +69,7 @@ fittedModel <- lme4::glmer(y ~ x + (1 | site) + (1 | plot), family = poisson, da
 res <- simulateResiduals(fittedModel, simulateREs = "user-specified", re.form = ~(1 | site))
 ```
 
-Up to lme4 2.1-0, this is only correct if the re-simulated REs have more levels than those conditioned on (here: more plots than sites). Otherwise, they are drawn with a wrong variance (see [lme4 issue 1025](https://github.com/lme4/lme4/issues/1025), fixed in lme4 2.1-1).
+Up to lme4 2.1-0, this is only correct if the re-simulated REs have more levels than those conditioned on (here: more plots than sites). Otherwise, they are drawn with a wrong variance (see [lme4 issue 1025](https://github.com/lme4/lme4/issues/1025), fixed in lme4 2.1-1, which was not yet on CRAN in December 2026).
 
 Note that spaMM and brms accept similar arguments, but do not draw new values for the other REs, so that residuals of correct models look misspecified: with `re.form = ~(1 | group)`, simulations of spaMM (version 4.7.17) still contain the fitted values of the other REs; with `re_formula = ~(1 | group)`, brms sets the other REs to zero.
 
@@ -107,7 +107,7 @@ The following statements were checked with scripts that are available for most p
 
 **Supported models**: gaussian, poisson, binomial, negative binomial (`nbinom1`, `nbinom2`), beta-binomial, Conway-Maxwell-binomial (`combinomial`), generalized Poisson, beta, Gamma and Tweedie models, also with zero-inflation, hurdle (`truncated_poisson`) and dispersion formulas.
 
--   **Covariance structures**: for these models, neither conditional nor unconditional residuals are suitable as they are. Use rotated residuals, see the vignette "DHARMa for models with covariance structures".
+-   **Temporal, spatial and phylogenetic covariance structures** (e.g. `ar1()`, `exp()`, `propto()`): neither conditional nor unconditional residuals are suitable as they are. Use rotated residuals, see the vignette "DHARMa for models with covariance structures".
 -   **Conditional simulations** are not available for `propto()` and some other covariance structures, e.g. `cs()`, `exp()` and `mat()`. DHARMa then simulates unconditionally, with a message. `ar1()` and `ou()` are simulated conditionally.
 
 ## spaMM
@@ -186,7 +186,7 @@ If DHARMa stops with an error, or if you do not trust the results, you can creat
 `phyr::pglmm()` models are not officially supported, but `simulateResiduals()` runs for gaussian, binomial and poisson models, with the warning described above (checked with phyr 1.1.3, see [#235](https://github.com/florianhartig/DHARMa/issues/235)). In our checks, the residuals of correct gaussian and 0/1 binomial models with `bayes = FALSE` (the default) were approximately uniform.
 
 -   **Poisson and k/n binomial models**: by default, `pglmm()` adds an observation-level random effect (`add.obs.re = TRUE`). DHARMa conditions on it, so that residuals of correct models can look underdispersed, see section "Few observations per random effect value". Unconditional simulations are not available; `simulateREs = "unconditional"` has no effect.
--   **Bayesian models** (`bayes = TRUE`): do not use DHARMa for gaussian models, because the simulations of phyr do not include the residual variance. For poisson models, the fitted values include the random effects, so that residuals of correct models can show a trend against them.
+-   **Bayesian models** (`bayes = TRUE`): do not use DHARMa for gaussian and k/n binomial models, because the simulations of phyr do not include the residual variance and the number of trials, respectively. For poisson models, the fitted values include the random effects, so that residuals of correct models can show a trend against them.
 -   **Other restrictions**: in `plotResiduals()`, provide predictors as vectors, e.g. `plotResiduals(res, dat$x)`. Remove rows with missing values before you fit the model. Refits and Pearson residuals are not available.
 
 ## GEE models

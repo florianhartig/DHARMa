@@ -4,7 +4,7 @@ Model class: `glmmTMB`.
 
 Support: **full**, with the limits below.
 
-Checked on 2026-12-16 with DHARMa 0.6.0 (before release), glmmTMB 1.1.15.2 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/glmmTMB/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-12-23 with DHARMa 0.6.0 (before release), glmmTMB 1.1.15.2 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/glmmTMB/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 

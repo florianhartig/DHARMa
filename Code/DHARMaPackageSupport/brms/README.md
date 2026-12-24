@@ -4,7 +4,7 @@ Model class: `brmsfit`.
 
 Support: **partial** (univariate models), with the limits listed below.
 
-Checked on 2026-12-16 with DHARMa 0.6.0 (before release), brms 2.24.1 (rstan backend), rstan 2.39.1, StanHeaders 2.39.2 and R 4.6.2 (Windows); the calibration table is from the run on 2026-11-09 with DHARMa 0.5.2 and brms 2.23.0.
+Checked on 2026-12-23 with DHARMa 0.6.0 (before release), brms 2.24.1 (rstan backend), rstan 2.39.1, StanHeaders 2.39.2 and R 4.6.2 (Windows); the calibration table is from the run on 2026-11-09 with DHARMa 0.5.2 and brms 2.23.0.
 All statements are backed by sections of [checks.R](checks.R) (run from the repository root: `source("Code/DHARMaPackageSupport/brms/checks.R")`; it stops if a statement no longer holds; every model is compiled, about 30 min with 2 cores) or by the package tests ([testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R), test *brms works*, skipped on CRAN; [testGetSimulations.R](../../DHARMaTests/testGetSimulations.R), [testGetPredictorNames.R](../../DHARMaTests/testGetPredictorNames.R)).
 
 ## Support

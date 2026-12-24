@@ -78,6 +78,9 @@ for (v in c("y", "x")) {
 
 # gaussian: the simulations of phyr do not include the residual variance
 sdBayes = sdRes(fit(d, "gaussian", bayes = TRUE))
+# cbind() binomial: simulated with one trial instead of 20
+resTrials = simRes(fit(createPhyloData("binomial"), "binomial", cbind(success, failure) ~ x + (1 | sp__) + (1 | site), bayes = TRUE))
+stopifnot(max(resTrials$simulatedResponse) == 1, max(resTrials$observedResponse) > 1)
 # poisson: the fitted values include the random effects, which gives a trend against them
 resBayes = simRes(fit(createPhyloData("poisson", 0.7), "poisson", bayes = TRUE))
 trend = cor(residuals(resBayes), rank(resBayes$fittedPredictedResponse))
