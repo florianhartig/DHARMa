@@ -298,7 +298,7 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 #'
 #' The binomial test considers that under the null hypothesis that the model is correct (i.e. observations and simulations come from the same distribution), the probability that a given observation is higher (lower) than all simulations is 1/(nSim + 1), so that the number of outliers is binomially distributed. This expectation is exact for continuous responses, for PIT residuals (also of discrete responses, because ties are broken at random, see [getQuantile]), and for integer-valued responses with method = "traditional" (because of the randomization of integer values). It does not hold for method = "traditional" with discrete non-integer responses (duplicate non-integer values in the simulations), because observations tied with the smallest or largest simulations are not counted as outliers, so that the binomial test finds too few outliers. For fitted models (and refit = TRUE), the expectation is approximate, and the test is usually slightly conservative. If only few outliers are expected (nObs * 2/(nSim + 1) below about 2, e.g. nObs = 200 with nSim = 250), the two-sided binomial test is conservative and has little power, also for a correct model with known parameters.
 #'
-#' For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations. Because the null distribution is estimated from the simulations, the bootstrap test rejects slightly too often for small nSim (e.g. in up to 10% instead of 5% of the cases under H0 with nSim = 50 and nBoot = 50), so it should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). Because of the high runtime, type = "default" does not use it when nObs > 500.
+#' For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations. Because the null distribution is estimated from the simulations, the bootstrap test is only approximate, so it should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). Because of the high runtime, type = "default" does not use it when nObs > 500.
 #'
 #' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 #'
@@ -652,7 +652,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
       class(out) = "htest"
 
       if(plot == TRUE) {
-        xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", out$p.value, sep ="")
+        xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", signif(out$p.value, 3), sep ="")
 
         hist(expected, xlim = range(expected, observed, na.rm=TRUE ), col = "lightgrey", main = "", xlab = xLabel, breaks = 20, cex.main = 1)
         abline(v = observed, lwd= 2, col = "red")
@@ -771,7 +771,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #'
 #' @details This function applies a user-defined summary to the simulated / observed data of a DHARMa object and compares the observed summary with the distribution of the simulated summaries; the reported statistic is the ratio of the observed summary to the mean simulated summary.
 #'
-#' The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). It is never 0 and keeps the nominal type I error rate under H0.
+#' The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries that are >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). The observed summary is thus counted as one of the nSim + 1 values, so that the p-value is never 0. If observed and simulated data are exchangeable (correct model with known parameters), the type I error rate is at most the nominal level; for fitted models, this holds only approximately. With few simulations, p < 0.05 cannot be reached: this needs at least 20 simulations for one-sided and 40 for two-sided tests.
 #'
 #' The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary (x - predictions), as done in [testDispersion].
 #'
@@ -810,7 +810,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 
   if(plot == TRUE) {
     plotTitle = gsub('(.{1,50})(\\s|$)', '\\1\n', methodName)
-    xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", out$p.value, sep ="")
+    xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", signif(out$p.value, 3), sep ="")
    if(!is.null(interpretation) && !length(interpretation) %in% 2:3) stop("DHARMa::testGeneric: interpretation must be a character vector of length 2 or 3.")
    testResult = interpretTest(p, if(is.null(interpretation)) testTexts$generic else interpretation, observed > mean(simulated))
    hist(simulated, xlim = range(simulated, observed, na.rm=TRUE ), col = "lightgrey", main = paste0(plotTitle, testResult$text), xlab = xLabel, breaks = max(round(simulationOutput$nSim / 5), 20), cex.main = 0.8, col.main = testResult$col)
@@ -1066,6 +1066,7 @@ getP <- function(simulated, observed, alternative, plot = FALSE, ...){
   # exact Monte Carlo p-value: the observed statistic is one of the nSim + 1 values,
   # so that P(p <= alpha) <= alpha under H0 and p is never 0
   nSim = length(simulated)
+  if(nSim == 0) return(NA_real_)
   pGreater = (sum(simulated >= observed) + 1) / (nSim + 1)
   pLess = (sum(simulated <= observed) + 1) / (nSim + 1)
   if(alternative == "greater") p = pGreater

@@ -665,6 +665,7 @@ test_that("getP gives the exact Monte Carlo p-value (b + 1) / (nSim + 1)", {
   expect_equal(DHARMa:::getP(simulated, 10, "two.sided"), 2/10)
   expect_equal(DHARMa:::getP(simulated, 5, "greater"), 6/10) # ties count as at least as extreme
   expect_equal(DHARMa:::getP(simulated, 5, "two.sided"), 1)
+  expect_true(is.na(DHARMa:::getP(numeric(0), 5, "two.sided")))
   # under H0 (continuous statistic), the rejection rate at alpha = 0.05 is at most 0.05 (b / nSim gave 2/30)
   set.seed(123)
   p = replicate(4000, {x = rnorm(30); DHARMa:::getP(x[-1], x[1], "greater")})

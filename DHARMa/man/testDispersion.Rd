@@ -88,6 +88,7 @@ testDispersion(simulationOutput, alternative = "greater", plot = FALSE) # only o
 testDispersion(simulationOutput, type = "PearsonChisq", alternative = "greater")
 
 # if refit = TRUE, a different test on simulated Pearson residuals will calculated (see help)
+# (n = 20 here and below only to save run time, use at least the default of 250 in practice)
 simulationOutput2 <- simulateResiduals(fittedModel = fittedModel, refit = TRUE, seed = 12, n = 20)
 testDispersion(simulationOutput2)
 

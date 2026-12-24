@@ -15,7 +15,7 @@
 #   Rscript ../Code/DHARMaPerformance/outlierTests/outlierTests.R
 # Results: outlierTests.csv (committed), outlierTests.rds (raw p-values, not committed).
 # Run time about 30-60 min with 6 cores.
-# Results in the csv: DHARMa 0.6.0 (development version, branch exactMonteCarloP, getP() with
+# Results in the csv: DHARMa 0.6.0 (development version, PR #691, getP() with
 # p-value (b + 1) / (nBoot + 1)), R 4.6.2; seeds are set per replicate in the script. Only
 # rejBootstrap changed against the first run (DHARMa 0.5.2, branch i653-pitCalibration, PR #658).
 
