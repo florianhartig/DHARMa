@@ -1,9 +1,5 @@
 NOTE: for more news about the package, see https://github.com/florianhartig/DHARMa/releases
 
-# DHARMa 0.6.1
-
-* New vignette "Supported packages" with the level of support, limitations and workarounds for each regression package; the main vignette only gives an overview. The motivation of the main vignette and the workflow in "DHARMa for Bayesians" were restructured (#446).
-
 # DHARMa 0.6.0
 
 This is a major maintenance release of DHARMa with several substantial improvements of core functions. As a result, the exact numerical values of residuals and of several test results differ from earlier versions (details in the linked pull requests); earlier results can be reproduced with DHARMa 0.5.1.
@@ -26,6 +22,7 @@ This is a major maintenance release of DHARMa with several substantial improveme
 * `testDispersion(type = "partialRefit")` and `getPartialRefit()`: a dispersion test for mixed models with more power than the default, which is often conservative (#666).
 * Models with covariance structures: `getResponseCovariance()`, `rotation = "fitted"` and a new vignette (#665).
 * INLA and inlabru: `simulateResiduals()` supports models with one likelihood, simulating from joint posterior draws conditional on all latent effects; fitted values are population-level predictions (#341, #688).
+* New vignette "Supported packages" with the level of support, limitations and workarounds for each regression package; the motivation of the main vignette and the workflow in "DHARMa for Bayesians" were restructured (#446, #692).
 * Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s."; `testGeneric()` has a new argument `interpretation` (#645, #652).
 * Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints` in `plotResiduals()` and `testCategorical()`) (#615, #617).
 * Package website <https://florianhartig.github.io/DHARMa/> (#667); help pages with return values, overview tables and figures (#673, #678).
