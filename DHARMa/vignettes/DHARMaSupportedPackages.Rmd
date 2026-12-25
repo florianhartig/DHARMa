@@ -88,7 +88,7 @@ By default (`na.action = na.omit`, and also with `na.exclude`), rows with missin
 
 ## Prior weights and observations with 0 trials
 
-Several packages, e.g. lme4 and glmmTMB, ignore prior weights in the simulations, others use them only for some families (see the table in section "Simulation options"). Binomial models with a `cbind()` response and additional prior weights are not supported; DHARMa stops with an error for `glm()`, lme4, glmmTMB and mgcv, but not for spaMM and GLMMadaptive.
+Several packages, e.g. lme4 and glmmTMB, ignore prior weights in the simulations, others use them only for some families (see the table in section "Simulation options"). Binomial models with a `cbind()` response and additional prior weights are not supported for `glm()`, lme4, glmmTMB and mgcv (DHARMa stops with an error). For spaMM and GLMMadaptive, these models work, but the simulations ignore the prior weights.
 
 Binomial observations with 0 trials contain no information, and DHARMa stops with an error if the data include such rows. Remove them and refit the model; this does not change the estimates (for `gam()`, only slightly). spaMM removes these rows itself. The same applies to observations with a prior weight of 0 in `lm()`, `glm()`, `glm.nb()` and `gam()` models and in binomial lme4, glmmTMB and spaMM models. In other models (e.g. `lmer()`, Poisson `glmer()` and non-binomial glmmTMB models), DHARMa does not detect weights of 0, so remove these rows yourself. For `lmer()`, removing them can change the estimates, in particular the residual variance.
 
