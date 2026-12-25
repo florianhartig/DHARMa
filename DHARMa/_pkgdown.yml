@@ -19,6 +19,8 @@ navbar:
       menu:
       - text: DHARMa (main vignette)
         href: articles/DHARMa.html
+      - text: Supported packages
+        href: articles/DHARMaSupportedPackages.html
       - text: DHARMa for Bayesians
         href: articles/DHARMaForBayesians.html
       - text: DHARMa for models with covariance structures

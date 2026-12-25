@@ -59,7 +59,7 @@ checkModel <- function(fittedModel, stop = FALSE){
   if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
 
   # #612: gamm()$gam and gamm4()$gam lack the random effects of random = (and the glm class of gam() fits)
-  if(inherits(fittedModel, "gam") && !inherits(fittedModel, "glm")) stop("DHARMa: the $gam part of gamm() and gamm4() models is not supported, because it does not contain the random effects specified in random =. For gamm4(), use the $mer part (see the vignette, section gamm4); alternatively, fit the random effects in gam() with s(group, bs = \"re\").")
+  if(inherits(fittedModel, "gam") && !inherits(fittedModel, "glm")) stop("DHARMa: the $gam part of gamm() and gamm4() models is not supported, because it does not contain the random effects specified in random =. For gamm4(), use the $mer part (see vignette(\"DHARMaSupportedPackages\", package = \"DHARMa\")); alternatively, fit the random effects in gam() with s(group, bs = \"re\").")
 
   # #565: earlier GLMMadaptive versions simulate one trial for grouped beta-binomial responses.
   if(inherits(fittedModel, "MixMod") && getFamily(fittedModel)$family == "beta binomial" &&
@@ -127,7 +127,7 @@ getObservedResponse <- function (object, ...) {
 #'
 #' One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects (for exceptions, e.g. in glmmTMB models, see [simulateResiduals]). The setting "unconditional" re-simulates all REs.
 #'
-#' With simulateREs = "user-specified", users can supply additional parameters to the simulate function of the respective model class and thus condition on specific REs or structures. The exact behavior will depend on the regression package. For details, please see vignette, or consult the help of the different packages. If choosing simulateREs = "user-specified" with no additional parameters, the default simulation function of the respective regression package is used. This corresponds to the DHARMa behavior prior to 0.5.0.
+#' With simulateREs = "user-specified", users can supply additional parameters to the simulate function of the respective model class and thus condition on specific REs or structures. The exact behavior will depend on the regression package. For details, please see vignette("DHARMaSupportedPackages", package = "DHARMa"), or consult the help of the different packages. If choosing simulateREs = "user-specified" with no additional parameters, the default simulation function of the respective regression package is used. This corresponds to the DHARMa behavior prior to 0.5.0.
 #'
 #' If the model was fit with weights and the respective model class does not include the weights in the simulations, getSimulations will throw a warning. The background is if weights are used on the likelihood directly, then what is fitted is effectively a pseudo likelihood, and there is no way to directly simulate from the specified likelihood. Whether or not residuals can be used in this case depends very much on what is tested and how weights are used. I'm sorry to say that it is hard to give a general recommendation, you have to consult someone that understands how weights are processed in the respective model class.
 #'
@@ -735,7 +735,7 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
   } else if(isTRUE(mgcViz) && requireNamespace("mgcViz", quietly = TRUE)){
     out = as.matrix(mgcViz::simulate.gam(object, nsim = nsim , ...))
   } else {
-    if(isTRUE(mgcViz)) message("It seems you don't have mgcViz installed on this computer. When using DHARMa with mgcv objects, it is highly recommended to also install mgcViz, which will extend the ability of DHARMa to simulate from various gam objects. Without mgcViz, simulations will fail in various situations. See vignette for details!")
+    if(isTRUE(mgcViz)) message("It seems you don't have mgcViz installed on this computer. When using DHARMa with mgcv objects, it is highly recommended to also install mgcViz, which will extend the ability of DHARMa to simulate from various gam objects. Without mgcViz, simulations will fail in various situations. See vignette(\"DHARMaSupportedPackages\", package = \"DHARMa\") for details!")
     out = simulateGamStats(object, nsim = nsim, ...)
   }
 

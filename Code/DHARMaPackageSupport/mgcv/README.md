@@ -23,7 +23,7 @@ Checked on 2026-12-25 with DHARMa 0.6.0 (before release), mgcv 1.9-4, mgcViz 0.2
 | Missing values | `na.omit` (default): residuals for the complete rows; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values* (na.omit); tests of the package (na.exclude) |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | `bam(rho = )` (AR1 errors) | Gaussian with identity link: AR1 errors are simulated, `rotation = "fitted"` supported; without rotation, residuals show the autocorrelation that `rho` describes (message). Other families and links: not simulated (message with `discrete = TRUE`; otherwise mgcv ignores `rho` with a warning) (#671) | checks.R, *AR1 errors in bam()*; testCompatibility.R |
-| Pearson residuals | supported, all `testDispersion()` types (DHARMa uses `residuals(type = "scaled.pearson")`) | checks.R, *Pearson residuals and dispersion tests* |
+| Pearson residuals | supported, all `testDispersion()` types (DHARMa uses `residuals(type = "scaled.pearson")`), except for `ziP`, `betar`, `ocat` and families with several linear predictors (e.g. `gaulss`, `ziplss`), for which `testDispersion(type = "PearsonChisq")` stops | checks.R, *Pearson residuals and dispersion tests* |
 
 ## Not checked
 

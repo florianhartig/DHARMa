@@ -115,6 +115,9 @@ cors = sapply(list(none = NA, group = ~(1|group), all = NULL), function(f)
   cor(rowMeans(suppressWarnings(getSimulations(mOD, nsim = 200, simulateREs = "user-specified", re_formula = f))), d$yOD))
 print(cors)
 stopifnot(cors["none"] < cors["group"], cors["group"] < cors["all"])
+# the other REs are set to 0, not re-simulated: same linear predictor for different levels of obs
+lp = posterior_linpred(mOD, newdata = data.frame(x = 0, group = d$group[1], obs = d$obs[1:2]), re_formula = ~(1|group))
+stopifnot(all.equal(lp[, 1], lp[, 2]))
 
 # Refit ----
 

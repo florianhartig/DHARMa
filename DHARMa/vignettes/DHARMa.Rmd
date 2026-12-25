@@ -25,6 +25,8 @@ abstract: "The 'DHARMa' package uses a simulation-based approach to create readi
   linear regression. The package also provides a number of plot and test functions
   for typical model misspecification problems, such as over/underdispersion, zero-inflation,
   and residual spatial, temporal and phylogenetic autocorrelation."
+bibliography: references.bib
+link-citations: true
 editor_options:
   chunk_output_type: console
 ---
@@ -42,7 +44,17 @@ set.seed(123)
 
 # Motivation
 
-The interpretation of conventional residuals for generalized linear (mixed) and other hierarchical statistical models is often problematic. As an example, here the result of conventional Deviance, Pearson and raw residuals for two Poisson GLMMs, one that is lacking a quadratic effect, and one that fits the data perfectly. Could you tell which is the correct model?
+## Why DHARMa?
+
+Every regression model makes assumptions, for example about the distribution of the response, the functional form of the predictors, or the independence of the observations. If these assumptions are violated, estimates, confidence intervals and p-values can be wrong, and the model summary will usually not tell you so. The standard tool to detect such problems is to check the residuals. For linear regressions, this is well established. For generalized linear (mixed) and other hierarchical models, conventional residuals are much harder to interpret. DHARMa closes this gap.
+
+The name DHARMa stands for "Diagnostics for HierArchical Regression Models" - which, strictly speaking, would make DHARM. But in German, Darm means intestines; plus, the meaning of DHARMa in Hinduism makes the current abbreviation so much more suitable for a package that tests whether your model is in harmony with your data:
+
+> From Wikipedia, 28/08/16: In Hinduism, dharma signifies behaviours that are considered to be in accord with rta, the order that makes life and universe possible, and includes duties, rights, laws, conduct, virtues and 'right way of living'.
+
+## Why standard residuals don't work for GLMMs
+
+As an example of the problems with conventional residuals, here is the result of conventional Deviance, Pearson and raw residuals for two Poisson GLMMs, one that is lacking a quadratic effect, and one that fits the data perfectly. Could you tell which is the correct model?
 
 ```{r, echo = FALSE, fig.width=6, fig.height=3}
 library(lme4)
@@ -75,6 +87,8 @@ But even experienced statistical analysts currently have few options to diagnose
 
 -   Moreover, if residuals are checked, they are usually checked conditional on the fitted random effect estimates. Thus, standard checks only check the final level of the random structure in a GLMM. One can perform extra checks on the random effects, but it is somewhat unsatisfactory that there is no check on the entire model structure (unconditional).
 
+## Randomized quantile residuals
+
 DHARMa aims at solving these problems by creating readily interpretable residuals for generalized linear (mixed) models that are standardized to values between 0 and 1, and that can be interpreted as intuitively as residuals for the linear model. This is achieved by a simulation-based approach, similar to the Bayesian p-value or the parametric bootstrap, that transforms the residuals to a standardized scale. The basic steps are:
 
 1.  Simulate new response data from the fitted model for each observation.
@@ -89,23 +103,13 @@ These steps are visualized in the following figure
 
 The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the model that is fit, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
 
-Precisely, if k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as (k + U (t + 1)) / (nSim + 1), with U a uniform random number between 0 and 1. The reasoning is simple: if the model is correct, the observed value is just one more draw from the same distribution as the simulations, so among the nSim + 1 values it is equally likely to be the smallest, the second smallest, ..., or the largest. DHARMa therefore divides the interval from 0 to 1 into nSim + 1 cells of equal width, one for each possible rank, and places the residual at a random position within the cell of the observation's rank (panel a of the figure below). For discrete responses, the observed value can be equal to t simulated values; as one cannot tell which of these t + 1 equal values is "the observation", the residual is placed at random within their t + 1 cells (panel b). Cells that are equally likely, each filled evenly, give exactly flat residuals for any model and any number of simulations, if the parameters of the model are known; for fitted models, the estimation of the parameters makes this approximate, as for all residuals. The same construction is used for Monte Carlo tests (Dufour, 2006) and for outlier tests with conformal p-values (Bates et al., 2023); details and further references are given in `?getQuantile`.
+## Exact definition and properties of the residuals
 
-Until DHARMa 0.5.1, the residual was k / nSim (spread between k / nSim and (k + t) / nSim for ties), i.e. the observation was not counted as one of the values. This is the usual simulation-based approximation of randomized quantile residuals (Dunn & Smyth, 1996), and for most checks, the difference is small. For count data, however, an observation equal to the largest or smallest simulated value fell into the outermost cell too often (second figure below), so that `testOutliers()` reported too many outliers for a correct model, increasingly so for large data sets. With few simulations and very many observations, the uniformity test could also detect that the old residuals lie on a grid. The new definition removes these errors for all tests and plots that use the residuals, instead of correcting each test separately. It does not make every test more powerful: at the same rate of false positives, tests on the old residuals can have more power against some alternatives and less against others, in particular with few simulations or small data sets. In practice, the change means that
+If k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as
 
--   all residuals, and the p-values of tests based on them, change once;
--   outlier tests for count data flag fewer observations;
--   residuals of continuous responses now also contain a random number, so they depend on the seed (fixed by default, see the section on reproducibility below);
--   DHARMa objects created with earlier versions give a warning and should be recalculated with `simulateResiduals()`;
--   code that compared residuals with 0 or 1 to find outliers should use `outliers()` ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)).
+(k + U (t + 1)) / (nSim + 1)
 
-References for these paragraphs (for Dunn & Smyth, 1996, see below):
-
--   Bates, S., Candès, E., Lei, L., Romano, Y., & Sesia, M. (2023). Testing for outliers with conformal p-values. The Annals of Statistics 51, 149-178. <https://doi.org/10.1214/22-AOS2244>
-
--   Dufour, J.-M. (2006). Monte Carlo tests with nuisance parameters: A general approach to finite-sample inference and nonstandard asymptotics. Journal of Econometrics 133, 443-477. <https://doi.org/10.1016/j.jeconom.2005.06.007>
-
-The following figure shows these calculations for one observation and nSim = 9 simulations. The black steps show the number of simulations below each value, divided by nSim + 1. (a) For a continuous response, k = 6 simulations are smaller than the observed value, and the residual is drawn uniformly within the 7th of the 10 cells, i.e. (6 + U) / 10. (b) For a discrete response, k = 5 simulations are smaller than and t = 3 equal to the observed value, and the residual is drawn uniformly over t + 1 = 4 cells (the observation counts as one of the tied values). Residuals in the outer cells (red) are simulation outliers (see `?testOutliers`), so an observation equal to the smallest or largest simulated value is an outlier only with probability 1 / (t + 1); therefore, plots mark only observations outside the range of all simulations as outliers (`outliers(strict = TRUE)`). (c) With `method = "traditional"`, the residual is the value of the linearly interpolated empirical cumulative distribution of the simulations at the observed value, which is exactly 0 or 1 outside the simulations; for integer responses, the observed and each simulated value are first shifted by an independent U(-0.5, 0.5) (red bar: possible values of the shifted observation). (d) With `refit = TRUE`, the model is refitted to each simulated data set, and the (response) residual of the fitted model is compared in the same way with the residuals of the refitted models.
+with U a uniform random number between 0 and 1. The reasoning is simple: if the model is correct, the observed value is just one more draw from the same distribution as the simulations, so among the nSim + 1 values it is equally likely to be the smallest, the second smallest, ..., or the largest. DHARMa therefore divides the interval from 0 to 1 into nSim + 1 cells of equal width, one for each possible rank, and places the residual at a random position within the cell of the observation's rank (panel a of the figure below). For discrete responses, the observed value can be equal to t simulated values; as one cannot tell which of these t + 1 equal values is "the observation", the residual is placed at random within their t + 1 cells (panel b). Panels c and d show the two alternatives, `method = "traditional"` and `refit = TRUE`.
 
 ```{r residualCalculation, echo = FALSE, fig.width = 8, fig.height = 7.2}
 # data-raw/helpFigures.R evaluates this chunk for the figure in ?getQuantile: keep it self-contained and redraw that figure after changes
@@ -158,45 +162,17 @@ ecdfPanel(c(-1.5, -1, -0.7, -0.4, -0.2, 0.1, 0.5, 1.2, 1.6), 0.8, c(-2.2, 2.2), 
 par(oldPar)
 ```
 
-The following figure shows the effect of the change for 50,000 Poisson observations, each compared with 20 simulations from the correct distribution (few simulations make the effect easier to see): the old residuals fall too often into the two outlier cells, the new ones are flat.
+The figure shows the calculation for one observation (red line) and nSim = 9 simulations (triangles). The black line is the number of simulations below each value, divided by nSim + 1 (in c and d, the interpolated cumulative distribution of the simulations). (a) k = 6 simulations are smaller than the observed value, so the residual is drawn uniformly within the 7th of the 10 cells. (b) k = 5 simulations are smaller than and t = 3 equal to the observed value, so the residual is drawn uniformly over 4 cells. (c) With `method = "traditional"`, the residual is the value of the interpolated cumulative distribution at the observed value (dashed line); integer responses are shifted by a random number between -0.5 and 0.5 (red bar). (d) With `refit = TRUE`, the residual of the fitted model is compared with the residuals of models that were refitted to the simulated data. For details, see `?getQuantile`.
 
-```{r residualOldNew, echo = FALSE, fig.width = 8, fig.height = 3.8}
-# residuals of 50,000 Poisson observations (mean 3) compared with nSim = 20
-# simulations from the same distribution, i.e. a correct model with known
-# parameters; local seed, random state restored for later chunks
-local({
-  oldSeed = if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
-  set.seed(1)
-  nObs = 50000; nSim = 20
-  obs = rpois(nObs, 3)
-  sims = matrix(rpois(nObs * nSim, 3), nObs)
-  k = rowSums(sims < obs); t = rowSums(sims == obs)
-  oldRes = (k + runif(nObs) * t) / nSim             # DHARMa <= 0.5.1
-  newRes = (k + runif(nObs) * (t + 1)) / (nSim + 1) # DHARMa >= 0.6.0
-  if (is.null(oldSeed)) rm(.Random.seed, envir = globalenv()) else assign(".Random.seed", oldSeed, envir = globalenv())
-  cellCounts = function(r) tabulate(pmin(floor(r * (nSim + 1)), nSim) + 1, nSim + 1) / nObs * (nSim + 1)
-  cols = c("grey60", "dodgerblue3")
-  oldPar = par(mar = c(4.2, 4.2, 1, 1))
-  barplot(rbind(cellCounts(oldRes), cellCounts(newRes)), beside = TRUE, col = cols, border = NA,
-          names.arg = c("outlier", rep("", nSim - 1), "outlier"), ylim = c(0, 1.6), las = 1,
-          xlab = paste0("The ", nSim + 1, " cells of the scaled residual, from 0 to 1"),
-          ylab = "Frequency relative to a uniform distribution")
-  abline(h = 1, lty = 2)
-  legend("top", c("until DHARMa 0.5.1: (k + U t) / nSim", "since DHARMa 0.6.0: (k + U (t + 1)) / (nSim + 1)"),
-         fill = cols, border = NA, bty = "n", ncol = 2, cex = 0.85)
-  par(oldPar)
-})
-```
+The residuals have the following properties:
 
-I currently prepare a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing
+-   **Uniform for correct models**: cells that are equally likely, each filled evenly, give exactly flat residuals for any response distribution and any number of simulations, if the parameters of the model are known. For fitted models, the estimation of the parameters makes this approximate, as for all residuals. For mixed models with few observations per random effect level, the deviation can be larger, see section "Conditional vs. unconditional simulations". The same construction is used for Monte Carlo tests [@dufour2006] and for outlier tests with conformal p-values [@bates2023].
+-   **Randomized**: the residuals contain a random number and therefore depend on the random seed, which is fixed by default (see the section on reproducibility below).
+-   **Outliers are expected**: also for a correct model, a residual falls into each of the two outer cells (red) with probability 1 / (nSim + 1). `testOutliers()` therefore tests if there are more or fewer outliers than expected.
 
--   Dunn, P. K., and Smyth, G. K. (1996). Randomized quantile residuals. Journal of Computational and Graphical Statistics 5, 236-244.
+In DHARMa 0.3.3 to 0.5.1, the residual was defined as k / nSim, or a random value between k / nSim and (k + t) / nSim for ties, i.e. the observation was not counted as one of the values. The difference is small for most checks, but for count data, `testOutliers()` reported too many outliers for correct models. With the new definition since DHARMa 0.6.0, all residuals (except with `refit = TRUE` or `method = "traditional"`) and the p-values of tests based on them change once. DHARMa objects with these residuals from earlier versions give a warning and should be recalculated with `simulateResiduals()`, and code that compared residuals with 0 or 1 to find outliers should use `outliers()` ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)). For the full history of the definition, see `?getQuantile`.
 
--   Gelman, A. & Hill, J. Data analysis using regression and multilevel/hierarchical models Cambridge University Press, 2006
-
-p.s.: DHARMa stands for "Diagnostics for HierArchical Regression Models" - which, strictly speaking, would make DHARM. But in German, Darm means intestines; plus, the meaning of DHARMa in Hinduism makes the current abbreviation so much more suitable for a package that tests whether your model is in harmony with your data:
-
-> From Wikipedia, 28/08/16: In Hinduism, dharma signifies behaviours that are considered to be in accord with rta, the order that makes life and universe possible, and includes duties, rights, laws, conduct, virtues and 'right way of living'.
+I currently prepare a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing @dunn1996 and @gelman2006.
 
 # Workflow in DHARMa
 
@@ -216,6 +192,25 @@ Loading and citation
 library(DHARMa)
 citation("DHARMa")
 ```
+
+## Supported packages
+
+DHARMa can be applied directly to models fitted with the following packages:
+
+| Package | Models fitted with | Support |
+|:--------|:-------------------|:--------|
+| stats, MASS | `lm()`, `glm()` (not quasi families), `glm.nb()` | full |
+| lme4 (also lmerTest, gamm4) | `lmer()`, `glmer()`, `glmer.nb()`; `gamm4()`: `$mer` part | full |
+| glmmTMB | `glmmTMB()` | full |
+| spaMM | `fitme()`, `HLfit()`, `HLCor()`, `corrHLfit()` | full |
+| mgcv | `gam()`, `bam()` | full |
+| GLMMadaptive | `mixed_model()` | partial |
+| phylolm | `phylolm()`, `phyloglm()` | partial |
+| mmrm | `mmrm()` | full |
+| brms | `brm()` (not multivariate, categorical or ordinal) | partial |
+| INLA, inlabru | `inla()`, `bru()` (one likelihood) | partial |
+
+"Full" support means that the standard models of the package work, "partial" that there are restrictions for common model types or uses. The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the simulation options, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`.
 
 ## Calculating scaled residuals
 
@@ -357,6 +352,7 @@ The second option is the treatment of the stochastic hierarchy. In a hierarchica
 |✓ implicitly test the normal distribution of REs |✗ do not test the normal distribution of REs | 
 |✗ re-simulating lower-level REs creates more variability, which can reduce power for detecting problems in upper-level stochastic processes (especially overdispersion, see below)         |✓ more sensitive for dispersion tests |
 |✓ residuals of correct models do not concentrate around 0.5 with few observations per RE level |✗ with few observations per RE level (e.g. 5), the fitted REs absorb part of the residual variation, so that residuals of correct models concentrate around 0.5; `testUniformity()` and `testQuantiles()` can then be significant for large data sets (see [here](https://github.com/florianhartig/DHARMa/issues/185)) |
+|✗ residuals are correlated within RE levels, because all observations of a level share the same RE; tests on all residuals, e.g. `testUniformity()`, can then be significant for correct models, especially with a large RE variance and many observations per level. To avoid this, aggregate to one residual per RE level with `recalculateResiduals()` (see below) before testing, and check the distribution within levels with conditional residuals |✓ residuals of the same RE level are approximately independent |
 
 _For models with covariance structures (temporal, spatial, phylogenetic)_, neither type is suitable as is: unconditional residuals still contain the fitted autocorrelation, and conditional residuals are too narrow and negatively autocorrelated, even if the model is correct. Use unconditional simulations with rotation instead, see section "Residual correlation structures" and the vignette "DHARMa for models with covariance structures".
 
@@ -365,31 +361,13 @@ If the model is correctly specified and the fitting procedure is unbiased (discl
 *Note:* Although unconditional residuals implicitly also test the normal distribution of the REs, it is probably not a bad idea to additionally check for normality of the RE distribution. As this is not based on quantile residuals, there is no special DHARMa function for this, so you should just extract the REs, and then run e.g. a Shapiro test.
 
 
-As of DHARMa 0.5.0, the **default is conditional simulation on all random effects of the fitted model**. Setting `simulateREs = "user-specified"` allows you to return to the previous DHARMa default, which used the respective default setting for the simulate function of your model class. Then, the `simulateResiduals` function allows users to pass on parameters to the simulate function of the fitted model object, using its respective syntax. It further allows specifying only a subset of random effects to be conditioned on, but note that this is not possible for all model classes (see table below). Conditional simulations are also currently not available for certain residual covariance structures (see section "Residual correlation structures") and some parts of glmmTMB models (see section "glmmTMB").
-
-Summary of the syntax for supported packages (this is only relevant for simulateREs = "user-specified"):
-
-|                    |                         |                              |                               |
-|:-------------------|:------------------------|:-----------------------------|:------------------------------|
-| **Package**        | **Unconditional**       | **Conditional on all REs**   |**Conditional on specific REs**|
-| lme4               | `re.form = NA` (default)| `re.form = NULL`             | `re.form = ~(1 | group)`      |
-| spaMM              | `re.form = NA` (default)| `re.form = NULL`             | not available                 |
-| glmmTMB            | `set_simcodes(model$obj, val = "random", terms = "ALL")`, then `simulate(model)` (default)| `set_simcodes(model$obj, val = "fix", terms = "ALL")`, then `simulate(model)` (only for the conditional model, and not for `rr()`, `propto()` or smooth terms; for random effects in `ziformula`, use `simulateREs = "conditional"`) | not available|
-| GLMMadaptive       | `new_RE = TRUE`         | default                      |not available|
-| mgcv               | not available           | default                      |not available|
-| brms                | new group levels, `sample_new_levels = "gaussian"` | `re_formula = NULL` (default)    | not available               |
-
-For lme4 up to version 2.1-0, conditioning on specific REs is only reliable if the re-simulated REs have more levels than the REs conditioned on; otherwise, they can be simulated with the variance of another RE (see <https://github.com/lme4/lme4/issues/1025>).
-
-
+As of DHARMa 0.5.0, the **default is conditional simulation on all random effects of the fitted model**. Setting `simulateREs = "user-specified"` allows you to return to the previous DHARMa default, which used the respective default setting for the simulate function of your model class. Then, the `simulateResiduals` function allows users to pass on parameters to the simulate function of the fitted model object, using its respective syntax. It further allows specifying only a subset of random effects to be conditioned on, but note that this is currently only possible for lme4 models (see the vignette "Supported packages", section "Conditioning on specific random effects"). Conditional simulations are also currently not available for certain residual covariance structures (see section "Residual correlation structures") and some parts of glmmTMB models (see the vignette "Supported packages").
 
 ### Integer treatment / randomization
 
-A third option is the treatment of integer responses. The background of this option is that, for integer-valued variables, some additional steps are necessary to make sure that the residual distribution becomes flat (essentially, we have to smooth away the integer nature of the data). The idea is explained in
+A third option is the treatment of integer responses. The background of this option is that, for integer-valued variables, some additional steps are necessary to make sure that the residual distribution becomes flat (essentially, we have to smooth away the integer nature of the data). The idea is explained in @dunn1996.
 
--   Dunn, P. K., and Smyth, G. K. (1996). Randomized quantile residuals. Journal of Computational and Graphical Statistics 5, 236-244.
-
-The default `method = "PIT"` draws each residual uniformly from the range of ranks that the observation could take among the simulated values (wider if simulated values are tied with it), so it does not need to know whether the response is integer-valued (see the definition of the residuals in the section "Motivation"). The old procedure, `method = "traditional"`, gives a message and is no longer recommended for `refit = FALSE`; models with `refit = TRUE` always use it. Only in these two cases does `integerResponse` matter. See `?simulateResiduals` and `?getQuantile` for details. Usually, these options should simply be kept at their defaults.
+The default `method = "PIT"` draws each residual uniformly from the range of ranks that the observation could take among the simulated values (wider if simulated values are tied with it), so it does not need to know whether the response is integer-valued (see the section "Exact definition and properties of the residuals"). The old procedure, `method = "traditional"`, gives a message and is no longer recommended for `refit = FALSE`; models with `refit = TRUE` always use it. Only in these two cases does `integerResponse` matter. See `?simulateResiduals` and `?getQuantile` for details. Usually, these options should simply be kept at their defaults.
 
 ### Calculating residuals for groups or subsets
 
@@ -495,15 +473,15 @@ All of these tests are included in the `testDispersion` function, see `?testDisp
 testDispersion(simulationOutput)
 ```
 
-**IMPORTANT INFO:** we have made extensive simulations (see [Leite M.S., Rettelbach, D. and Hartig, F. (2025)](https://ecoevorxiv.org/repository/view/10807/)), which have shown that the various tests have certain advantages and disadvantages. The figure below shows the general performance of the dispersion tests for Poisson and binomial models for: GLMs in general, GLMs with small sample size or intercept (“small data”), GLMMs with one random effect with few groups/levels, GLMMs with many groups/levels in a random effect, and computational time for calculating the test (speed). The symbols mean: “-” bad performance, “+” good performance, “++” very good performance.
+**IMPORTANT INFO:** we have made extensive simulations [see @leite2025], which have shown that the various tests have certain advantages and disadvantages. The figure below shows the general performance of the dispersion tests for Poisson and binomial models for: GLMs in general, GLMs with small sample size or intercept (“small data”), GLMMs with one random effect with few groups/levels, GLMMs with many groups/levels in a random effect, and computational time for calculating the test (speed). The symbols mean: “-” bad performance, “+” good performance, “++” very good performance.
 
 ![Table rating the simulation-based, nonparametric Pearson and parametric Pearson dispersion tests for GLMs, small-data GLMs, GLMMs with few or many random-effect groups, and speed.](testDispersion.jpeg){.center width="600"}
 
 The basic results are that:
 
--   In Leite et al., the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
+-   In @leite2025, the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
 -   Option 2, the parametric Pearson-chi2, is fast if Pearson residuals are available, but based on a naive expectation of residual degrees of freedom (df, counts RE as 1 df) and the test statistic is thus biased towards underdispersion for mixed-effects models. Similar to the df approximation, bias increases with the number of RE levels. When testing only for overdispersion (`alternative = "greater"`), this makes the test more conservative, but it also costs power.
--   The DHARMa default option 1 is fast and, PROVIDED that simulations are made conditional on the fitted REs, was only slightly less powerful than test 3 in Leite et al. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in Leite et al. were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
+-   The DHARMa default option 1 is fast and, PROVIDED that simulations are made conditional on the fitted REs, was only slightly less powerful than test 3 in @leite2025. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in @leite2025 were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
 
 **Note:** Conditional simulations are the default as of DHARMa v0.5.0. The problem with unconditional simulations is that they introduce additional variance in the simulated response by also re-simulating the lower-level stochastic process (random effects). This variability strongly reduces the power of the dispersion test. Re-simulating conditional on the fitted random effects acts only at the higher-level stochastic process, the distribution (e.g. Poisson or binomial proportion). As over/underdispersion is a problem at the distribution-level, conditional simulations are the more adequate basis for dispersion tests, and results in substantially higher test power and sensitivity.
 
@@ -1014,130 +992,9 @@ plot(res3)
 
 **Conclusions:** if you see overdispersion or a pattern after grouping, it highlights a model error that is structured by group. As the pattern usually highlights a model misfit, rather than a dispersion problem akin to what happens in an overdispersed binomial (which has major impacts on p-values and CIs), I view this binomial grouping pattern as less critical. Likely, most conclusions will not change if you ignore the problem. Nevertheless, you should try to understand the reason for it. When the group is spatial, it could be a sign of residual spatial autocorrelation which could be addressed by a spatial RE or a spatial model. When grouped by a continuous variable, it could be a sign of a nonlinear effect.
 
-# Supported packages and frameworks
+# References
 
-```{r child = "../man/rmd/supportedModels.Rmd"}
-```
-
-The following sections give further details for each package. The checks behind this support, and what was not checked, are documented for each package in the folder [Code/DHARMaPackageSupport](https://github.com/florianhartig/DHARMa/tree/master/Code/DHARMaPackageSupport) of the GitHub repository.
-
-## lme4
-
-Possible to condition on specific REs via re.form, see help of predict.merMod, simulate.merMod and ?simulateResiduals (for lme4 up to version 2.1-0, see the note in section "Conditional vs. unconditional simulations").
-
-## mgcv
-
-When using mgcv with DHARMa, it is highly recommended to also install mgcViz. Since version 0.4.5, this will allow DHARMa to use the simulate.gam function in mgcViz, which is more general than the default simulate function. For example, without mgcViz, it will not be possible to simulate from mgcv::gam objects fitted with extended families.
-
-Without mgcViz (or with `mgcViz = FALSE`), DHARMa uses the simulate function of the stats package, which works for standard families such as gaussian, poisson, binomial or Gamma; for other families, DHARMa stops with an error.
-
-For Gaussian `bam(rho = )` models with identity link, DHARMa simulates the AR1 errors itself. Use `rotation = "fitted"` to check whether they account for the autocorrelation (see `?getResponseCovariance`).
-
-Models with several linear predictors (a list of formulae, e.g. `gaulss()`) are supported for simulated residuals, but not with `refit = TRUE`. The fitted values used in the plots and tests are the first column of the predictions, which is the mean for `gaulss()` and `gammals()`, but the location parameter for e.g. `gevlss()` and `shash()`.
-
-## gamm4
-
-Models fitted with gamm4 return a list that contains an lme4 object under the name "mer". You can test this object like an lme4 model, so e.g. simulateResiduals(myGamm4Model\$mer). All remarks regarding lme4 objects apply.
-
-## glmmTMB
-
-glmmTMB is nearly fully supported since DHARMa 0.2.7 and glmmTMB 1.0.0; DHARMa 0.6.0 requires glmmTMB 1.1.10 or later. As of DHARMa 0.5.0 there is an implemented option to adjust whether simulations should be conditional on the fitted random effects or not by using the simulateREs argument in simulateResiduals. Conditional simulations are, however, not available for `propto()`, `rr()` and some other structures, e.g. `cs()` and the spatial structures `exp()` and `mat()`; if a random effect of the conditional or zero-inflation model has such a structure, DHARMa simulates all of them unconditionally, with a message. `ar1()` and `ou()` are simulated conditionally. Smooth terms such as `s(x)` are always re-simulated, so that correct models usually look wrong; a warning names alternatives, e.g. `mgcv::gam()`. Random effects in `ziformula` are treated like those of the conditional model. `equalto()` terms are always re-simulated, which is appropriate for a known sampling error, as in meta-analyses. Random effects in `dispformula` are always re-simulated, so that the residuals of a correct model can have different variances between groups, and tests can be significant for this reason, in particular with large groups or if a predictor varies between groups.
-
-For mixed models fitted with `REML = TRUE`, the population-level predictions of glmmTMB differ from those calculated with the estimated fixed effects ([glmmTMB issue #983](https://github.com/glmmTMB/glmmTMB/issues/983)). DHARMa uses these predictions as default predictor in `plotResiduals()` and `testQuantiles()` and in `testDispersion()`. The scaled residuals do not depend on them, except with `rotation = "fitted"` for models with a log link.
-
-## spaMM
-
-spaMM is supported by DHARMa since 0.2.1
-
-Conditioning on specific REs is not available: for models with several REs, a formula such as `re.form = ~(1 | group)` gives misleading residuals, because fitted and re-simulated REs are added (DHARMa gives a warning).
-
-## GLMMadaptive
-
-GLMMadaptive is supported by DHARMa since 0.3.4.
-
-Note that `mixed_model()` sorts the data by the grouping factor, and DHARMa residuals of GLMMadaptive models are returned in this sorted order. Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `group = ~g` in `recalculateResiduals()`) are taken in this order automatically (since DHARMa 0.6.0). If you supply predictors as vectors (e.g. `data$x`), sort your data by the grouping factor before fitting the model; otherwise, residuals and predictors are silently misaligned.
-
-## phylolm
-
-phylolm (version \>= 2.6.5) is supported by DHARMa since 0.4.7 for both model classes phylolm and phyloglm. phyloglm models with `method = "poisson_GEE"` are not supported (DHARMa stops with an error), because a GEE specifies no distribution to simulate from and phyloglm returns no simulations for this method. See also <https://github.com/florianhartig/DHARMa/issues/478>
-
-Note that phylolm orders the observations by the tip labels of the tree, and DHARMa residuals are returned in this order. As for GLMMadaptive, predictors given as formula are taken in this order automatically (since DHARMa 0.6.0); predictors given as vectors must be in the order of the tip labels.
-
-## mmrm
-
-Mixed models for repeated measures fitted with mmrm are supported since DHARMa 0.6.0. They have no random effects, but errors that are correlated between the visits of a subject. DHARMa simulates these errors from the fitted covariance (the `simulate()` function of mmrm simulates only missing responses and returns observed ones unchanged). As the residuals of a correct model are therefore correlated within subjects, use `rotation = "fitted"`:
-
-```{r, eval = FALSE}
-library(mmrm)
-fit = mmrm(FEV1 ~ RACE + SEX + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data)
-res = simulateResiduals(fit, rotation = "fitted")
-plot(res)
-plotResiduals(res, form = ~AVISIT)
-# autocorrelation in the order of the residuals, i.e. by subject and visit: compares mainly
-# consecutive visits of a subject, but also the last visit of a subject with the first of the next
-testTemporalAutocorrelation(res, time = 1:res$nObs)
-```
-
-The tests on rotated residuals are conservative, in particular for an unstructured covariance (`us()`), which fits every variance and correlation. They are most useful to check simpler structures such as `cs()` or `ar1()`; a wrong structure is mainly visible in the autocorrelation test and in the plot against the visits, and can be missed by the tests in `plot()`.
-
-Note that mmrm sorts the observations by subject and visit (for `sp_exp()` and `sp_gau()` only by subject, so that `time` in the test above must follow the times within subjects), and DHARMa residuals are returned in this order. As for GLMMadaptive, predictors given as formula are taken in this order automatically; predictors, groups and distance matrices given as vectors or matrices must be in this order, so use formulas, or sort the data by subject and visit before fitting the model.
-
-## phyr
-
-DHARMa residuals work with phyr, but the correct implementation is not fully tested as of DHARMa 0.4.2. See also <https://github.com/florianhartig/DHARMa/issues/235>
-
-## brms
-
-Simple brms models are supported as of DHARMa version 0.5.0. For models with censored responses (`cens()`), each censored observation is replaced by a random value that is simulated from the fitted model in its censoring region, because the simulations of brms are not censored. A misfit in the censored range of the response is therefore not visible. Combinations with `refit = TRUE` or autocorrelation terms are not supported (see `?simulateResiduals`, section "Supported model classes"). Note that the fitted values are the median of the population-level posterior prediction (`posterior_epred(re_formula = NA)`). See also vignette "DHARMa for Bayesians" and <https://github.com/florianhartig/DHARMa/issues/33>. Pearson residuals are not supported for brms models, so testDispersion with type = "PearsonChisq" or type = "partialRefit", or after simulateResiduals(refit = TRUE), will not work.
-
-## INLA and inlabru
-
-Models fitted with INLA (class `inla`) and inlabru (class `bru`) are supported as of DHARMa version 0.6.0, for one likelihood (`poisson`, `binomial`, `nbinomial`, `gaussian`, `zeroinflatedpoisson1`, `gamma` or `beta`) and models fitted with `control.compute = list(config = TRUE)`. As INLA has no `simulate()` function, DHARMa draws the linear predictor and the likelihood hyperparameters jointly from the posterior (`inla.posterior.sample()`) and simulates the observations from the likelihood. Simulations are therefore conditional on all latent effects, including parameter uncertainty; unconditional simulations, `refit = TRUE` and Pearson residuals are not available. The fitted values used in the plots and tests are population-level predictions (see `?getFitted`), because INLA's fitted values include the random effects, which makes correctly specified models look underdispersed. If the data are not a data.frame (e.g. given as a list or with `inla.stack()`), give predictors as vectors (e.g. `plotResiduals(res, dat$x)`). Other INLA models stop with an error; for these, simulations can be created by hand and read in with `createDHARMa()` (see below). See also <https://github.com/florianhartig/DHARMa/issues/341>.
-
-```{r, eval = FALSE}
-library(INLA)
-# dat: data.frame with columns count, x and group
-fit = inla(count ~ x + f(group, model = "iid"), family = "poisson", data = dat,
-           control.compute = list(config = TRUE))
-res = simulateResiduals(fit)
-plot(res)
-plotResiduals(res, form = ~x)
-```
-
-## Unsupported packages
-
-If confronted with an unsupported package, `DHARMa` will try to use standard S3 functions such as `coef()`, `simulate()` etc. to perform simulations. If no error occurs, a residual object will be calculated, and a warning will be provided that this package has not been checked for full functionality. In many cases, the results can be used though (but no guarantee, maybe check with null simulations if the results are OK). Other than that, see my general comments about [adding new R packages to DHARMa](https://github.com/florianhartig/DHARMa/blob/master/ADDING_PACKAGES.md)
-
-GEE models (e.g. `geepack::geeglm`) are not supported. For some families (e.g. Poisson, binomial), they run through DHARMa via inherited glm methods, but the simulations ignore the working correlation and the scale parameter. Plots of residuals against fitted values or predictors can show problems in the mean structure, but the tests assume independent data with the GLM dispersion and will therefore flag overdispersion and within-cluster correlation that the GEE accounts for. See <https://github.com/florianhartig/DHARMa/issues/339>.
-
-## Importing external simulations (e.g. from Bayesian software or unsupported packages)
-
-DHARMa can also import external simulations from a fitted model via `createDHARMa()`, which will be interesting for unsupported packages and for Bayesians.
-
-**Bayesians should note the extra Vignette on "DHARMa for Bayesians" regarding the interpretation of these residuals.**
-
-Here, an example for how to create simulations for a Poisson glm. Of course, it doesn't make sense to do this as glm is a supported model class, but you could do the same in case you want to check a model class that is currently not supported by `DHARMa`.
-
-```{r, eval = TRUE}
-testData = createData(sampleSize = 200, overdispersion = 0.5, family = poisson())
-fittedModel <- glm(observedResponse ~ Environment1, family = "poisson", 
-                   data = testData)
-
-simulatePoissonGLM <- function(fittedModel, n){
-  pred = predict(fittedModel, type = "response")
-  nObs = length(pred)
-  sim = matrix(nrow = nObs, ncol = n)
-  for(i in 1:n) sim[,i] = rpois(nObs, pred)
-  return(sim)
-}
-
-sim = simulatePoissonGLM(fittedModel, 100)
-
-DHARMaRes = createDHARMa(simulatedResponse = sim, 
-                         observedResponse = testData$observedResponse, 
-                         fittedPredictedResponse = predict(fittedModel, type = "response"), 
-                         integerResponse = TRUE)
-#plot(DHARMaRes, quantreg = FALSE)
-```
+::: {#refs}
+:::
 
 *Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*
