@@ -318,6 +318,8 @@ getFamily <- function (object, ...) {
 #'
 #' @note  The data is retrieved from the environment where the model was fit, which is usually your current environment. If you delete the data from the environment or change it after fitting the model this function will probably not work or get the wrong dataset, respectively. For models fitted without data argument, it stops with an error. For spaMM models, the data stored in the model object is returned (only the rows used in the fit, i.e. rows with NAs in model variables are removed).
 #'
+#' If 'lme4', 'nlme' or 'mgcv' are attached after DHARMa, `getData()` calls the function of the same name in 'nlme', which also works for the model classes supported by DHARMa. For models without a method in 'nlme', use `DHARMa::getData()`.
+#'
 #' @return the data used to fit the model, usually a data.frame.
 #'
 #' @example inst/examples/wrappersHelp.R
@@ -526,7 +528,17 @@ getFamily.default <- function (object,...){
   family(object)
 }
 
+# fixes #676 (getData() calls the generic of nlme if lme4, mgcv or nlme are attached after DHARMa); no default method and no
+# classes with methods in nlme or lme4, so that results of nlme::getData() for other models do not change. lm includes glm and gam, inla includes bru.
 #' @rdname getData
+#' @rawNamespace S3method(nlme::getData, lm, getData.default)
+#' S3method(nlme::getData, glmmTMB, getData.default)
+#' S3method(nlme::getData, MixMod, getData.default)
+#' S3method(nlme::getData, phylolm, getData.default)
+#' S3method(nlme::getData, phyloglm, getData.default)
+#' S3method(nlme::getData, HLfit, getData.HLfit)
+#' S3method(nlme::getData, brmsfit, getData.brmsfit)
+#' S3method(nlme::getData, inla, getData.inla)
 #' @export
 getData.default <- function (object,...){
   getCallArg(object, "data", "DHARMa::getData: cannot locate the original data of the fitted model, probably because you are fitting your model inside a function or without a data argument.")
@@ -963,6 +975,8 @@ getSimulations.HLfit <- function(object, nsim = 1, simulateREs = c("conditional"
 
   # user-specified (as before)
   if(simulateREs == "user-specified"){
+    re.form = list(...)$re.form
+    if(inherits(re.form, "formula") && length(all.vars(re.form)) > 0) warning("DHARMa: for spaMM models with several random effects, a formula in re.form gives misleading residuals, because fitted and re-simulated random effects are added. Please use simulateREs = \"conditional\" or \"unconditional\".")
     capture.output({out = simulate(object, nsim = nsim, ...)})
   }
 

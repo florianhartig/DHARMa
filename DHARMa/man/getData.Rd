@@ -31,6 +31,8 @@ Wrapper to get the data that was used to fit a model.
 }
 \note{
 The data is retrieved from the environment where the model was fit, which is usually your current environment. If you delete the data from the environment or change it after fitting the model this function will probably not work or get the wrong dataset, respectively. For models fitted without data argument, it stops with an error. For spaMM models, the data stored in the model object is returned (only the rows used in the fit, i.e. rows with NAs in model variables are removed).
+
+If 'lme4', 'nlme' or 'mgcv' are attached after DHARMa, \code{getData()} calls the function of the same name in 'nlme', which also works for the model classes supported by DHARMa. For models without a method in 'nlme', use \code{DHARMa::getData()}.
 }
 \examples{
 testData = createData(sampleSize = 400, family = gaussian())

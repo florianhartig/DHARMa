@@ -763,7 +763,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #' This function tests if a user-defined summary differs when applied to simulated / observed data.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param summary a function that can be applied to simulated / observed data. See examples below.
+#' @param summary a function that can be applied to simulated / observed data and returns one number. See examples below.
 #' @param alternative a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.
 #' @param plot whether to plot the simulated summary.
 #' @param methodName name of the test (will be used in plot).
@@ -792,9 +792,14 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 
   alternative <- match.arg(alternative)
 
+  # otherwise, e.g. summary = "mean" would call base::summary() for the observed data
+  if(!is.function(summary)) stop("DHARMa::testGeneric: summary must be a function, e.g. summary = mean.")
   observed = summary(simulationOutput$observedResponse)
 
   simulated = apply(simulationOutput$simulatedResponse, 2, summary)
+
+  values = c(observed, simulated)
+  if(length(observed) != 1 || length(values) != ncol(simulationOutput$simulatedResponse) + 1 || !(is.numeric(values) || is.logical(values))) stop("DHARMa::testGeneric: summary must return one number, e.g. summary = function(x) sum(x == 0).")
 
   p = getP(simulated = simulated, observed = observed, alternative = alternative)
 
@@ -823,7 +828,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' This function performs a standard test for temporal autocorrelation on the simulated residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param time time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended).
+#' @param time time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended). A factor is used in the order of its levels; numbers that are sorted as text (1, 10, 2, ...) cause an error.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see [lmtest::dwtest]).
 #' @param plot whether to plot output.
 #' @details The function performs a Durbin-Watson test on the uniformly scaled residuals, and plots the residuals against time. The DW test was originally designed for normal residuals. In simulations, I didn't see a problem with this setting though. The alternative is to transform the uniform residuals to normal residuals and perform the DW test on those.
@@ -856,6 +861,11 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 
   time = getPredictor(simulationOutput, time, "time")
   if(is.character(time)) stop("DHARMa::testTemporalAutocorrelation: time is a character vector, whose order is alphabetical. Please convert it, e.g. with as.numeric() or as.Date().")
+  if(is.factor(time)){ # e.g. factor(as.character(1:100)) has the levels 1, 10, 100, 11, ...
+    lev = levels(droplevels(time))
+    num = suppressWarnings(as.numeric(lev))
+    if(!anyNA(num) && is.unsorted(num) && !is.unsorted(lev)) stop("DHARMa::testTemporalAutocorrelation: time is a factor whose levels are numbers in alphabetical order (e.g. 1, 10, 2). Please convert it, e.g. with as.numeric(as.character(time)).")
+  }
   if(anyNA(time)) stop("DHARMa::testTemporalAutocorrelation: time contains NA values.")
 
   # actually not sure if this is neccessary for dwtest, but seems better to aggregate
@@ -893,8 +903,8 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #' This function performs a Moran's I test for distance-based spatial (or similar type) autocorrelation on the calculated quantile residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or via [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended).
-#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended).
+#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
+#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
 #' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative spatial autocorrelation (see [ape::Moran.I]).
 #' @param plot if TRUE, and if x and y is provided, plot the output (see details).
@@ -946,7 +956,12 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
   if(inherits(distMat, "dist")) distMat = as.matrix(distMat) # #612
 
   # if not provided, create distance matrix based on x and y
-  if(is.null(distMat)) distMat <- as.matrix(dist(cbind(x, y)))
+  if(is.null(distMat)){
+    # distances between factors are calculated from the level numbers, which is only correct if the levels increase in steps of 1
+    wrongLevels = function(z) is.factor(z) && !all(round(diff(suppressWarnings(as.numeric(levels(z)))), 8) %in% 1)
+    if(wrongLevels(x) || wrongLevels(y)) stop("DHARMa::testSpatialAutocorrelation: x or y is a factor whose levels are not numbers that increase in steps of 1. Please convert it, e.g. with as.numeric(as.character(x)).")
+    distMat <- as.matrix(dist(cbind(x, y)))
+  }
 
   # check for duplicates in x,y and distMat (off-diagonal zero values) (#73)
   testDistMat = distMat

@@ -407,6 +407,7 @@ test_that("getData works for brms models with a data expression (#621)", {
   testData = createData(sampleSize = 100, family = poisson())
   m = brms::brm(observedResponse ~ Environment1, data = testData[testData$Environment1 > 0, ], family = poisson, empty = TRUE)
   expect_equal(getData(m), testData[testData$Environment1 > 0, ])
+  expect_equal(do.call(nlme::getData, list(m), envir = baseenv()), getData(m)) # #676
   fitBrms = function(formula, data) brms::brm(formula, data = data, family = poisson, empty = TRUE)
   m = fitBrms(observedResponse ~ Environment1, testData)
   expect_error(getData(m), "cannot locate the original data")
@@ -426,7 +427,7 @@ test_that("brms: unsupported models, weights and draws give clear messages (#612
   expect_error(checkModel(brms::brm(brms::bf(brms::mvbind(y1, y2) ~ x) + brms::set_rescor(TRUE), data = d, empty = TRUE)), "multivariate")
   # empty models: the checks run before posterior_predict(), which then fails
   m = brms::brm(y | weights(w) ~ x, family = poisson, data = d, empty = TRUE)
-  expect_error(expect_warning(getSimulations(m, nsim = 2), "prior weights"))
+  expect_warning(expect_error(getSimulations(m, nsim = 2)), "prior weights")
   m = brms::brm(y ~ x, family = poisson, data = d, empty = TRUE)
   expect_error(getSimulations(m, nsim = 2, draw_ids = 1:2), "draw_ids and ndraws cannot be passed")
   expect_error(getSimulations(m, nsim = 2, ndraws = 2), "draw_ids and ndraws cannot be passed")

@@ -322,6 +322,8 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
     # matrix-valued terms: one column (e.g. scale(x)) as vector, several columns (e.g. poly(x, 2)) as the untransformed variable
     if(is.matrix(predictor)) predictor = if(ncol(predictor) == 1) as.vector(predictor) else eval(as.name(all.vars(expr)[1]), data, env)
     # fixes #640 (formula results of the wrong length gave NA predictors after grouping)
+    # other values, e.g. 0/1 or a factor, would be used as row indices
+    if(name == "sel" && !is.logical(predictor)) stop("DHARMa: the formula sel returned ", class(predictor)[1], " values. A formula for sel must return TRUE or FALSE for each observation, e.g. ~x > 0.", call. = FALSE)
     if(NROW(predictor) != original$nObs) stop("DHARMa: the formula ", name, " returned ", NROW(predictor), " values, but the model has ", original$nObs, " observations.",
       if(name == "sel") " A formula for sel must return TRUE or FALSE for each observation, e.g. ~x > 0." else " Objects in the formula that are not in the data of the model must have one value per observation.", call. = FALSE)
   }
