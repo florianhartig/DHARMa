@@ -950,6 +950,8 @@ getSimulations.HLfit <- function(object, nsim = 1, simulateREs = c("conditional"
 
   # user-specified (as before)
   if(simulateREs == "user-specified"){
+    re.form = list(...)$re.form
+    if(inherits(re.form, "formula") && length(all.vars(re.form)) > 0) warning("DHARMa: for spaMM models with several random effects, a formula in re.form gives misleading residuals, because fitted and re-simulated random effects are added. Please use simulateREs = \"conditional\" or \"unconditional\".")
     capture.output({out = simulate(object, nsim = nsim, ...)})
   }
 

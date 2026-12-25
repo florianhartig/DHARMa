@@ -48,7 +48,7 @@ simulationOutput2 <- simulateResiduals(fittedModel = fittedModel,
                                        simulateREs = "unconditional")
 plot(simulationOutput2, quantreg = FALSE)
 
-# simulate residuals user-specified using lme4 syntax (e.g. conditional only on a specific RE)
+# simulate residuals user-specified using lme4 syntax (here conditional on the RE group)
 simulationOutput3 <- simulateResiduals(fittedModel = fittedModel,
                                        simulateREs = "user-specified",
                                        re.form = ~(1|group))
