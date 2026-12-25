@@ -403,7 +403,7 @@ Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `x = ~x, y
 
 ### Reproducibility notes, random seed and random state
 
-As DHARMa uses simulations to calculate the residuals, a naive implementation of the algorithm would mean that residuals would look slightly different each time a DHARMa calculation is executed. This might both be confusing and bear the danger that a user would run the simulation several times and take the result that looks better (which would amount to multiple testing / p-hacking). By default, DHARMa therefore fixes the random seed to the same value every time a simulation is run, and afterwards restores the random state to the old value. This means that you will get exactly the same residual plot each time. If you want to avoid this behavior, for example for simulation experiments on DHARMa, use `seed = NULL` -\> no seed set, but random state will be restored, or `seed = FALSE` -\> no seed set, and random state will not be restored. Whether or not you fix the seed, the setting for the random seed and the random state are stored in
+As DHARMa uses simulations to calculate the residuals, a naive implementation of the algorithm would mean that residuals would look slightly different each time a DHARMa calculation is executed. This might both be confusing and bear the danger that a user would run the simulation several times and take the result that looks better (which would amount to multiple testing / p-hacking). By default, DHARMa therefore fixes the random seed to the same value every time a simulation is run, and afterwards restores the random state to the old value. This means that you will get exactly the same residual plot each time. If you want to avoid this behavior, for example for simulation experiments on DHARMa, use `seed = NULL` -\> no seed set, but random state will be restored, or `seed = FALSE` -\> no seed set, and random state will not be restored. Tests and plots of a DHARMa object also give the same result each time and do not change the random state. Whether or not you fix the seed, the setting for the random seed and the random state are stored in
 
 ```{r, eval = FALSE}
 simulationOutput$randomState
@@ -628,6 +628,7 @@ Note again that the residual values are scaled between 0 and 1. If you plot the 
 Here an example with a missing quadratic effect in the model and 2 predictors
 
 ```{r}
+set.seed(3)
 testData = createData(sampleSize = 200, intercept = 1, fixedEffects = c(1,2),
                       overdispersion = 0, family = poisson(), 
                       quadraticFixedEffects = c(-3,0))

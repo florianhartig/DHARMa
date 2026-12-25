@@ -162,6 +162,9 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
     # p-values from a calibrated test instead of the qgam summaries, fixes #185 (too many rejections under H0)
     pval = quantileScoreTest(dat$res, dat$pred, quantiles)
 
+    # fixes #619 (qgam draws random numbers; user's random state restored)
+    randomState = getRandomState(123)
+    on.exit(randomState$restoreCurrent())
     quantileFits <- list()
     predictions = data.frame(pred = sort(dat$pred))
     predictions = cbind(predictions, matrix(ncol = 2 * length(quantiles),
@@ -305,6 +308,8 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 #'
 #' For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations and the observed data, so that observed and simulated data are treated alike. It should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). If only few outliers are expected (see above), it is conservative and can have much less power than the binomial test. Because of the high runtime, type = "default" does not use it when nObs > 500.
 #'
+#' The bootstrap uses a fixed random seed and restores the random state of the session, so repeated calls give the same result. To see the Monte Carlo error, repeat [simulateResiduals] with different seeds.
+#'
 #' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 #'
 #' Note that for type = "bootstrap", the reported confidence interval is the 2.5% - 97.5% quantile range of the outlier frequencies simulated under H0, not a confidence interval for the observed outlier frequency.
@@ -391,6 +396,10 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 
     frequBoot <- rep(NA, nBoot)
 
+    # randomization of discrete responses with a fixed seed, user's random state restored (#619)
+    # not 123, which would repeat the random numbers of simulations created after set.seed(123)
+    randomState = getRandomState(619)
+    on.exit(randomState$restoreCurrent())
     for (i in 1:nBoot){
 
       # simulation i against the other nSim - 1 simulations and the observed data, i.e. against
