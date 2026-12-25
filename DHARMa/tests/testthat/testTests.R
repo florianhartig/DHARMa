@@ -619,7 +619,7 @@ test_that("simulateLRT: failed refits are removed with a warning, all failed sto
   })
   expect_warning(res <- simulateLRT(m0, m1, n = 12, plot = FALSE), "4 of 12 refits failed.*refit failed")
   expect_equal(sum(is.na(res$simulatedLR)), 4)
-  expect_equal(res$p.value, mean(res$simulatedLR[!is.na(res$simulatedLR)] >= res$observedLRT))
+  expect_equal(res$p.value, (sum(res$simulatedLR[!is.na(res$simulatedLR)] >= res$observedLRT) + 1) / 9) # 8 successful refits
   expect_false(is.na(res$p.value))
 
   local_mocked_bindings(getRefit = function(object, newresp, ...) stop("refit failed"))
@@ -668,4 +668,19 @@ test_that("testQuantiles with rank = TRUE and a predictor with few distinct valu
   msg = capture.output(out <- testQuantiles(res, predictor = z, plot = FALSE), type = "message")
   expect_false(any(grepl("qgam", msg)))
   expect_false(is.na(out$p.value))
+})
+
+test_that("getP gives the exact Monte Carlo p-value (b + 1) / (nSim + 1)", {
+  simulated = 1:9
+  expect_equal(DHARMa:::getP(simulated, 10, "greater"), 1/10)
+  expect_equal(DHARMa:::getP(simulated, 10, "less"), 1)
+  expect_equal(DHARMa:::getP(simulated, 10, "two.sided"), 2/10)
+  expect_equal(DHARMa:::getP(simulated, 5, "greater"), 6/10) # ties count as at least as extreme
+  expect_equal(DHARMa:::getP(simulated, 5, "two.sided"), 1)
+  expect_true(is.na(DHARMa:::getP(numeric(0), 5, "two.sided")))
+  # under H0 (continuous statistic), the rejection rate at alpha = 0.05 is at most 0.05 (b / nSim gave 2/30)
+  set.seed(123)
+  p = replicate(4000, {x = rnorm(30); DHARMa:::getP(x[-1], x[1], "greater")})
+  expect_lte(mean(p <= 0.05), 0.05 + 2 * sqrt(0.05 * 0.95 / 4000))
+  expect_true(all(p > 0))
 })

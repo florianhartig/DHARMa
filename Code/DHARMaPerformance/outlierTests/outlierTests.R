@@ -7,15 +7,17 @@
 #   - the bootstrap (type = "bootstrap"), which compares each of nBoot simulations
 #     with the other nSim - 1 simulations (DHARMa >= 0.6.0),
 #   - the bootstrap of DHARMa <= 0.5.1, which resampled nSim simulations with
-#     replacement (re-implemented below, applied to the current residuals),
+#     replacement (re-implemented below, applied to the current residuals, with the
+#     p-value b / nBoot of DHARMa <= 0.5.1),
 # and the mean outlier frequency against its expectation 2 / (nSim + 1).
 #
 # Run from the package folder of DHARMa >= 0.6.0 (branch i653-pitCalibration or later):
 #   Rscript ../Code/DHARMaPerformance/outlierTests/outlierTests.R
 # Results: outlierTests.csv (committed), outlierTests.rds (raw p-values, not committed).
 # Run time about 30-60 min with 6 cores.
-# Results in the csv: DHARMa 0.5.2 (development version of 0.6.0, branch i653-pitCalibration, PR #658), R 4.6.2; seeds are
-# set per replicate in the script.
+# Results in the csv: DHARMa 0.6.0 (development version, PR #691, getP() with
+# p-value (b + 1) / (nBoot + 1)), R 4.6.2; seeds are set per replicate in the script. Only
+# rejBootstrap changed against the first run (DHARMa 0.5.2, branch i653-pitCalibration, PR #658).
 
 library(parallel)
 nCores = 6
@@ -43,7 +45,8 @@ simulateScenario = function(s, seed){
       mean(DHARMa:::isOutlier(res, nSim, "both"))
     })
     observed = mean(DHARMa:::isOutlier(d$scaledResiduals, nSim, "both"))
-    c(p = DHARMa:::getP(freq, observed, "two.sided"), expected = mean(freq))
+    # p-value b / nBoot of DHARMa <= 0.5.1 (getP() uses (b + 1) / (nBoot + 1) since 0.6.0)
+    c(p = min(min(mean(freq <= observed), mean(freq >= observed)) * 2, 1), expected = mean(freq))
   }
 
   if(s$refit){
