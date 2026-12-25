@@ -308,13 +308,26 @@ test_that("testOutliers", {
   tiesNA = suppressMessages(createDHARMa(simsNA, obs / 2, fittedPredictedResponse = rep(1.5, 200), method = "traditional"))
   expect_false(is.na(testOutliers(tiesNA, plot = F, nBoot = 10)$p.value))
 
-  # bootstrap expectation without resampling bias: for continuous responses and
-  # nBoot = nSim, each row has exactly 2 outliers among the nSim simulations; rescaled
-  # to nSim + 1 values, the expectation is exactly 2 / (nSim + 1) (#653)
+  # bootstrap expectation without resampling bias: for continuous responses, each row has exactly
+  # 2 outliers among the nSim + 1 observed and simulated values (#653)
   cont = createDHARMa(matrix(rnorm(200 * 50), 200), rnorm(200), fittedPredictedResponse = rep(0, 200))
   x = testOutliers(cont, type = "bootstrap", nBoot = 50, plot = F)
-  expect_equal(as.numeric(sub(".*expected: ([^ ]+) .*", "\\1", names(x$estimate))), 2 / 51)
+  expect_equal(as.numeric(sub(".*expected: ([^ ]+) .*", "\\1", names(x$estimate))), (2 - unname(x$estimate)) / 50)
 
+  # one outlier is not significant if many simulations also have one (ties were lost)
+  sims = matrix(rnorm(20 * 100), 20)
+  one = suppressMessages(createDHARMa(sims, c(10, rowMeans(sims)[-1])))
+  x = testOutliers(one, type = "bootstrap", alternative = "greater", plot = F)
+  expect_equal(unname(x$statistic), 1)
+  expect_gt(x$p.value, 0.1)
+})
+
+test_that("testDispersion is not significant if observed and many simulated data contain no events", {
+  set.seed(123)
+  sims = matrix(rbinom(100 * 250, 1, 0.01), 100)
+  noEvents = createDHARMa(sims, rep(0, 100), fittedPredictedResponse = rep(0.01, 100), integerResponse = TRUE)
+  expect_gt(mean(colSums(sims) == 0), 0.2)
+  expect_gt(testDispersion(noEvents, plot = FALSE)$p.value, 0.4)
 })
 
 

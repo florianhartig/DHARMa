@@ -84,7 +84,7 @@ Wrapper to simulate from a fitted model.
 \details{
 The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way. The supported model classes and their simulation options (incl. prior weights) are listed in \link{simulateResiduals}.
 
-One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects. The setting "unconditional" re-simulates all REs.
+One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects (for exceptions, e.g. in glmmTMB models, see \link{simulateResiduals}). The setting "unconditional" re-simulates all REs.
 
 With simulateREs = "user-specified", users can supply additional parameters to the simulate function of the respective model class and thus condition on specific REs or structures. The exact behavior will depend on the regression package. For details, please see vignette, or consult the help of the different packages. If choosing simulateREs = "user-specified" with no additional parameters, the default simulation function of the respective regression package is used. This corresponds to the DHARMa behavior prior to 0.5.0.
 

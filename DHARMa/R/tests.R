@@ -298,7 +298,7 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 #'
 #' The binomial test considers that under the null hypothesis that the model is correct (i.e. observations and simulations come from the same distribution), the probability that a given observation is higher (lower) than all simulations is 1/(nSim + 1), so that the number of outliers is binomially distributed. This expectation is exact for continuous responses, for PIT residuals (also of discrete responses, because ties are broken at random, see [getQuantile]), and for integer-valued responses with method = "traditional" (because of the randomization of integer values). It does not hold for method = "traditional" with discrete non-integer responses (duplicate non-integer values in the simulations), because observations tied with the smallest or largest simulations are not counted as outliers, so that the binomial test finds too few outliers. For fitted models (and refit = TRUE), the expectation is approximate, and the test is usually slightly conservative. If only few outliers are expected (nObs * 2/(nSim + 1) below about 2, e.g. nObs = 200 with nSim = 250), the two-sided binomial test is conservative and has little power, also for a correct model with known parameters.
 #'
-#' For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations. Because the null distribution is estimated from the simulations, the bootstrap test is only approximate, so it should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). Because of the high runtime, type = "default" does not use it when nObs > 500.
+#' For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations and the observed data, so that observed and simulated data are treated alike. It should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). If only few outliers are expected (see above), it is conservative and can have much less power than the binomial test. Because of the high runtime, type = "default" does not use it when nObs > 500.
 #'
 #' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 #'
@@ -325,6 +325,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
   simulationOutput = ensureDHARMa(simulationOutput, convert = "Model")
 
   simResp = if(isTRUE(simulationOutput$refit)) simulationOutput$refittedResiduals else simulationOutput$simulatedResponse
+  obsResp = if(isTRUE(simulationOutput$refit)) simulationOutput$fittedResiduals else simulationOutput$observedResponse
 
   # the binomial expectation is exact except for traditional residuals with duplicated
   # non-integer simulated values, which getQuantile() does not randomize (#653)
@@ -387,16 +388,15 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 
     for (i in 1:nBoot){
 
-      # simulation i against the other nSim - 1 simulations; resampling nSim of them
-      # with replacement overestimated the outlier frequency under H0 (#653)
+      # simulation i against the other nSim - 1 simulations and the observed data, i.e. against
+      # nSim values, as for the observed data; resampling the simulations with replacement
+      # overestimated the outlier frequency under H0 (#653)
       # messages about duplicated values were already shown when the residuals were created
-      residuals <- suppressMessages(getQuantile(simulations = simResp[, -i, drop = FALSE],
+      residuals <- suppressMessages(getQuantile(simulations = cbind(simResp[, -i], obsResp),
                                                 observed = simResp[,i],
                                                 integerResponse = resInteger,
                                                 method = resMethod))
-
-      # rescaled from the expectation with nSim - 1 simulations to nSim simulations (#653)
-      frequBoot[i] = mean(isOutlier(residuals, nSim - 1, margin)) * nSim / (nSim + 1)
+      frequBoot[i] = mean(isOutlier(residuals, nSim, margin))
     }
     # simulations with NA values (e.g. failed refits) give no bootstrap value
     frequBoot = frequBoot[!is.na(frequBoot)]
@@ -565,9 +565,9 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' **Important:** for either refit = TRUE or FALSE, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). Conditional simulations are the default; compared with unconditional simulations, they substantially increase the power and sensitivity of the dispersion test (for details see [simulateResiduals] and the DHARMa vignette). For mixed models, type = "partialRefit" usually has more power than either (see below).
 #'
-#' If refit = FALSE, the function uses [testGeneric] to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see [getFittedResponse]), i.e. for binomial models with more than one trial, the expected number of successes; and the mean simulated value of each observation (for the simulated residuals, the mean of the other simulations). The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
+#' If refit = FALSE, the function uses [testGeneric] to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see [getFittedResponse]), i.e. for binomial models with more than one trial, the expected number of successes; and the mean of the observed and all simulated values of each observation. The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 #'
-#' For mixed models, fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, the observed residuals would contain more random-effect variance than the simulated ones, and correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations with lme4, glmmTMB, spaMM and mgcv models (for lme4 with up to 1000 groups), false positive rates were at or below the nominal level. The test is, however, often conservative for mixed models (p-values of correctly specified models tend to be too large, e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups; an exception were negative binomial GLMMs) and therefore has less power than type = "partialRefit" (recommended for a more powerful test), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. With rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1) and many groups (e.g. 1000 or more), correctly specified models can still be flagged as overdispersed; in this case, use type = "partialRefit", except for binary data with very few observations per group (see below). For models without random effects, the mean of the simulations is approximately equal to the fitted values, and results change only slightly.
+#' For mixed models, fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, the observed residuals would contain more random-effect variance than the simulated ones, and correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations with lme4, glmmTMB, spaMM and mgcv models (without zero-inflation; for lme4 with up to 1000 groups), false positive rates were at or below the nominal level. The test is, however, often conservative for mixed models (p-values of correctly specified models tend to be too large, e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups; an exception were negative binomial GLMMs) and therefore has less power than type = "partialRefit" (recommended for a more powerful test), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. glmmTMB models with random effects in `ziformula` and many groups, in particular small ones, are often flagged as underdispersed even if they are correct; use `alternative = "greater"` to test them for overdispersion. With rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1) and many groups (e.g. 1000 or more), correctly specified models can still be flagged as overdispersed; in this case, use type = "partialRefit", except for binary data with very few observations per group (see below). For models without random effects, the mean of the simulations is approximately equal to the fitted values, and results change only slightly.
 #'
 #' **Simulation-based dispersion test with partial refits (type == "partialRefit")**
 #'
@@ -587,7 +587,7 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' @note With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see [simulateResiduals]). This changes the results of the dispersion tests for mixed models.
 #'
-#' With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
+#' With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the average of fittedPredictedResponse and the mean of the observed and simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
 #'
 #' @author Florian Hartig
 #' @references Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalized linear mixed-effects models: a methods comparison and practical guide for ecologists. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.
@@ -609,12 +609,11 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
 
     if(type == "DHARMa" && simulationOutput$refit == FALSE){
 
-      # fixes #663 (centre between fitted values and the mean of the simulations, which are conditional on the shrunk REs of mixed models)
+      # fixes #663 (centre between fitted values and the mean of the data, because the simulations are conditional on the shrunk REs of mixed models)
+      # the mean is taken over observed and simulated data, so that observed and simulated data are treated alike and ties are kept (otherwise false positives for rare events or many observations)
       sim = simulationOutput$simulatedResponse
-      fitted = (simulationOutput$fittedPredictedResponse + rowMeans(sim)) / 2
+      fitted = (simulationOutput$fittedPredictedResponse + rowMeans(cbind(simulationOutput$observedResponse, sim), na.rm = TRUE)) / 2
       expectedVar = sd(sim)^2
-      # centres each simulation at (fitted + mean of the other simulations) / 2; a simulation included in the mean would deflate its residual and inflate the statistic by about 1/nSim
-      simulationOutput$simulatedResponse = sim + (sim - rowMeans(sim)) / (2 * (ncol(sim) - 1))
       spread <- function(x) var(x - fitted) / expectedVar
       out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via variance of residuals fitted vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
       out$data.name = data.name

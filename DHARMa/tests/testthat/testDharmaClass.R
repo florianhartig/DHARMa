@@ -152,3 +152,27 @@ test_that("createDHARMa and recalculateResiduals: random draws in the arguments 
   s2 = suppressMessages(recalculateResiduals(sim, sel = sample(40, 20)))
   expect_false(identical(s1$scaledResiduals, s2$scaledResiduals))
 })
+
+test_that("randomization is independent of data simulated with the same seed", {
+  # runif() after set.seed(123) gave the predictor and the randomization of the residuals
+  set.seed(123)
+  n = 1000
+  x = runif(n)
+  g = rep(1:n, 2)
+  res = createDHARMa(matrix(rpois(2 * n * 50, 1), 2 * n), rpois(2 * n, 1), fittedPredictedResponse = rep(1, 2 * n), integerResponse = TRUE)
+  expect_lt(abs(cor(residuals(recalculateResiduals(res, sel = 1:n)), x)), 0.13)
+  expect_lt(abs(cor(residuals(recalculateResiduals(res, group = g)), x)), 0.13)
+  expect_lt(abs(cor(residuals(res)[1:n], x)), 0.13)
+
+  # seed = FALSE: a new randomization in each call
+  create = function(seed) residuals(createDHARMa(res$simulatedResponse, res$observedResponse, fittedPredictedResponse = rep(1, 2 * n), seed = seed))
+  recalculate = function(seed) residuals(recalculateResiduals(res, group = g, seed = seed))
+  expect_false(identical(create(FALSE), create(FALSE)))
+  expect_false(identical(recalculate(FALSE), recalculate(FALSE)))
+  # seed = NULL: the random state is restored
+  state = .Random.seed
+  create(NULL)
+  expect_identical(.Random.seed, state)
+  recalculate(NULL)
+  expect_identical(.Random.seed, state)
+})

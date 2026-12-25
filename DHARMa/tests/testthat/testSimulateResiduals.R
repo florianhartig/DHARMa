@@ -367,6 +367,69 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
 })
 
 
+test_that("glmmTMB: which random effects are kept in conditional simulations (#700)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d = data.frame(g = factor(rep(1:10, each = 30)))
+  re = seq(-2, 2, length.out = 10)[d$g]
+  d$count = rpois(300, 3) * rbinom(300, 1, plogis(re))
+  d$y = rnorm(300)
+  zerosPerGroup = function(...) tapply(rowMeans(getSimulations(fitZi, nsim = 100, ...) == 0), d$g, mean)
+  controls = list(glmmTMB::glmmTMBControl())
+  if("use_rtmb" %in% names(formals(glmmTMB::glmmTMBControl)) && nzchar(system.file(package = "RTMB"))) controls[[2]] = glmmTMB::glmmTMBControl(use_rtmb = TRUE)
+
+  for(control in controls){
+    fitZi = glmmTMB::glmmTMB(count ~ 1, ziformula = ~ 1 + (1 | g), family = poisson, data = d, control = control)
+    before = fitZi$obj$env$data
+    expect_gt(cor(zerosPerGroup(), tapply(d$count == 0, d$g, mean)), 0.9)
+    # the model object is restored, also the copy of the data used by RTMB
+    expect_identical(fitZi$obj$env$data, before)
+    if(!is.null(fitZi$obj$env$rtmb_data_env)) expect_identical(fitZi$obj$env$rtmb_data_env$d, before)
+    # unconditional: no differences between groups
+    expect_lt(diff(range(zerosPerGroup(simulateREs = "unconditional"))), 0.3)
+  }
+
+  # structures without conditional simulations: unconditional simulations with a message, in all parts of the model
+  d$dummy = 1
+  d$t = factor(rep(1:3, 100))
+  C = diag(0.5, 10) + 0.5
+  dimnames(C) = list(1:10, 1:10)
+  fit = suppressWarnings(glmmTMB::glmmTMB(count ~ 1, ziformula = ~ 1 + propto(0 + g | dummy, C), family = poisson, data = d))
+  expect_message(getSimulations(fit), "propto")
+  fit = suppressWarnings(glmmTMB::glmmTMB(count ~ 1, ziformula = ~ 1 + cs(0 + t | g), family = poisson, data = d))
+  expect_message(getSimulations(fit), "certain")
+  if(packageVersion("glmmTMB") >= "1.1.14"){
+    # meta-analysis: the study effects are kept, the known sampling error in equalto() is re-simulated
+    meta = data.frame(study = factor(rep(1:10, each = 4)), obs = factor(1:40), dummy = 1)
+    meta$y = seq(-3, 3, length.out = 10)[meta$study] + rnorm(40, sd = 0.5)
+    V = diag(0.25, 40)
+    dimnames(V) = list(1:40, 1:40)
+    fit = suppressWarnings(glmmTMB::glmmTMB(y ~ 1 + (1 | study) + equalto(0 + obs | dummy, V), dispformula = ~0, data = meta))
+    expect_no_message({sims = getSimulations(fit, nsim = 200)})
+    expect_gt(cor(rowMeans(sims), ave(meta$y, meta$study)), 0.95)
+    expect_equal(mean(apply(sims, 1, sd)), 0.5, tolerance = 0.1)
+  }
+  # random effects in dispformula are always re-simulated
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ 1, dispformula = ~ 1 + (1 | g), data = transform(d, y = y * exp(re))))
+  sims = lapply(c("conditional", "unconditional"), function(x){ set.seed(1); getSimulations(fit, nsim = 5, simulateREs = x) })
+  expect_identical(sims[[1]], sims[[2]])
+  # rr() terms were simulated without their loadings
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ rr(0 + t | g, 1), data = d))
+  expect_message(getSimulations(fit), "rr()", fixed = TRUE)
+  # smooth terms are always re-simulated, in all parts of the model
+  d$x = rnorm(300)
+  assign("d", d, envir = globalenv()) # predict() of glmmTMB does not find local data for models with smooth terms
+  on.exit(rm("d", envir = globalenv()))
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ s(x), data = d))
+  expect_warning(simulateResiduals(fit, n = 10), "smooth terms")
+  expect_warning(simulateResiduals(fit, n = 2, refit = TRUE), "smooth terms")
+  fit = suppressWarnings(glmmTMB::glmmTMB(count ~ 1, ziformula = ~ s(x), family = poisson, data = d))
+  expect_warning(simulateResiduals(fit, n = 10), "smooth terms")
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ 1 + (1 | g), dispformula = ~ s(x), data = d))
+  expect_warning(simulateResiduals(fit, n = 10), "smooth terms")
+})
+
+
 test_that("refit = TRUE: failed refits are not counted as duplicate parameter estimates (#592)", {
   set.seed(1)
   testData = createData(sampleSize = 50, family = poisson())

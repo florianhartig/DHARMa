@@ -83,6 +83,10 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   out$fittedModel = fittedModel
   out$modelClass = class(fittedModel)[1]
 
+  # smooth terms are random effects without "|" in their name
+  if(inherits(fittedModel, "glmmTMB") && any(!grepl("|", unlist(lapply(fittedModel$obj$env$data[c("terms", "termszi", "termsdisp")], names)), fixed = TRUE)))
+    warning("DHARMa: glmmTMB cannot keep smooth terms such as s(x) in simulations. They are re-simulated, so that residuals and tests usually indicate problems also for correct models. Alternatives: refit the model with mgcv::gam(), if mgcv supports it; or simulate new responses from the fitted distribution, with the means from predict(), and use createDHARMa(); or, for Gaussian models without smooth terms in dispformula, use simulateREs = \"unconditional\" and rotation = \"fitted\".")
+
   out$additionalParameters = list(...)
 
   out$nObs = nobs(fittedModel)
@@ -322,6 +326,10 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     out$fittedPredictedResponse = aggregateByGroup(simulationOutput$fittedPredictedResponse)
     out$simulatedResponse = apply(simulationOutput$simulatedResponse, 2,
                                   aggregateByGroup) # fixes #610 (also for refit = TRUE)
+
+    # own seed for the randomization, as in simulateResiduals() and createDHARMa()
+    quantileState = getRandomState(sample.int(.Machine$integer.max, 1))
+    on.exit(quantileState$restoreCurrent(), add = TRUE, after = FALSE)
 
     if (simulationOutput$refit == FALSE){
 
