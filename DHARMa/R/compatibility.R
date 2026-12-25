@@ -78,7 +78,7 @@ checkModel <- function(fittedModel, stop = FALSE){
 #' returns a list of supported model classes
 #'
 #' @keywords internal
-getPossibleModels <- function(){c("lm", "glm", "negbin", "lmerMod", "lmerModLmerTest", "glmerMod", "gam", "bam", "glmmTMB", "HLfit", "MixMod", "phylolm", "phyloglm", "brmsfit", "inla", "bru")}
+getPossibleModels <- function(){c("lm", "glm", "negbin", "lmerMod", "lmerModLmerTest", "glmerMod", "gam", "bam", "glmmTMB", "HLfit", "MixMod", "phylolm", "phyloglm", "mmrm", "brmsfit", "inla", "bru")}
 
 
 weightsWarning = "Model was fit with prior weights. These will be ignored in the simulation. See ?getSimulations for details."
@@ -542,6 +542,7 @@ getFamily.default <- function (object,...){
 #' S3method(nlme::getData, MixMod, getData.default)
 #' S3method(nlme::getData, phylolm, getData.default)
 #' S3method(nlme::getData, phyloglm, getData.default)
+#' S3method(nlme::getData, mmrm, getData.default)
 #' S3method(nlme::getData, HLfit, getData.HLfit)
 #' S3method(nlme::getData, brmsfit, getData.brmsfit)
 #' S3method(nlme::getData, inla, getData.inla)
@@ -751,6 +752,9 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
 
 # TRUE for bam(rho = ) models with AR1 errors, i.e. Gaussian with identity link
 hasAR1Errors <- function(object) inherits(object, "bam") && isTRUE(object$AR1.rho != 0) && object$family$family == "gaussian" && object$family$link == "identity"
+
+# models whose errors are correlated and always simulated with this correlation (no random effects involved, #358, #671)
+hasCorrelatedErrors <- function(object) inherits(object, "mmrm") || hasAR1Errors(object)
 
 # number of the AR1 series of each observation of a bam(rho = ) model; a new series starts at each TRUE of AR.start
 getAR1Series <- function(object){
@@ -1176,12 +1180,12 @@ getSimulations.phylolm <- function(object, nsim = 1, simulateREs = c("conditiona
 #' @export
 getRefit.phylolm <- function(object, newresp, ...){
   refitData = getRefitData(object, newresp)
-  updatePhylo(object, formula = refitData$formula, data = refitData$data, ...)
+  updateFittedCall(object, formula = refitData$formula, data = refitData$data, ...)
 }
 
 # fixes #478 (models fitted inside a function): update() would evaluate the call outside that function. The arguments
-# of the call (tree, data, model, ...) are therefore located as in getData() and evaluated in a new environment.
-updatePhylo <- function(object, ...){
+# of the call (e.g. tree, covariance, data) are therefore located as in getData() and evaluated in a new environment.
+updateFittedCall <- function(object, ...){
   call = getCall(object)
   args = list(...)
   vals = list()
@@ -1304,6 +1308,63 @@ getFamily.phyloglm <- function (object,...){
   return(out)
 }
 
+
+
+####### mmrm #########
+
+# mmrm sorts the observations by subject and, except for spatial structures, by visit. All methods return this order,
+# which is also the order of model.frame(), fitted() and residuals(), but not of predict() and simulate() (#358)
+
+# observations, not subjects as in logLik() of mmrm
+#' @exportS3Method stats::nobs
+nobs.mmrm <- function(object, ...) nrow(model.frame(object))
+
+#' @rdname getFamily
+#' @export
+getFamily.mmrm <- function(object, ...) gaussian()
+
+#' @rdname getFitted
+#' @export
+getFitted.mmrm <- function(object, ...) as.vector(fitted(object))
+
+# covariance of the errors per subject: list with the observations i of the subject and their covariance matrix V
+getMmrmCovariances <- function(object){
+  mf = model.frame(object)
+  parts = object$formula_parts
+  covs = mmrm::component(object, "varcor") # a list for models with one covariance matrix per group
+  lapply(split(seq_len(nrow(mf)), mf[[parts$subject_var]], drop = TRUE), function(i){
+    v = if(is.list(covs)) covs[[as.character(mf[i[1], parts$group_var])]] else covs
+    if(parts$is_spatial){ # v contains the variance and the covariance at distance 1
+      d = as.matrix(stats::dist(mf[i, parts$visit_var]))
+      v = v[1, 1] * (v[1, 2] / v[1, 1])^(if(parts$cov_type == "sp_gau") d^2 else d)
+    } else {
+      visit = as.integer(mf[i, parts$visit_var])
+      v = v[visit, visit, drop = FALSE]
+    }
+    list(i = i, V = v / sqrt(outer(object$weights[i], object$weights[i])))
+  })
+}
+
+#' @rdname getSimulations
+#' @export
+getSimulations.mmrm <- function(object, nsim = 1, simulateREs = c("conditional", "unconditional", "user-specified"), type = c("normal", "refit"), ...){
+  type <- match.arg(type)
+  simulateREs <- match.arg(simulateREs) # no effect
+  # #358: simulate.mmrm() conditions on the observed responses, i.e. returns them unchanged, and ignores the weights
+  out = matrix(getFitted(object), nobs(object), nsim)
+  for(s in getMmrmCovariances(object)) out[s$i, ] = out[s$i, ] + t(chol(s$V)) %*% matrix(rnorm(length(s$i) * nsim), ncol = nsim)
+  if(type == "refit") as.data.frame(out) else out
+}
+
+#' @rdname getRefit
+#' @export
+getRefit.mmrm <- function(object, newresp, ...){
+  refitData = getRefitData(object, newresp) # the response is NA in rows not used in the fit (mmrm has no subset argument)
+  w = rep(1, nrow(refitData$data))
+  w[if(is.null(refitData$subset)) TRUE else refitData$subset] = object$weights
+  # without the messages of mmrm, e.g. on dropped visit levels, which would be repeated for each refit
+  suppressMessages(updateFittedCall(object, formula = refitData$formula, data = refitData$data, weights = w, ...))
+}
 
 
 ####### brms #########

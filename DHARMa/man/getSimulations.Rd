@@ -11,6 +11,7 @@
 \alias{getSimulations.MixMod}
 \alias{getSimulations.phylolm}
 \alias{getSimulations.phyloglm}
+\alias{getSimulations.mmrm}
 \alias{getSimulations.brmsfit}
 \alias{getSimulations.inla}
 \title{Get model simulations}
@@ -51,6 +52,10 @@ getSimulations(object, nsim = 1, simulateREs = c("conditional",
   type = c("normal", "refit"), ...)
 
 \method{getSimulations}{phyloglm}(object, nsim = 1,
+  simulateREs = c("conditional", "unconditional", "user-specified"),
+  type = c("normal", "refit"), ...)
+
+\method{getSimulations}{mmrm}(object, nsim = 1,
   simulateREs = c("conditional", "unconditional", "user-specified"),
   type = c("normal", "refit"), ...)
 

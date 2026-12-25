@@ -41,7 +41,7 @@
 #'
 #' \strong{Integer responses}: this is only relevant if method = "traditional", in which case it activates the randomization of the residuals. Usually, this does not need to be changed, as DHARMa sets integerResponse = TRUE if all simulated values are whole numbers. In addition, if integerResponse = FALSE but the simulations contain duplicated whole numbers, DHARMa switches to integer randomization (with a message); duplicated non-integer values only give a message (see [testOutliers] for their effect).
 #'
-#' \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The default residuals of Gaussian `mgcv::bam(rho = )` models behave like unconditional residuals. Both types can make a correct model look misspecified, in the autocorrelation tests and in other tests such as [testUniformity]. Instead, simulate unconditionally (not needed for `mgcv::bam` models with AR1 errors, see [getResponseCovariance]) and rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see [getResponseCovariance]), with a covariance matrix, or with an estimated covariance (rotation = "estimated"). See [getQuantile] for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both types can make a correct model look misspecified, in the autocorrelation tests and in other tests such as [testUniformity]. The default residuals of models with correlated errors (Gaussian `mgcv::bam(rho = )` models, `mmrm`) behave like unconditional residuals. To check any of these models, rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see [getResponseCovariance]), with a covariance matrix, or with an estimated covariance (rotation = "estimated"), and simulate unconditionally, except for models with correlated errors, where this is not needed. See [getQuantile] for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' \strong{Missing values}: rows that the model removed because of missing values have no residual, also for models fitted with na.action = na.exclude, so residuals have one value per observation used in the fit. For models fitted with na.exclude, `naresid(na.action(model.frame(model)), residuals(res))` returns the residuals of a DHARMa object `res` with NA for the rows removed because of missing values (not for spaMM, GLMMadaptive, phylolm and gamm4). If observations in the DHARMa object have a missing response (e.g. in [createDHARMa]), their residual is NA; tests and plots omit them, with a message.
 #'
@@ -72,7 +72,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   if(isTRUE(refit) && !is.null(rotation)) stop("DHARMa::simulateResiduals: rotation is not available for residuals with refit = TRUE.")
   method = match.arg(method)
   if(!isTRUE(refit)) traditionalMessage(method)
-  if(is.null(rotation) && hasAR1Errors(fittedModel)) message("DHARMa: the residuals of bam(..., rho = ) models show the autocorrelation that rho describes, so autocorrelation tests will reject correct models. To check whether the AR1 errors account for the autocorrelation in the data, use rotation = \"fitted\" with refit = FALSE (see ?getResponseCovariance).")
+  if(is.null(rotation) && hasCorrelatedErrors(fittedModel)) message("DHARMa: the residuals of models with correlated errors (mmrm, bam with rho) show the correlation that the model describes, so autocorrelation tests will reject correct models. To check whether the model accounts for the correlation in the data, use rotation = \"fitted\" with refit = FALSE (see ?getResponseCovariance).")
   randomState <- getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   # fixes #496 (own seed for the randomization, independent of the draws used by simulations and refits)
@@ -124,8 +124,8 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
     if(inherits(fittedModel, "brmsfit")) out$observedResponse = imputeCensored(fittedModel, out$observedResponse) # #687
 
     if(is.character(rotation) && identical(rotation, "fitted")){
-      if(out$simulateREs != "unconditional" && !inherits(fittedModel, "bam")) warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
       rotation = getResponseCovariance(fittedModel)
+      if(out$simulateREs != "unconditional" && !hasCorrelatedErrors(fittedModel)) warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
     }
 
     quantileState = getRandomState(randomizationSeed)
@@ -352,12 +352,12 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
       if(is.character(rotation) && identical(rotation, "fitted")){
         if(!identical(aggregateBy, sum)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires aggregateBy = sum.")
         if(is.null(simulationOutput$fittedModel)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires a fitted model. For residuals created with createDHARMa(), provide the covariance matrix of the response instead.")
-        if(!identical(simulationOutput$simulateREs, "unconditional") && !inherits(simulationOutput$fittedModel, "bam")) warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
         # covariance of the group sums: A V A', with A the aggregation matrix (rows in the order of the grouped residuals)
         keep = seq_len(simulationOutput$nObs)[sel]
         keep = keep[!is.na(keep) & !is.na(group[keep])]
         A = t(stats::model.matrix(~ g - 1, data = data.frame(g = droplevels(group[keep]))))
         V = getResponseCovariance(simulationOutput$fittedModel)[keep, keep, drop = FALSE]
+        if(!identical(simulationOutput$simulateREs, "unconditional") && !hasCorrelatedErrors(simulationOutput$fittedModel)) warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
         rotation = A %*% V %*% t(A)
       }
 

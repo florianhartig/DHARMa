@@ -8,6 +8,7 @@
 \alias{getFitted.MixMod}
 \alias{getFitted.phylolm}
 \alias{getFitted.phyloglm}
+\alias{getFitted.mmrm}
 \alias{getFitted.brmsfit}
 \alias{getFitted.inla}
 \title{Get fitted/predicted values}
@@ -25,6 +26,8 @@ getFitted(object, ...)
 \method{getFitted}{phylolm}(object, ...)
 
 \method{getFitted}{phyloglm}(object, ...)
+
+\method{getFitted}{mmrm}(object, ...)
 
 \method{getFitted}{brmsfit}(object, ...)
 

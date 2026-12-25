@@ -652,7 +652,7 @@ test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops
               set.seed(2)
               simulations = getSimulations(fittedModel, nsim = 3)
               set.seed(2)
-              expect_equal(simulations, updatePhylo(fittedModel, boot = 3, save = TRUE)$bootdata, ignore_attr = TRUE)
+              expect_equal(simulations, updateFittedCall(fittedModel, boot = 3, save = TRUE)$bootdata, ignore_attr = TRUE)
             }
             # simulations equal the bootstrap data of phylolm for all models whose steps are copied (OU only on
             # ultrametric trees, see getSimulations.phylolm), also with measurement error and tips without data
@@ -665,7 +665,7 @@ test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops
               set.seed(2)
               simulations = getSimulations(fittedModel, nsim = 3)
               set.seed(2)
-              expect_equal(simulations, suppressWarnings(updatePhylo(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
+              expect_equal(simulations, suppressWarnings(updateFittedCall(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
             }
             fittedModel = fits[[2]]
             expect_error(getSimulations(fittedModel, nsim = 3), NA)

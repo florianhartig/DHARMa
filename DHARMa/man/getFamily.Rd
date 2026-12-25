@@ -5,6 +5,7 @@
 \alias{getFamily.default}
 \alias{getFamily.phylolm}
 \alias{getFamily.phyloglm}
+\alias{getFamily.mmrm}
 \alias{getFamily.inla}
 \title{Get model family}
 \usage{
@@ -15,6 +16,8 @@ getFamily(object, ...)
 \method{getFamily}{phylolm}(object, ...)
 
 \method{getFamily}{phyloglm}(object, ...)
+
+\method{getFamily}{mmrm}(object, ...)
 
 \method{getFamily}{inla}(object, ...)
 }

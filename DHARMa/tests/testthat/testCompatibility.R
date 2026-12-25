@@ -134,6 +134,69 @@ test_that("bam with AR1 errors (rho) (#664, #671)", {
 })
 
 
+test_that("mmrm models (#358)", {
+  skip_if_not_installed("mmrm")
+  set.seed(1)
+  testData = expand.grid(visit = factor(1:4), id = factor(1:40))
+  testData$time = as.numeric(testData$visit)
+  testData$group = factor(ifelse(as.integer(testData$id) > 20, "A", "B"))
+  testData$x = rnorm(160)
+  testData$w = runif(160, 0.5, 2)
+  testData$y = testData$x + rep(rnorm(40), each = 4) + rnorm(160)
+  testData$y[testData$time > 1 & runif(160) < 0.15] = NA # missing visits
+  testData = testData[sample(160), ] # mmrm sorts the rows
+
+  fits = list(us = mmrm::mmrm(y ~ x + visit + us(visit | id), data = testData),
+              groups = mmrm::mmrm(y ~ x + visit + ar1h(visit | group / id), data = testData, weights = testData$w),
+              sp_exp = mmrm::mmrm(y ~ x + sp_exp(time | id), data = testData, weights = testData$w),
+              sp_gau = mmrm::mmrm(y ~ x + sp_gau(time, w | id), data = testData),
+              inFunction = (function(d, ct) mmrm::mmrm(y ~ x + visit + us(visit | id), data = d, control = ct))(testData, mmrm::mmrm_control(method = "Kenward-Roger")))
+  for(fit in fits){
+    # covariance: rotating with it gives the normalized residuals of mmrm; simulations have this covariance
+    V = getResponseCovariance(fit)
+    expect_equal(forwardsolve(t(chol(V)), residuals(fit)), residuals(fit, type = "normalized"), ignore_attr = TRUE)
+    sims = getSimulations(fit, nsim = 20000)
+    expect_lt(max(abs(cov(t(sims)) - V)) / max(V), 0.06)
+    expect_equal(rowMeans(sims), as.vector(fitted(fit)), tolerance = 0.05)
+    # refit to the observed response, with the same weights
+    refit = getRefit(fit, getObservedResponse(fit))
+    expect_equal(coef(refit), coef(fit), tolerance = 1e-4)
+    expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(fit)))
+  }
+
+  # message without rotation; with rotation, no message or warning
+  expect_message(res <- simulateResiduals(fits$us), "rotation = \"fitted\"")
+  expect_equal(res$nObs, sum(!is.na(testData$y)))
+  expect_lt(testTemporalAutocorrelation(res, time = seq_len(res$nObs), plot = FALSE)$p.value, 0.001)
+  expect_silent(res <- simulateResiduals(fits$us, rotation = "fitted"))
+  expect_gt(testTemporalAutocorrelation(res, time = seq_len(res$nObs), plot = FALSE)$p.value, 0.01)
+  expect_silent(recalculateResiduals(res, group = ~id, rotation = "fitted"))
+
+  # formula predictors are in the order of the residuals
+  sorted = testData[order(testData$id, testData$visit), ]
+  expect_equal(getPredictor(res, ~x), sorted$x[!is.na(sorted$y)], ignore_attr = TRUE)
+  expect_equal(do.call(nlme::getData, list(fits$us), envir = baseenv()), getData(fits$us)) # #676
+  # vectors with one value per row of the data: only if the data are in the order of the residuals (#134)
+  expect_error(getPredictor(res, testData$x), "do not have the same length")
+  resSorted = simulateResiduals(mmrm::mmrm(y ~ x + visit + us(visit | id), data = sorted), n = 5, rotation = "fitted")
+  expect_message(expect_equal(getPredictor(resSorted, sorted$x), sorted$x[!is.na(sorted$y)]), "one value per row")
+  noData = with(testData, mmrm::mmrm(y ~ x + visit + us(visit | id)))
+  res = simulateResiduals(noData, n = 5, rotation = "fitted")
+  expect_equal(getPredictor(res, ~x), sorted$x[!is.na(sorted$y)], ignore_attr = TRUE)
+  expect_error(getPredictor(res, ~testData$w), "mmrm sorts the rows")
+  subjects = data.frame(id = factor(1:40), age = 1:40, a = 0, b = 0, c = 0) # not one value per observation
+  expect_equal(getPredictor(res, ~subjects$age[match(id, subjects$id)]), as.integer(sorted$id)[!is.na(sorted$y)])
+  complete = testData[!is.na(testData$y), ]
+  res = simulateResiduals(mmrm::mmrm(y ~ x + visit + cs(visit | id), data = complete), n = 5, rotation = "fitted")
+  expect_error(getPredictor(res, ~complete$x), "mmrm sorts the rows")
+  expect_error(testDispersion(res, type = "PearsonChisq", plot = FALSE), "degrees of freedom")
+  expect_s3_class(simulateResiduals(fits$us, n = 5, refit = TRUE), "DHARMa")
+  # refits do not repeat the message on dropped visit levels
+  threeVisits = suppressMessages(mmrm::mmrm(y ~ x + us(visit | id), data = testData[testData$time < 4, ]))
+  expect_silent(getRefit(threeVisits, getObservedResponse(threeVisits)))
+})
+
+
 test_that("gam simulations without mgcViz work (#567)", {
   set.seed(1)
   testData = createData(sampleSize = 200, family = binomial(), binomialTrials = 20, randomEffectVariance = 0)

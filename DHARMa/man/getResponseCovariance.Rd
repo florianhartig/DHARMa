@@ -5,6 +5,7 @@
 \alias{getResponseCovariance.default}
 \alias{getResponseCovariance.glmmTMB}
 \alias{getResponseCovariance.bam}
+\alias{getResponseCovariance.mmrm}
 \title{Covariance of the response implied by a fitted model}
 \usage{
 getResponseCovariance(fittedModel, ...)
@@ -14,9 +15,11 @@ getResponseCovariance(fittedModel, ...)
 \method{getResponseCovariance}{glmmTMB}(fittedModel, ...)
 
 \method{getResponseCovariance}{bam}(fittedModel, ...)
+
+\method{getResponseCovariance}{mmrm}(fittedModel, ...)
 }
 \arguments{
-\item{fittedModel}{a fitted model. Currently supported: \code{glmmTMB} models and \code{mgcv::bam} models with AR1 errors (see details).}
+\item{fittedModel}{a fitted model. Currently supported: \code{glmmTMB} models, \code{mgcv::bam} models with AR1 errors and \code{mmrm} models (see details).}
 
 \item{...}{further arguments, currently not used.}
 }
@@ -24,7 +27,7 @@ getResponseCovariance(fittedModel, ...)
 a dense covariance matrix with one row and column per observation.
 }
 \description{
-Calculates the covariance matrix of the response that a fitted model implies: for \code{glmmTMB} models if all random effects are re-simulated, i.e. the covariance of unconditional simulations; for \code{mgcv::bam} models with AR1 errors, the covariance of these errors. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via \code{simulateResiduals(fittedModel, rotation = "fitted")} (for \code{glmmTMB} models with \code{simulateREs = "unconditional"}), which calls this function, or by passing the matrix to the \code{rotation} argument of \link{simulateResiduals}, \link{recalculateResiduals} or \link{createDHARMa}.
+Calculates the covariance matrix of the response that a fitted model implies: for \code{glmmTMB} models if all random effects are re-simulated, i.e. the covariance of unconditional simulations; for models with correlated errors (\code{mgcv::bam} with AR1 errors, \code{mmrm}), the covariance of these errors. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via \code{simulateResiduals(fittedModel, rotation = "fitted")} (for \code{glmmTMB} models with \code{simulateREs = "unconditional"}), which calls this function, or by passing the matrix to the \code{rotation} argument of \link{simulateResiduals}, \link{recalculateResiduals} or \link{createDHARMa}.
 }
 \details{
 For \code{glmmTMB} models, the function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an \code{ar1()}, \code{ou()}, \code{exp()}, \code{gau()}, \code{mat()} or \code{propto()} term together with random intercepts. The random effects are taken with their fitted (co)variances (\code{VarCorr()}), the fixed effects with their estimates. Random effects in \code{dispformula} are not integrated out, but enter with their fitted values, so that the covariance is then only approximate.
@@ -37,7 +40,9 @@ Let \eqn{\Sigma = Z G Z'} be the covariance of the random effects on the link sc
 
 For \code{glmmTMB} models, other families and links, zero-inflation and prior weights are not supported. Use \code{rotation = "estimated"} instead (see \link{getQuantile}), which estimates the covariance from the observed and simulated data.
 
-For Gaussian \code{mgcv::bam} models with identity link and AR1 errors (argument \code{rho}), the function returns the covariance of the errors, \eqn{\sigma^2 \rho^{|i - j|} / \sqrt{w_i w_j}}{sigma^2 rho^|i - j| / sqrt(w_i w_j)} for observations \eqn{i} and \eqn{j} (rows used in the fit, in the order of the data) of the same series (series start at \code{AR.start}) and 0 otherwise, with the marginal error variance \eqn{\sigma^2} and the prior weights \eqn{w}. Smooth terms, including random effects (\code{bs = "re"}), are kept fixed, as in the simulations for these models, so \code{simulateREs = "unconditional"} is not needed. The matrix has one row and column per observation, so the rotation can be slow and need much memory for large data sets (10000 observations: 0.8 GB for the matrix alone). As \code{rho} is not estimated by \code{bam}, \link{testTemporalAutocorrelation} on rotated residuals is only conservative (see below) if \code{rho} was estimated from the same data.
+For Gaussian \code{mgcv::bam} models with identity link and AR1 errors (argument \code{rho}), the function returns the covariance of the errors, \eqn{\sigma^2 \rho^{|i - j|} / \sqrt{w_i w_j}}{sigma^2 rho^|i - j| / sqrt(w_i w_j)} for observations \eqn{i} and \eqn{j} (rows used in the fit, in the order of the data) of the same series (series start at \code{AR.start}) and 0 otherwise, with the marginal error variance \eqn{\sigma^2} and the prior weights \eqn{w}. Smooth terms, including random effects (\code{bs = "re"}), are kept fixed, as in the simulations for these models, so \code{simulateREs = "unconditional"} is not needed. If the first row of a series is not used in the fit (e.g. because of a missing value), mgcv joins this series with the previous one; to avoid this, remove such rows and set \code{AR.start} before fitting. The matrix has one row and column per observation, so the rotation can be slow and need much memory for large data sets (10000 observations: 0.8 GB for the matrix alone). As \code{rho} is not estimated by \code{bam}, \link{testTemporalAutocorrelation} on rotated residuals is conservative (see below) only if \code{rho} was estimated from the same data.
+
+For \code{mmrm} models, the function returns the covariance of the errors, for all covariance structures of the package, including covariances per group and prior weights: the fitted covariance of the visits of a subject, and 0 between subjects. The rotation is the same transformation as in \code{residuals(fittedModel, type = "normalized")}. The observations are in the order of \code{model.frame(fittedModel)}, i.e. sorted by subject and, except for \code{sp_exp()} and \code{sp_gau()}, by visit. \code{simulateREs} has no effect for these models. As for \code{bam}, large data sets need much time and memory.
 
 Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with \code{VarCorr()}) is not a substitute for the covariance of the response in non-Gaussian models: it implies too strong correlations, because the observation-level variance is missing, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
 
