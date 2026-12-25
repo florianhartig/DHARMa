@@ -96,8 +96,10 @@ testDispersion(simulationOutput2)
 # random effects fixed, slower but more powerful, and more accurate for rare events and many groups
 testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit")
 
-# often useful to test dispersion per group (in particular for binomial data, see vignette)
-simulationOutputAggregated = recalculateResiduals(simulationOutput, group = testData$group)
+# dispersion per group (needed e.g. for binomial 0/1 data, see vignette); do not group by a
+# random effect of the model, which takes up the variation between groups
+blocks = cut(testData$Environment1, 10)
+simulationOutputAggregated = recalculateResiduals(simulationOutput, group = blocks)
 testDispersion(simulationOutputAggregated)
 
 

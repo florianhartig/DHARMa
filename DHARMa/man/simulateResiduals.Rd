@@ -57,7 +57,7 @@ Unconditional simulations test, e.g., whether REs are correlated with a predicto
 \item if refit = TRUE, a parametric bootstrap is performed, meaning that the model is refit on the new data, and residuals are created by comparing observed residuals against refitted residuals. As for refit = FALSE, the simulated responses are stored on the scale of the observed response; the simulations in the format used for the refits are returned by \link{getSimulations} (type = "refit"). I advise against using this method per default (see more comments in the vignette), unless you are really sure that you need it.
 }
 
-\strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use \link{recalculateResiduals}, together with a grouping variable (see also help).
+\strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use \link{recalculateResiduals}, together with a grouping variable (see also help). If the groups are a random effect of the model, use \code{simulateREs = "unconditional"}, see \link{recalculateResiduals}.
 
 \strong{Transformation to other distributions}: DHARMa calculates residuals for which the theoretical expectation (assuming a correctly specified model) is uniform. To transform these residuals to another distribution (e.g. so that a correctly specified model will have normal residuals) see \link{residuals.DHARMa}.
 
@@ -132,13 +132,14 @@ outliers(simulationOutput1)
 # calculating aggregated residuals per group
 # group here specified as formula (recommended)
 # but you can also use a variable from your environment, e.g. testData$group
-simulationOutput4 = recalculateResiduals(simulationOutput1, group = ~group)
+# group is a random effect of the model, so we use the unconditional simulations
+simulationOutput4 = recalculateResiduals(simulationOutput2, group = ~group)
 plot(simulationOutput4, quantreg = FALSE)
 # we see one residual point per RE
 
 # with group as variable in your environment
 # (one value per residual or per row of the data)
-simulationOutput5 = recalculateResiduals(simulationOutput1, group = testData$group)
+simulationOutput5 = recalculateResiduals(simulationOutput2, group = testData$group)
 
 # calculating residuals only for subset of the data
 simulationOutput6 = recalculateResiduals(simulationOutput1, sel = testData$group == 1)
@@ -151,7 +152,7 @@ simulationOutput7 = recalculateResiduals(simulationOutput1, sel = ~Environment1<
 simulationOutput8 = recalculateResiduals(simulationOutput1, sel = testData$Environment1<0.5)
 
 # or combine group and sel
-simulationOutput9 = recalculateResiduals(simulationOutput1, group = ~group, sel = ~Environment1<0.5)
+simulationOutput9 = recalculateResiduals(simulationOutput2, group = ~group, sel = ~Environment1<0.5)
 
 # or as subset of rows
 # (note: order of rows is based on residuals, not on original dataframe)

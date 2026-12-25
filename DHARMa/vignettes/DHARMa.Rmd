@@ -399,6 +399,15 @@ In many situations, it can be useful to look at residuals per group, e.g. to see
 simulationOutput = recalculateResiduals(simulationOutput, group = ~group)
 ```
 
+If the groups are a random effect of the model (or consist of several of its levels, e.g. regions if plot is a random effect), simulate the residuals unconditionally before grouping:
+
+```{r, eval = FALSE}
+simulationOutput = simulateResiduals(fittedModel, simulateREs = "unconditional")
+simulationOutput = recalculateResiduals(simulationOutput, group = ~group)
+```
+
+With the default conditional simulations, such grouped residuals concentrate around 0.5 even if the model is correct. For other groups, e.g. bins of a predictor, use the default (except in models with an observation-level random effect). See `?recalculateResiduals` for details.
+
 Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `x = ~x, y = ~y` in `testSpatialAutocorrelation()`) or as vectors with one value per observation are grouped and subset in the same way automatically; numeric predictors that vary within groups are averaged. Vectors with one value per grouped residual (also if there is only one observation per group) must be in the order of `simulationOutput$groupLevels`.
 
 ### Reproducibility notes, random seed and random state

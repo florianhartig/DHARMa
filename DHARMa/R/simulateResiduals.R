@@ -33,7 +33,7 @@
 #'
 #' 2. if refit = TRUE, a parametric bootstrap is performed, meaning that the model is refit on the new data, and residuals are created by comparing observed residuals against refitted residuals. As for refit = FALSE, the simulated responses are stored on the scale of the observed response; the simulations in the format used for the refits are returned by [getSimulations] (type = "refit"). I advise against using this method per default (see more comments in the vignette), unless you are really sure that you need it.
 #'
-#' \strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use [recalculateResiduals], together with a grouping variable (see also help).
+#' \strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use [recalculateResiduals], together with a grouping variable (see also help). If the groups are a random effect of the model, use `simulateREs = "unconditional"`, see [recalculateResiduals].
 #'
 #' \strong{Transformation to other distributions}: DHARMa calculates residuals for which the theoretical expectation (assuming a correctly specified model) is uniform. To transform these residuals to another distribution (e.g. so that a correctly specified model will have normal residuals) see [residuals.DHARMa].
 #'
@@ -269,6 +269,8 @@ checkSimulations <- function(simulatedResponse, nObs, nSim){
 #'
 #' @details The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see [getQuantile] for details). Observations without residual (NA, e.g. because of a missing response) are omitted from their group, with a message; groups without any residual stay NA. The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
 #'
+#' \strong{Grouping by a random effect of the model}: with conditional simulations (the default of [simulateResiduals]), residuals grouped by a random effect, or by a coarser grouping of its levels (e.g. regions if plot is a random effect), concentrate around 0.5 even if the model is correct, because the random effects were fitted to the same group totals. The effect increases with the number of observations per group, and [testUniformity] and [testQuantiles] then often reject correct models. A message is shown for lme4, glmmTMB, spaMM, GLMMadaptive and brms models with random effect terms such as `(1 | group)`, for glmmTMB also in `ziformula`. No message is shown for terms without intercept such as `(0 + x | group)` and terms with a covariance structure such as `us(1 | group)`, and none at all for glmmTMB models that contain such a structure or a smooth term such as `s(x)`. For such groups, use `simulateResiduals(..., simulateREs = "unconditional")`. The grouped residuals then test the random effect level of the model, e.g. for a missing group-level predictor or a non-normal random effect distribution. For other groups, e.g. years that are not a random effect, keep conditional simulations, except in models with an observation-level random effect, where every grouping is affected. If unconditional simulations are not available (mgcv, INLA, inlabru), do not interpret tests on such groups. Residuals grouped by a categorical fixed effect of the model concentrate around 0.5 with both types of simulations.
+#'
 #' @seealso [simulateResiduals], [residuals.DHARMa]
 #'
 #' @example inst/examples/simulateResidualsHelp.R
@@ -300,7 +302,11 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     if(wasRotated && is.null(rotation)) message("DHARMa::recalculateResiduals: the residuals in simulationOutput were rotated, but rotation is not given, so the recalculated residuals are not rotated. To rotate them, provide rotation (\"fitted\", \"estimated\", or a covariance matrix of the grouped or selected response).")
     if(!isTRUE(simulationOutput$refit)) traditionalMessage(method)
     if(is.null(group)) {group = 1:simulationOutput$nObs}
-    else group = getPredictor(simulationOutput, group, "group")
+    else {
+      group = getPredictor(simulationOutput, group, "group")
+      if(identical(simulationOutput$simulateREs, "conditional") && groupsREs(simulationOutput$fittedModel, group)) # #383
+        message("DHARMa::recalculateResiduals: the residuals are grouped by a random effect of the model (or by groups of its levels), but were simulated conditional on it. They concentrate around 0.5 even if the model is correct. For this grouping, use simulateResiduals(..., simulateREs = \"unconditional\"), see ?recalculateResiduals.")
+    }
     out$group = group
     group = as.factor(group)
 
@@ -399,4 +405,35 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     class(out) = "DHARMa"
     return(out)
   }
+}
+
+
+#' Is a grouping variable a random effect of the model?
+#'
+#' TRUE if each level of a random effect lies within one group, i.e. if the group is a random effect or a coarser grouping of its levels. Only terms such as (1 | group) or (x | group) in the model formula (glmmTMB: also ziformula) are considered, not random slopes without intercept, covariance structures such as us(1 | group), and mgcv or INLA models.
+#'
+#' @param fittedModel a fitted model
+#' @param group a vector with one value per residual
+#' @return TRUE or FALSE (also if the random effects cannot be extracted)
+#' @keywords internal
+groupsREs <- function(fittedModel, group){
+  tryCatch({
+    f = if(inherits(fittedModel, "MixMod")) formula(fittedModel, type = "random") else formula(fittedModel)
+    if(inherits(f, "brmsformula")) f = f$formula
+    getREs = function(f) lapply(grep("|", attr(terms(f), "term.labels"), fixed = TRUE, value = TRUE), str2lang)
+    isBar = function(REs) vapply(REs, function(term) as.character(term[[1]])[1] %in% c("|", "||"), TRUE)
+    REs = getREs(f)
+    # with covariance structures or smooth terms (also in ziformula), DHARMa may have simulated all random effects unconditionally
+    if(inherits(fittedModel, "glmmTMB")){
+      REs = c(REs, getREs(fittedModel$modelInfo$allForm$ziformula))
+      blocks = unlist(lapply(fittedModel$modelInfo$reStruc[c("condReStruc", "ziReStruc")], names)) # without "|": smooth terms, e.g. s(x)
+      if(!all(isBar(REs)) || !all(grepl("|", blocks, fixed = TRUE))) return(FALSE)
+    }
+    any(vapply(REs[isBar(REs)], function(term){
+      if(attr(terms(as.formula(paste("~", sub("\\|.*", "", paste(deparse(term), collapse = ""))))), "intercept") == 0) return(FALSE)
+      vars = all.vars(term[[3]])
+      RE = getModelData(fittedModel, vars)[vars][!is.na(group), , drop = FALSE]
+      nrow(unique(data.frame(group = group[!is.na(group)], RE))) == nrow(unique(RE))
+    }, TRUE))
+  }, error = function(e) FALSE)
 }

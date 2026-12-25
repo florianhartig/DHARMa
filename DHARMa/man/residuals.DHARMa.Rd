@@ -65,13 +65,14 @@ outliers(simulationOutput1)
 # calculating aggregated residuals per group
 # group here specified as formula (recommended)
 # but you can also use a variable from your environment, e.g. testData$group
-simulationOutput4 = recalculateResiduals(simulationOutput1, group = ~group)
+# group is a random effect of the model, so we use the unconditional simulations
+simulationOutput4 = recalculateResiduals(simulationOutput2, group = ~group)
 plot(simulationOutput4, quantreg = FALSE)
 # we see one residual point per RE
 
 # with group as variable in your environment
 # (one value per residual or per row of the data)
-simulationOutput5 = recalculateResiduals(simulationOutput1, group = testData$group)
+simulationOutput5 = recalculateResiduals(simulationOutput2, group = testData$group)
 
 # calculating residuals only for subset of the data
 simulationOutput6 = recalculateResiduals(simulationOutput1, sel = testData$group == 1)
@@ -84,7 +85,7 @@ simulationOutput7 = recalculateResiduals(simulationOutput1, sel = ~Environment1<
 simulationOutput8 = recalculateResiduals(simulationOutput1, sel = testData$Environment1<0.5)
 
 # or combine group and sel
-simulationOutput9 = recalculateResiduals(simulationOutput1, group = ~group, sel = ~Environment1<0.5)
+simulationOutput9 = recalculateResiduals(simulationOutput2, group = ~group, sel = ~Environment1<0.5)
 
 # or as subset of rows
 # (note: order of rows is based on residuals, not on original dataframe)
