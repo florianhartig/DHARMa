@@ -785,8 +785,8 @@ getPartialRefit.merMod <- function(object, newresp, ...) {
 }
 
 # Workaround for lme4 2.1-0: conditional simulations read the random effects from the data. If rows were removed in the fit or the data
-# changed after it, they can be assigned to the wrong rows (NAs, #134) or fail (subset, #679, lme4/lme4#1065). Here, lme4 simulates from the
-# linear predictor stored in the model.
+# changed after it, they can be assigned to the wrong rows (NAs, #134, lme4/lme4#1072) or fail (subset, #679, lme4/lme4#1065). Here, lme4
+# simulates from the linear predictor stored in the model.
 simulateMerMod <- function(object, ...){
   args = list(...)
   conditional = isTRUE(args$use.u) || ("re.form" %in% names(args) && is.null(args$re.form))
