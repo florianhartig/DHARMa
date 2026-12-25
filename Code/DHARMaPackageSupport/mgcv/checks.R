@@ -119,12 +119,13 @@ stopifnot(is_outcome(outcome(simulateResiduals(mOffLss)), "error", "mgcv ignores
 
 # AR1 errors in bam() ----
 
-# bam(rho = ) fits AR1 errors, which the simulations do not contain; DHARMa says so
-# in a message (#671)
+# Gaussian bam(rho = ): AR1 errors are simulated; residuals need rotation = "fitted" for
+# autocorrelation tests, DHARMa says so in a message (#671)
 datTS = data.frame(t = 1:200, x = runif(200))
 datTS$y = as.numeric(arima.sim(list(ar = 0.7), 200)) + datTS$x
 mRho = bam(y ~ s(x), rho = 0.7, data = datTS)
-stopifnot(is_outcome(outcome(simulateResiduals(mRho)), "message", "AR1 errors of bam(..., rho = ) are not included"))
+stopifnot(is_outcome(outcome(simulateResiduals(mRho)), "message", "use rotation = \"fitted\""))
+stopifnot(outcome(simulateResiduals(mRho, rotation = "fitted")) == "ok")
 
 # Missing values ----
 

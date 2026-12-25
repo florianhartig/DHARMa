@@ -93,12 +93,44 @@ test_that("gam/bam with offsets supplied via the offset argument (#572)", {
 })
 
 
-test_that("bam with AR1 errors (rho) gives a message (#664)", {
+test_that("bam with AR1 errors (rho) (#664, #671)", {
   set.seed(1)
-  testData = data.frame(x = runif(100))
-  testData$y = testData$x + as.numeric(arima.sim(list(ar = 0.5), 100))
-  expect_message(getSimulations(mgcv::bam(y ~ s(x), rho = 0.5, data = testData), nsim = 2), "AR1 errors")
-  expect_no_message(getSimulations(mgcv::bam(y ~ s(x), data = testData), nsim = 2, mgcViz = FALSE))
+  testData = data.frame(x = runif(100), start = rep(1:50, 2) == 1, w = runif(100, 0.5, 2))
+  testData$y = testData$x + as.numeric(replicate(2, arima.sim(list(ar = 0.7), 50))) / sqrt(testData$w)
+  r = 0.7
+  fit = mgcv::bam(y ~ s(x), rho = r, AR.start = start, weights = w, data = testData)
+
+  # covariance: rotating with it gives the standardized AR1 residuals of mgcv; simulations have this covariance
+  V = getResponseCovariance(fit)
+  expect_equal(forwardsolve(t(chol(V)), testData$y - fitted(fit)) * sqrt(fit$sig2), fit$std.rsd, ignore_attr = TRUE)
+  expect_equal(V[50, 51], 0)
+  sims = getSimulations(fit, nsim = 20000)
+  expect_lt(max(abs(cov(t(sims)) - V)) / max(V), 0.05)
+  expect_equal(rowMeans(sims), as.vector(fitted(fit)), tolerance = 0.05)
+
+  # the refit uses the rho and AR.start of the fit, also if the variable was changed
+  r = 0.1
+  refit = getRefit(fit, testData$y)
+  expect_equal(refit$AR1.rho, 0.7)
+  expect_equal(refit$std.rsd, fit$std.rsd)
+
+  # message without rotation; with rotation, no message or warning and no autocorrelation
+  expect_message(res <- simulateResiduals(fit), "rotation = \"fitted\"")
+  expect_lt(testTemporalAutocorrelation(res, time = 1:100, plot = FALSE)$p.value, 0.001)
+  expect_silent(res <- simulateResiduals(fit, rotation = "fitted"))
+  expect_gt(testTemporalAutocorrelation(res, time = 1:100, plot = FALSE)$p.value, 0.01)
+  expect_silent(recalculateResiduals(res, group = rep(1:50, each = 2), rotation = "fitted"))
+
+  # other models
+  noAR = mgcv::bam(y ~ s(x), data = testData)
+  expect_no_message(getSimulations(noAR, nsim = 2, mgcViz = FALSE))
+  expect_error(getResponseCovariance(noAR), "AR1 errors")
+  testData$count = rpois(100, 2)
+  r = 0.5
+  fitPoisson = mgcv::bam(count ~ s(x), family = poisson, rho = r, discrete = TRUE, data = testData)
+  expect_message(getSimulations(fitPoisson, nsim = 2, mgcViz = FALSE), "only simulated for Gaussian")
+  r = 0.1
+  expect_equal(getRefit(fitPoisson, testData$count)$AR1.rho, 0.5)
 })
 
 

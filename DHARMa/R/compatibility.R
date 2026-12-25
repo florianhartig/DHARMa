@@ -574,6 +574,7 @@ getRefit.lm <- function(object, newresp, ...){
   refitData = getRefitData(object, newresp)
   object$call$subset = refitData$subset # rows of the fit, in their order (#599, #636)
   object$call$model = NULL # #612 (with model = FALSE, model.frame() of the refit cannot find refitData)
+  if(isTRUE(object$AR1.rho != 0)) object$call$rho = object$AR1.rho # #671 (rho given as a variable that was changed or is not found)
   update(object, formula. = refitData$formula, data = refitData$data, ...)
 }
 
@@ -709,7 +710,7 @@ getPearsonResiduals.gam <- function(object, ...) {
 # Get Simulations of gam object
 
 #' @rdname getSimulations
-#' @param mgcViz whether simulations should be created with mgcViz (if mgcViz is available). Without mgcViz, only families that can be simulated by the stats package (e.g. gaussian, poisson, binomial, Gamma) are supported.
+#' @param mgcViz whether simulations should be created with mgcViz (if mgcViz is available). Not used for Gaussian `bam(rho = )` models with identity link, whose AR1 errors are simulated by DHARMa. Without mgcViz, only families that can be simulated by the stats package (e.g. gaussian, poisson, binomial, Gamma) are supported.
 #' @export
 getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", "unconditional", "user-specified"), type = c("normal", "refit"), mgcViz = TRUE, ...){
 
@@ -722,13 +723,15 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
   if(hasWeights(object) && object$family$family != "gaussian") warning(weightsWarning) # #672: Gaussian simulations use the weights
 
   checkGamOffset(object)
-  # #664, #671: bam(rho = ) fits AR1 errors, which the simulations do not contain
-  if(isTRUE(object$AR1.rho != 0)) message("DHARMa: the AR1 errors of bam(..., rho = ) are not included in the simulations. Residuals will therefore show the autocorrelation that rho describes, and autocorrelation tests will reject correct models (see https://github.com/florianhartig/DHARMa/issues/671).")
+  # #664: for other models, rho is a GEE approximation without a model to simulate from
+  if(isTRUE(object$AR1.rho != 0) && !hasAR1Errors(object)) message("DHARMa: the AR1 errors of bam(..., rho = ) are only simulated for Gaussian models with identity link. Residuals will therefore show the autocorrelation that rho describes, and autocorrelation tests will reject correct models (see https://github.com/florianhartig/DHARMa/issues/671).")
   # fixes #600 (getRefitData() would replace the second formula instead of the response)
   if(type == "refit" && is.list(formula(object))) stop("DHARMa: refit = TRUE is not supported for gam models with several linear predictors (a list of formulae).")
 
   # raw simulations: n x nsim matrix, binomial responses as proportions (#580)
-  if(isTRUE(mgcViz) && requireNamespace("mgcViz", quietly = TRUE)){
+  if(hasAR1Errors(object)){
+    out = simulateGamAR1(object, nsim = nsim)
+  } else if(isTRUE(mgcViz) && requireNamespace("mgcViz", quietly = TRUE)){
     out = as.matrix(mgcViz::simulate.gam(object, nsim = nsim , ...))
   } else {
     if(isTRUE(mgcViz)) message("It seems you don't have mgcViz installed on this computer. When using DHARMa with mgcv objects, it is highly recommended to also install mgcViz, which will extend the ability of DHARMa to simulate from various gam objects. Without mgcViz, simulations will fail in various situations. See vignette for details!")
@@ -744,6 +747,24 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
     out = cbindRefitResponse(as.data.frame(out), object, trials)
   }
   return(out)
+}
+
+# TRUE for bam(rho = ) models with AR1 errors, i.e. Gaussian with identity link
+hasAR1Errors <- function(object) inherits(object, "bam") && isTRUE(object$AR1.rho != 0) && object$family$family == "gaussian" && object$family$link == "identity"
+
+# number of the AR1 series of each observation of a bam(rho = ) model; a new series starts at each TRUE of AR.start
+getAR1Series <- function(object){
+  start = model.frame(object)[["(AR.start)"]]
+  if(is.null(start)) rep(0, length(object$y)) else cumsum(start %in% TRUE)
+}
+
+# fixes #671: simulations with AR1 errors, marginal variance sig2 / weights
+simulateGamAR1 <- function(object, nsim){
+  n = length(object$y)
+  rho = object$AR1.rho
+  errors = matrix(rnorm(n * nsim, sd = sqrt(object$sig2)), n)
+  for(i in which(duplicated(getAR1Series(object)))) errors[i, ] = rho * errors[i - 1, ] + sqrt(1 - rho^2) * errors[i, ]
+  as.vector(object$fitted.values) + errors / sqrt(object$prior.weights)
 }
 
 # simulations of gam models with stats:::simulate.lm, on the scale of mgcViz::simulate.gam

@@ -73,7 +73,7 @@ getSimulations(object, nsim = 1, simulateREs = c("conditional",
 
 \item{...}{additional parameters to be passed on, usually to the simulate function of the respective model class.}
 
-\item{mgcViz}{whether simulations should be created with mgcViz (if mgcViz is available). Without mgcViz, only families that can be simulated by the stats package (e.g. gaussian, poisson, binomial, Gamma) are supported.}
+\item{mgcViz}{whether simulations should be created with mgcViz (if mgcViz is available). Not used for Gaussian \code{bam(rho = )} models with identity link, whose AR1 errors are simulated by DHARMa. Without mgcViz, only families that can be simulated by the stats package (e.g. gaussian, poisson, binomial, Gamma) are supported.}
 }
 \value{
 a matrix with simulations (type = "normal"), or a data.frame with one simulation per column in the format needed to refit the model (type = "refit").
