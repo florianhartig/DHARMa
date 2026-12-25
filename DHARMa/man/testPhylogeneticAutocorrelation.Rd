@@ -21,7 +21,7 @@ an object of class htest with the observed and expected Moran's I and its standa
 This function performs a Moran's I test for phylogenetic autocorrelation on the calculated quantile residuals.
 }
 \details{
-The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. For custom distance matrices, you can use \link{testSpatialAutocorrelation}.
+The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. If rows were removed in the fit because of missing values, remove their tips from the tree, e.g. with \link[ape:drop.tip]{ape::drop.tip}. For custom distance matrices, you can use \link{testSpatialAutocorrelation}.
 }
 \note{
 For models with a temporal, spatial or phylogenetic covariance structure (e.g. a phylogenetic random effect, or models from phylolm), the standard DHARMa residuals are misleading, even if the model is correct:

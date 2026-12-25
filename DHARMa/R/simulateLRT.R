@@ -54,8 +54,8 @@ simulateLRT<-function(m0, m1, n = 250, seed = 123, plot = TRUE, suppressWarnings
 
   out$data.name = paste("m0:", deparse(substitute(m0)), "m1:", deparse(substitute(m1)))
 
-  out$m0  = m0
-  out$m1  = m1
+  out$m0  = m0 = unpadModel(m0) # as in simulateResiduals (#88)
+  out$m1  = m1 = unpadModel(m1)
 
   out$observedLRT = logLik(m1) - logLik(m0)
 

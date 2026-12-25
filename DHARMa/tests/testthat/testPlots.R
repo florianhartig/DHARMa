@@ -87,7 +87,8 @@ test_that("different form arguments in plotResiduals work",
             expect_no_error(plotResiduals(simulationOutput, form = ~.))
             offsetModel = glm(observedResponse ~ Environment1, family = "poisson", data = testData, offset = log(abs(Environment1) + 1))
             expect_no_error(plotResiduals(simulateResiduals(offsetModel), form = ~.)) # "(offset)" column
-            expect_error(plotResiduals(simulationOutput, form = testData$Environment1))
+            expect_message(plotResiduals(simulationOutput, form = testData$Environment1), "rows not used in the fit [(]1 of 100[)]") # one value per row of the data (#134)
+            expect_error(plotResiduals(simulationOutput, form = testData$Environment1[-(1:2)]), "same length")
 
             # one panel per group level (issue #573)
             n = 0

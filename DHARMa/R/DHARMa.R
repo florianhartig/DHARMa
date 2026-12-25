@@ -108,7 +108,7 @@ outliers <- function(object, lowerQuantile = NULL, upperQuantile = NULL, return 
 #' Create a DHARMa object from hand-coded simulations or Bayesian posterior predictive simulations
 #'
 #' @param simulatedResponse matrix of observations simulated from the fitted model - row index for observations and column index for simulations.
-#' @param observedResponse true observations. NA observations get NA residuals, which stop several tests and plots (e.g. [testOutliers], [plotResiduals]) and make others return NA or omit them; remove such observations (and the corresponding rows of simulatedResponse) first.
+#' @param observedResponse true observations. NA observations get NA residuals, which tests and plots omit, with a message.
 #' @param fittedPredictedResponse optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by [testDispersion] (averaged with the mean of the observed and simulated values). For Bayesian posterior predictive simulations, the median posterior prediction is recommended. For hierarchical models with simulations conditional on the random effects, use the population-level prediction instead (without random effects, e.g. the median of brms::posterior_epred(re_formula = NA)), as [simulateResiduals] does; in simulations of random-intercept Poisson models, the median including random effects, or omitting this argument, gave spurious underdispersion in [testDispersion] (#341). If not provided, the mean simulatedResponse will be used; for many observations and few simulations (e.g. 5000 and 100), [testDispersion] then finds overdispersion too often, so provide it or use more simulations.
 #' @param integerResponse only used for method = "traditional" (see [getQuantile]): if TRUE, noise is added to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in [simulateResiduals], it is not detected automatically. Not needed for the default PIT residuals.
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
@@ -170,6 +170,22 @@ createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedR
 # state within a session, e.g. whether the warning for objects from DHARMa < 0.6.0 was shown
 DHARMaState = new.env()
 
+# fixes #134: DHARMa object without the observations with NA residuals (e.g. NA in the response), used by all tests and plots.
+# $full is the object with all observations, from which getPredictor() takes predictors.
+omitNA <- function(simulationOutput){
+  isNA = is.na(simulationOutput$scaledResiduals)
+  if(!any(isNA) || all(isNA)) return(simulationOutput)
+  omitNAMessage(isNA)
+  out = simulationOutput
+  for(i in c("scaledResiduals", "observedResponse", "fittedPredictedResponse", "fittedResiduals")) if(!is.null(out[[i]])) out[[i]] = out[[i]][!isNA]
+  for(i in c("simulatedResponse", "refittedPredictedResponse", "refittedResiduals", "refittedPearsonResiduals")) if(!is.null(out[[i]])) out[[i]] = out[[i]][!isNA, , drop = FALSE]
+  out$nObs = sum(!isNA)
+  out$full = simulationOutput
+  out
+}
+
+omitNAMessage <- function(isNA) message("DHARMa: ", sum(isNA), " of ", length(isNA), " observations have no residual (e.g. because of missing values in the response) and are omitted.")
+
 #' Ensures that an object is of class DHARMa
 #'
 #' @param simulationOutput a DHARMa simulation output or an object that can be converted into a DHARMa simulation output.
@@ -186,20 +202,20 @@ ensureDHARMa <- function(simulationOutput,
       DHARMaState$oldObjectWarned = TRUE
       warning("DHARMa: the residuals of this object were calculated with DHARMa < 0.6.0. Since 0.6.0, PIT residuals (the default) are calculated differently, and tests and plots assume the new definition. Please recalculate the residuals with simulateResiduals() or createDHARMa(), see news(package = 'DHARMa'). This warning is shown once per session.")
     }
-    return(simulationOutput)
+    return(if(isFALSE(convert)) simulationOutput else omitNA(simulationOutput))
   } else {
 
     if(convert == FALSE) stop("wrong argument to function, simulationOutput must be a DHARMa object!")
     else {
 
       if (class(simulationOutput)[1] %in% getPossibleModels()){
-        if (convert == "Model" | convert == TRUE) return(simulateResiduals(simulationOutput))
+        if (convert == "Model" | convert == TRUE) return(omitNA(simulateResiduals(simulationOutput)))
       } else if(is.vector(simulationOutput, mode = "numeric") & convert == TRUE) {
         out = list()
         out$scaledResiduals = simulationOutput
         out$nObs = length(out$scaledResiduals)
         class(out) = "DHARMa"
-        return(out)
+        return(omitNA(out))
       }
     }
   }

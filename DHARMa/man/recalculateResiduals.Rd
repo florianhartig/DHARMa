@@ -11,7 +11,7 @@ recalculateResiduals(simulationOutput, group = NULL, aggregateBy = sum,
 \arguments{
 \item{simulationOutput}{an object with simulated residuals created by \link{simulateResiduals}.}
 
-\item{group}{a grouping variable with the same dimensions as the residuals in simulationOutput. If specified as formula, e.g. group = ~group, NAs are handled automatically (recommended).}
+\item{group}{a grouping variable with one value per residual in simulationOutput. If specified as formula, e.g. group = ~group, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see \link{testQuantiles}.}
 
 \item{aggregateBy}{function for the aggregation. Default is sum. This should only be changed if you know what you are doing. Note in particular that the expected residual distribution might not be flat anymore if you choose general functions, such as sd etc.}
 
@@ -21,7 +21,7 @@ recalculateResiduals(simulationOutput, group = NULL, aggregateBy = sum,
 
 \item{method}{the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0 and is no longer recommended for refit = FALSE (it gives a message). For residuals simulated with refit = TRUE, "traditional" is always used, as in \link{simulateResiduals}; rotation is then not available. For details, see \link{getQuantile}.}
 
-\item{rotation}{optional rotation of the residual space to remove residual autocorrelation. See details in \link{simulateResiduals}, section \emph{Residual autocorrelation} for an extended explanation, and \link{getQuantile} for syntax. With "fitted", the covariance of the group sums is calculated from \link{getResponseCovariance} (only for aggregateBy = sum). The rotation used in simulationOutput is not taken over; if simulationOutput was rotated and rotation is not given, a message is shown. A covariance matrix must match the grouped or selected residuals.}
+\item{rotation}{optional rotation of the residual space to remove residual autocorrelation. See details in \link{simulateResiduals}, section \emph{Residual autocorrelation} for an extended explanation, and \link{getQuantile} for syntax. With "fitted", the covariance of the group sums is calculated from \link{getResponseCovariance} (only for aggregateBy = sum). The rotation used in simulationOutput is not taken over; if simulationOutput was rotated and rotation is not given, a message is shown. A covariance matrix must match the grouped or selected residuals (observations without a residual are not part of the group sums).}
 }
 \value{
 an object of class DHARMa, similar to what is returned by \link{simulateResiduals}, but with additional outputs for the new grouped calculations. Note that the relevant outputs are 2x in the object, the first is the grouped calculations (which is returned by $name access), and later another time, under identical name, the original output. Moreover, there is a function 'aggregateByGroup', which aggregates a variable in the same way as the response (with aggregateBy), and 'groupLevels' gives the group of each grouped residual (residuals are in the order of levels(factor(group))). Predictors provided to plots and tests as formula or as vector with one value per observation are aggregated per group automatically (mean for numeric predictors that vary within groups); vectors with one value per group (also if there is only one observation per group) must be in the order of groupLevels.
@@ -30,7 +30,7 @@ an object of class DHARMa, similar to what is returned by \link{simulateResidual
 The purpose of this function is to recalculate scaled residuals per group, based on the simulations done by \link{simulateResiduals}.
 }
 \details{
-The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see \link{getQuantile} for details). The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
+The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see \link{getQuantile} for details). Observations without residual (NA, e.g. because of a missing response) are omitted from their group, with a message; groups without any residual stay NA. The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
 }
 \examples{
 library(lme4)
@@ -74,7 +74,7 @@ plot(simulationOutput4, quantreg = FALSE)
 # we see one residual point per RE
 
 # with group as variable in your environment
-# but then you need to exclude NAs by hand
+# (one value per residual or per row of the data)
 simulationOutput5 = recalculateResiduals(simulationOutput1, group = testData$group)
 
 # calculating residuals only for subset of the data

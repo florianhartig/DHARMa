@@ -11,7 +11,7 @@ testGeneric(simulationOutput, summary, alternative = c("two.sided",
 \arguments{
 \item{simulationOutput}{an object of class DHARMa, either created via \link{simulateResiduals} for supported models or by \link{createDHARMa} for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.}
 
-\item{summary}{a function that can be applied to simulated / observed data and returns one number. See examples below.}
+\item{summary}{a function that can be applied to simulated / observed data and returns one number. Observations with missing residuals are removed before summary is applied. See examples below.}
 
 \item{alternative}{a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.}
 

@@ -31,13 +31,15 @@
 #' @export
 testResiduals <- function(simulationOutput, plot = TRUE){
 
+  data.name = deparse(substitute(simulationOutput))
+  if(inherits(simulationOutput, "DHARMa")) simulationOutput = omitNA(simulationOutput)
   opar = par(mfrow = c(1,3))
   on.exit(par(opar))
   out = list()
   out$uniformity = testUniformity(simulationOutput, plot = plot)
   out$dispersion = testDispersion(simulationOutput, plot = plot)
   out$outliers = testOutliers(simulationOutput, plot = plot)
-  for(i in names(out)) out[[i]]$data.name = deparse(substitute(simulationOutput))
+  for(i in names(out)) out[[i]]$data.name = data.name
 
   #print(out) # do we need it?
   return(out)
@@ -113,7 +115,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' ## Predictor and missing values
 #'
-#' Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), but then you need to remove rows that were excluded by the model due to NAs by hand. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument `form` in [plotResiduals]. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use [testCategorical].
+#' Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), with one value per residual or, for models whose data DHARMa can access, one value per row of the data, in the order of the data at the time of the fit (rows not used in the fit are then omitted, with a message). A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument `form` in [plotResiduals]. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use [testCategorical].
 #'
 #' NA or non-finite residuals and NA predictor values are omitted from the test; infinite predictor values are omitted if rank = FALSE and get the lowest or highest rank if rank = TRUE.
 #'
@@ -136,7 +138,10 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
   data.name = deparse(substitute(simulationOutput))
   if(!is.numeric(quantiles) || anyNA(quantiles) || any(quantiles <= 0 | quantiles >= 1) || anyDuplicated(quantiles)) stop("DHARMa::testQuantiles: quantiles must be distinct values between 0 and 1.")
 
-  if(inherits(predictor, "formula")) predictor = getPredictor(ensureDHARMa(simulationOutput, convert = TRUE), predictor)
+  if(inherits(predictor, "formula")){
+    simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
+    predictor = getPredictor(simulationOutput, predictor)
+  }
 
   if(is.ordered(predictor)) predictor = as.numeric(predictor)
   else if(is.factor(predictor) || is.character(predictor) || is.logical(predictor)) stop("DHARMa::testQuantiles: quantile regressions require a numeric predictor or an ordered factor. For categorical predictors, use testCategorical().")
@@ -446,7 +451,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 #' This function tests if there are problems in a res ~ group structure. It performs two tests: test for within-group uniformity, and test for between-group homogeneity of variances.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param catPred a categorical predictor, one value per residual (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. catPred = ~group, NAs are handled automatically (recommended).
+#' @param catPred a categorical predictor, one value per residual (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. catPred = ~group, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles].
 #' @param quantiles the quantiles at which horizontal reference lines are drawn in the plot.
 #' @param plot if TRUE, the function will create an additional plot.
 #' @param smoothScatter if TRUE, individual residuals are not plotted, only the boxplot and the outliers. This makes sense when the number of residuals is very large. Default NULL chooses TRUE for nObs > 10000, and FALSE otherwise.
@@ -672,7 +677,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
     if(!alternative == "greater" & class(model)[1] %in% c("lmerMod", "lmerModLmerTest", "glmerMod", "bam", "glmmTMB", "HLfit", "MixMod")) {
       message("Note that the Chi2 test on Pearson residuals is biased for MIXED models towards underdispersion. Tests with alternative = two.sided or less are therefore not reliable. If you have random effects in your model, we recommend to test only with alternative = 'greater', i.e. test for overdispersion, or else use the DHARMa default tests. See help for details.")}
 
-    rp <- getPearsonResiduals(model)
+    rp <- getPearsonResiduals(unpadModel(model))
 
     rdf <- df.residual(model)
     Pearson.chisq <- sum(rp^2)
@@ -762,7 +767,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #' This function tests if a user-defined summary differs when applied to simulated / observed data.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param summary a function that can be applied to simulated / observed data and returns one number. See examples below.
+#' @param summary a function that can be applied to simulated / observed data and returns one number. Observations with missing residuals are removed before summary is applied. See examples below.
 #' @param alternative a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.
 #' @param plot whether to plot the simulated summary.
 #' @param methodName name of the test (will be used in plot).
@@ -829,7 +834,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' This function performs a standard test for temporal autocorrelation on the simulated residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param time time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended). A factor is used in the order of its levels; numbers that are sorted as text (1, 10, 2, ...) cause an error.
+#' @param time time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles]. A factor is used in the order of its levels; numbers that are sorted as text (1, 10, 2, ...) cause an error.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see [lmtest::dwtest]).
 #' @param plot whether to plot output.
 #' @details The function performs a Durbin-Watson test on the uniformly scaled residuals, and plots the residuals against time. The DW test was originally designed for normal residuals. In simulations, I didn't see a problem with this setting though. The alternative is to transform the uniform residuals to normal residuals and perform the DW test on those.
@@ -904,9 +909,9 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #' This function performs a Moran's I test for distance-based spatial (or similar type) autocorrelation on the calculated quantile residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or via [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
-#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
-#' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
+#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles]. Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
+#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles]. Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
+#' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()), with one row and column per residual or per row of the data, as for x and y. If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative spatial autocorrelation (see [ape::Moran.I]).
 #' @param plot if TRUE, and if x and y is provided, plot the output (see details).
 #'
@@ -955,6 +960,7 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
   y = getPredictor(simulationOutput, y, "y")
   if(anyNA(x) || anyNA(y)) stop("DHARMa::testSpatialAutocorrelation: x or y contain NA values.") # #612
   if(inherits(distMat, "dist")) distMat = as.matrix(distMat) # #612
+  if(!is.null(distMat)) distMat = getPredictorMatrix(simulationOutput, distMat, "distMat")
 
   # if not provided, create distance matrix based on x and y
   if(is.null(distMat)){
@@ -1031,7 +1037,7 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 #' @param tree a phylogenetic tree object.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative phylogenetic autocorrelation (see [ape::Moran.I]).
 #'
-#' @details The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. For custom distance matrices, you can use [testSpatialAutocorrelation].
+#' @details The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. If rows were removed in the fit because of missing values, remove their tips from the tree, e.g. with [ape::drop.tip]. For custom distance matrices, you can use [testSpatialAutocorrelation].
 #'
 #' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. a phylogenetic random effect, or models from phylolm), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
@@ -1057,6 +1063,8 @@ testPhylogeneticAutocorrelation <- function(simulationOutput,
 
   # calculate distance matrix
   distMat <- cophenetic(tree)
+  ok = !is.na(simulationOutput$full$scaledResiduals) # without the tips of omitted NA residuals
+  if(length(ok) == nrow(distMat)) distMat = distMat[ok, ok]
   invDistMat <- 1/distMat
   diag(invDistMat) <- 0
 

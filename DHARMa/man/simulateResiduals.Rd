@@ -67,6 +67,8 @@ Unconditional simulations test, e.g., whether REs are correlated with a predicto
 
 \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with \link{testSpatialAutocorrelation}, \link{testTemporalAutocorrelation} and \link{testPhylogeneticAutocorrelation}. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both can make a correct model look misspecified, in the autocorrelation tests and in other tests such as \link{testUniformity}. Instead, simulate unconditionally and rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see \link{getResponseCovariance}), with a covariance matrix, or with an estimated covariance (rotation = "estimated"). See \link{getQuantile} for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 
+\strong{Missing values}: rows that the model removed because of missing values have no residual, also for models fitted with na.action = na.exclude, so residuals have one value per observation used in the fit. For models fitted with na.exclude, \code{naresid(na.action(model.frame(model)), residuals(res))} returns the residuals of a DHARMa object \code{res} with NA for the rows removed because of missing values (not for spaMM, GLMMadaptive, phylolm and gamm4). If observations in the DHARMa object have a missing response (e.g. in \link{createDHARMa}), their residual is NA; tests and plots omit them, with a message.
+
 \strong{Supported model classes}
 
 The table shows which simulation options each supported model class offers. Other model classes give a warning and may or may not work; the configurations listed below the table stop with an error.\tabular{lllll}{
@@ -134,7 +136,7 @@ plot(simulationOutput4, quantreg = FALSE)
 # we see one residual point per RE
 
 # with group as variable in your environment
-# but then you need to exclude NAs by hand
+# (one value per residual or per row of the data)
 simulationOutput5 = recalculateResiduals(simulationOutput1, group = testData$group)
 
 # calculating residuals only for subset of the data

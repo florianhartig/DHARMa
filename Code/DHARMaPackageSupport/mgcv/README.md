@@ -20,7 +20,7 @@ Checked on 2026-12-16 with DHARMa 0.6.0 (before release), mgcv 1.9-4, mgcViz 0.2
 | `refit = TRUE` | supported for standard and extended families; refit reproduces the fit (checked for gaussian, poisson, k/n binomial) | checks.R, *Standard families*, *Extended families*, *Refit* |
 | Prior weights | gaussian: used in the simulations, no warning; other families: DHARMa warns that they are ignored in the simulations; `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testModelTypes.R; testCompatibility.R |
 | Offsets | `gam()`: `offset()` and `offset =` supported, same fitted values. `bam()`: `offset()` supported; with `offset =`, DHARMa stops, because mgcv drops the offset from the fitted values (#572). Several linear predictors: `offset =` stops (see above) | checks.R, *Offsets*; testCompatibility.R |
-| Missing values | `na.omit` (default): residuals for the complete rows; `na.exclude` fails (#88) | checks.R, *Missing values* (na.omit); #88 (na.exclude) |
+| Missing values | `na.omit` (default): residuals for the complete rows; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values* (na.omit); tests of the package (na.exclude) |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | `bam(rho = )` (AR1 errors) | the AR1 errors are not simulated; DHARMa says so in a message, and residuals show the autocorrelation that `rho` describes (#671) | checks.R, *AR1 errors in bam()* |
 | Pearson residuals | supported, all `testDispersion()` types (DHARMa uses `residuals(type = "scaled.pearson")`) | checks.R, *Pearson residuals and dispersion tests* |

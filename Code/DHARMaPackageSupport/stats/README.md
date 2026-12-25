@@ -18,13 +18,13 @@ Checked on 2026-11-09 with DHARMa 0.5.2 (master; development version of 0.6.0), 
 | `refit = TRUE` | supported, refit reproduces the fit (also for transformed responses, models without `data` and with `subset`, #571, #599); `glm.nb()` refits may warn "iteration limit reached" (MASS) | checks.R, *Model classes and families*, *Refit*; testCompatibility.R |
 | Prior weights | `lm()` and gaussian `glm()`: used in the simulations, no warning. Other `glm()` families: ignored, warning from `stats::simulate` ("ignoring prior weights"). `glm.nb()`: ignored, DHARMa warns. `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testCompatibility.R |
 | Offsets | `offset()` and `offset =` supported, same fitted values; refit reproduces the fit | checks.R, *Offsets* |
-| Missing values | `na.omit` (default): residuals for the complete rows, refit supported; `na.exclude`: fails (see Known problems) | checks.R, *Missing values* |
+| Missing values | `na.omit` (default): residuals for the complete rows, refit supported; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values* |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | Pearson residuals | supported, all `testDispersion()` types | checks.R, *Pearson residuals and dispersion tests* |
 
 ## Known problems
 
-- `na.action = na.exclude`: `simulateResiduals()` stops with "Simulations from your fitted model produce NA values" (#88, #134). Workaround: fit with `na.omit`.
+None known.
 
 ## Not checked
 

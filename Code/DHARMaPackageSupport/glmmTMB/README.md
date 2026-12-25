@@ -19,7 +19,7 @@ Checked on 2026-12-16 with DHARMa 0.6.0 (before release), glmmTMB 1.1.15.2 and R
 | `refit = TRUE` | supported, refit reproduces the fit; refits of some families (betabinomial, nbinom, genpois, tweedie) may raise convergence warnings of glmmTMB | checks.R, *Families*, *Refit* |
 | Prior weights | DHARMa warns that they are ignored in the simulations; `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testCompatibility.R |
 | Offsets | `offset()` and `offset =` supported, same fitted values; refit reproduces the fit | checks.R, *Offsets* |
-| Missing values | `na.omit` (default): residuals for the complete rows, refit supported; `na.exclude`: residuals for the complete rows, but fitted values padded with NA, so the dispersion test gives NA, `plot()` stops and refit stops with "wrong dimension of simulations"; workaround: fit with `na.omit` (#88, #134) | checks.R, *Missing values*; #88 |
+| Missing values | `na.omit` (default): residuals for the complete rows, refit supported; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values* |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | Pearson residuals | supported, all `testDispersion()` types, also for zero-inflated models | checks.R, *Pearson residuals and dispersion tests* |
 

@@ -473,3 +473,71 @@ test_that("lme4 models: random effects are assigned to the right rows with NAs i
     expect_gt(cor(rowMeans(res$simulatedResponse), fitted(m)), 0.99)
   }
 })
+
+test_that("na.action = na.exclude gives the same results as na.omit (#88)", {
+  set.seed(1)
+  d = createData(sampleSize = 100, family = poisson(), randomEffectVariance = 1)
+  d$z = runif(100)
+  d$observedResponse[3] = NA
+  d$Environment1[50] = NA
+  calls = list(
+    glm = quote(glm(observedResponse ~ Environment1, family = poisson, data = d)),
+    lmer = quote(lme4::lmer(log(observedResponse + 1) ~ Environment1 + (1 | group), data = d)),
+    glmmTMB = quote(glmmTMB::glmmTMB(observedResponse ~ Environment1 + (1 | group), family = poisson, data = d)),
+    gam = quote(mgcv::gam(observedResponse ~ s(Environment1), family = poisson, data = d)))
+  if(!requireNamespace("mgcv", quietly = TRUE)) calls$gam = NULL
+  fit = function(model, action){
+    call = calls[[model]]
+    call$na.action = as.name(action)
+    eval(call)
+  }
+
+  for(model in names(calls)){
+    mExclude = fit(model, "na.exclude")
+    res = lapply(list(fit(model, "na.omit"), mExclude), simulateResiduals, n = 50)
+    expect_length(residuals(res[[2]]), 98)
+    for(i in c("scaledResiduals", "fittedPredictedResponse", "fittedResiduals")) expect_equal(unname(res[[2]][[i]]), unname(res[[1]][[i]]))
+    p = sapply(res, function(r) c(testDispersion(r, plot = FALSE)$p.value, testQuantiles(r, ~z, plot = FALSE)$p.value,
+                                  testDispersion(r, type = "PearsonChisq", alternative = "greater")$p.value))
+    expect_false(anyNA(p))
+    expect_equal(p[, 2], p[, 1])
+    expect_equal(testDispersion(mExclude, type = "PearsonChisq", alternative = "greater")$p.value, p[3, 1])
+    expect_no_error(plot(res[[2]]))
+    # residuals for all rows of the data, as described in the help
+    expect_equal(which(is.na(naresid(na.action(model.frame(mExclude)), residuals(res[[2]])))), c(3, 50), ignore_attr = TRUE)
+  }
+
+  # refits and simulateLRT
+  res = lapply(c("na.omit", "na.exclude"), function(a) simulateResiduals(fit("glm", a), n = 10, refit = TRUE))
+  expect_equal(residuals(res[[2]]), residuals(res[[1]]))
+  p = sapply(c("na.omit", "na.exclude"), function(a) simulateLRT(fit("glm", a), fit("glmmTMB", a), n = 5, plot = FALSE, suppressWarnings = TRUE)$p.value)
+  expect_equal(p[[2]], p[[1]])
+})
+
+test_that("recalculateResiduals omits observations with NA residuals from their group (#134)", {
+  set.seed(1)
+  mu = rep(5, 60)
+  sims = replicate(50, rpois(60, mu))
+  y = rpois(60, mu)
+  group = rep(1:12, each = 5)
+  yNA = y
+  yNA[c(1:5, 6, 7)] = NA # group 1: all, group 2: two of five
+  res = createDHARMa(sims, y, mu)
+  resNA = createDHARMa(sims, yNA, mu)
+  expect_message(recalculateResiduals(resNA, group = group), "2 of 60 observations have no residual")
+  grouped = recalculateResiduals(resNA, group = group)
+  expect_identical(which(is.na(residuals(grouped))), 1L)
+  expect_equal(residuals(grouped)[-(1:2)], residuals(recalculateResiduals(res, group = group))[-(1:2)]) # other groups are not changed
+  expect_equal(grouped$observedResponse[2], sum(y[8:10]))
+  expect_equal(grouped$simulatedResponse[2, ], colSums(sims[8:10, ]))
+  # also if aggregateBy removes NAs
+  expect_identical(which(is.na(residuals(recalculateResiduals(resNA, group = group, aggregateBy = function(x) sum(x, na.rm = TRUE))))), 1L)
+  # without group, NA residuals stay in their place
+  expect_identical(which(is.na(residuals(recalculateResiduals(resNA, sel = 1:20)))), 1:7)
+
+  # rotation: the other observations are rotated with their part of the covariance
+  V = 0.5^abs(outer(1:60, 1:60, "-"))
+  rotated = residuals(createDHARMa(sims, yNA, mu, rotation = V))
+  expect_identical(which(is.na(rotated)), 1:7)
+  expect_equal(rotated[-(1:7)], residuals(createDHARMa(sims[-(1:7), ], yNA[-(1:7)], mu[-(1:7)], rotation = V[-(1:7), -(1:7)])))
+})
