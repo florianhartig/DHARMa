@@ -49,7 +49,11 @@ checkModel <- function(fittedModel, stop = FALSE){
     brmsFamily = family(fittedModel)$family
     if(is.null(brmsFamily) || brmsFamily %in% c("categorical", "multinomial", "dirichlet", "dirichlet2", "logistic_normal", "cumulative", "sratio", "cratio", "acat", "hurdle_cumulative"))
       stop("DHARMa: multivariate, categorical and ordinal brms models are not supported.")
-    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error, and censored responses (cens()) give wrong residuals; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
+    # #687 (the imputation ignores the correlation of the observations; for time series, standata() also sorts the rows)
+    brmsTerms = brms::brmsterms(fittedModel$formula)
+    if(!is.null(brmsTerms$adforms$cens) && any(sapply(brmsTerms$dpars, function(x) !is.null(x$ac))))
+      stop("DHARMa: brms models that combine censored responses (cens()) with autocorrelation terms are not supported.")
+    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
   }
 
   if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
@@ -128,6 +132,8 @@ getObservedResponse <- function (object, ...) {
 #' If the model was fit with weights and the respective model class does not include the weights in the simulations, getSimulations will throw a warning. The background is if weights are used on the likelihood directly, then what is fitted is effectively a pseudo likelihood, and there is no way to directly simulate from the specified likelihood. Whether or not residuals can be used in this case depends very much on what is tested and how weights are used. I'm sorry to say that it is hard to give a general recommendation, you have to consult someone that understands how weights are processed in the respective model class.
 #'
 #' Binomial models with a cbind(successes, failures) response and prior weights are not supported; getSimulations stops for them.
+#'
+#' For brms models with censored responses (cens()), the simulations are not censored. [simulateResiduals] therefore replaces the censored observations, see section *Supported model classes* there.
 #'
 #' @author Florian Hartig
 #' @export
@@ -1309,6 +1315,8 @@ getSimulations.brmsfit <- function (object, nsim = 1, simulateREs = c("condition
   if(!is.null(brms::brmsterms(object$formula)$adforms$weights)) warning(weightsWarning) # fixes #638 (posterior_predict() ignores weights)
   if(any(c("draw_ids", "ndraws") %in% names(list(...)))) stop("DHARMa: for brms models, DHARMa chooses the posterior draws itself (one per simulation, set by n); draw_ids and ndraws cannot be passed.")
 
+  if(type == "refit" && !is.null(brms::brmsterms(object$formula)$adforms$cens)) stop("DHARMa: refit = TRUE is not supported for brms models with censored responses (cens()), because the simulations are not censored.")
+
   out = NULL
 
   # fixes #591 (posterior_predict stops if nsim > ndraws): reuse draws
@@ -1357,6 +1365,36 @@ getSimulations.brmsfit <- function (object, nsim = 1, simulateREs = c("condition
   }
   return(out)
 
+}
+
+
+# fixes #687 (posterior_predict() returns uncensored simulations): replaces each censored observation by a
+# simulation from its censoring region, conditional on the fitted REs, so that observations and simulations
+# are comparable. All values come from one posterior draw and are independent of the simulations of the
+# residuals. See Code/DHARMaIssues/687.md
+imputeCensored <- function(object, observed){
+  if(is.null(brms::brmsterms(object$formula)$adforms$cens)) return(observed)
+  s = suppressMessages(brms::standata(object))
+  cens = as.vector(s$cens) # -1 = left, 0 = none, 1 = right, 2 = interval
+  if(all(cens == 0)) return(observed)
+  # as in the brms likelihood (also for discrete responses): lower < Y <= upper
+  lower = ifelse(cens == -1, -Inf, observed)
+  upper = ifelse(cens == 1, Inf, observed)
+  if(any(cens == 2)) upper[cens == 2] = as.vector(s$rcens)[cens == 2]
+  draw = sample(brms::ndraws(object), 1)
+  sim = brms::posterior_predict(object, re_formula = NULL, draw_ids = rep(draw, 1000))
+  message("DHARMa: ", sum(cens != 0), " of ", length(cens), " observations are censored and were replaced by simulations from their censoring region, see section \"Supported model classes\" in ?simulateResiduals.")
+  imputeFromRegion(observed, sim, lower, upper, which(cens != 0))
+}
+
+# replaces observed[rows] by the first simulation (rows of sim) in (lower, upper], or by its bound if there is none
+imputeFromRegion <- function(observed, sim, lower, upper, rows){
+  step = as.numeric(isIntegerValued(sim)) # integers: the region starts at lower + 1
+  for(i in rows){
+    x = sim[which(sim[, i] > lower[i] & sim[, i] <= upper[i]), i]
+    observed[i] = if(length(x) > 0) x[1] else if(is.finite(lower[i])) lower[i] + step else upper[i]
+  }
+  observed
 }
 
 

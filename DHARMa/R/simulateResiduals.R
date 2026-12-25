@@ -50,7 +50,7 @@
 #'
 #' For the package-specific syntax of `simulateREs = "user-specified"`, see vignette("DHARMa", package = "DHARMa"), section "Conditional vs. unconditional simulations".
 #'
-#' @return an S3 class of type "DHARMa". Among others, it contains observedResponse, simulatedResponse, fittedPredictedResponse and fittedResiduals (response residuals of the model, see [getResiduals]), and with refit = TRUE refittedResiduals, all on the scale of the observed response, i.e. for binomial models with more than one trial, the number of successes. Implemented S3 functions include [plot.DHARMa], [print.DHARMa] and [residuals.DHARMa]. For other functions that can be used on a DHARMa object, see section "See Also" below.
+#' @return an S3 class of type "DHARMa". Among others, it contains observedResponse, simulatedResponse, fittedPredictedResponse and fittedResiduals (response residuals of the model, see [getResiduals]), and with refit = TRUE refittedResiduals, all on the scale of the observed response, i.e. for binomial models with more than one trial, the number of successes. For brms models with censored responses, observedResponse contains simulated values for the censored observations (see section *Supported model classes*), while fittedResiduals are calculated from the censoring limits. Implemented S3 functions include [plot.DHARMa], [print.DHARMa] and [residuals.DHARMa]. For other functions that can be used on a DHARMa object, see section "See Also" below.
 #'
 #' @seealso [testResiduals], [plotResiduals], [recalculateResiduals], [outliers]
 #'
@@ -98,7 +98,9 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
   out$fittedPredictedResponse = getFittedResponse(fittedModel) # fixes #502 (k/n binomial: expected number of successes, as observedResponse)
   out$fittedFixedEffects = getFixedEffects(fittedModel)
-  out$fittedResiduals = getResiduals(fittedModel) * getTrials(fittedModel) # fixes #680 (k/n binomial: number of successes, as fittedPredictedResponse)
+  # brms warns for censored responses, which are imputed below (#687)
+  fittedResiduals = withCallingHandlers(getResiduals(fittedModel), warning = function(w) if(grepl("not be meaningful for censored models", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning"))
+  out$fittedResiduals = fittedResiduals * getTrials(fittedModel) # fixes #680 (k/n binomial: number of successes, as fittedPredictedResponse)
 
   ######## refit = F ##################
 
@@ -112,6 +114,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
     checkSimulations(out$simulatedResponse, out$nObs, out$nSim)
     if(is.null(integerResponse)) integerResponse = isIntegerValued(out$simulatedResponse)
+    if(inherits(fittedModel, "brmsfit")) out$observedResponse = imputeCensored(fittedModel, out$observedResponse) # #687
 
     if(is.character(rotation) && identical(rotation, "fitted")){
       if(out$simulateREs != "unconditional") warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
