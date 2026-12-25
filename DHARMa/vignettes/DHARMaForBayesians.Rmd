@@ -79,7 +79,7 @@ For all other Bayesian software, and for models that DHARMa does not support dir
 2. Read these in with the createDHARMa function
 3. Interpret those as described in the main vignette
 
-This is more easy than it sounds. For the major Bayesian samplers (e.g. BUGS, JAGS, STAN), it amounts to adding a block with data simulations to the model, and observing those during the MCMC sampling. Then, feed the simulations into DHARMa via createDHARMa, and all else will work pretty much the same as in the main vignette. 
+This is easier than it sounds. For the major Bayesian samplers (e.g. BUGS, JAGS, STAN), it amounts to adding a block with data simulations to the model, and observing those during the MCMC sampling. Then, feed the simulations into DHARMa via createDHARMa, and all else will work pretty much the same as in the main vignette. 
 
 ## Example in JAGS
 
@@ -227,7 +227,7 @@ Not every conflict is visible, however (all rates are for `testQuantiles()` agai
 What does this mean in practice?
 
 * Check the residuals against each predictor that has a strong prior, with `plotResiduals(simulationOutput, form = predictor)` or, for numeric predictors, `testQuantiles(simulationOutput, predictor = predictor)`. For categorical predictors, use `testCategorical()`. For strong priors on other parameters, look at `plot(simulationOutput)`. For priors on random effect variances, use unconditional simulations (not available for INLA and inlabru), because conditional simulations usually show such a conflict less clearly. With unconditional simulations, the dispersion test also reacts to the random effect variance; to test for overdispersion, the main vignette recommends conditional simulations.
-* If you see a pattern and use strong priors, refit the model with weaker priors. If the pattern disappears, the prior contributed to it. This does not prove that the model structure is correct, because with few data, a weaker prior can also hide a model error. More formal methods to detect a conflict between prior and data are discussed in @evans2006 and @kallioinen2023.
+* If you see a pattern and use strong priors, refit the model with weaker priors. If the pattern disappears, the prior contributed to it. This does not prove that the model structure is correct, because with few data, a weaker prior can also hide a model error. More formal methods to detect a conflict between prior and data are discussed in @evans2006 and @kallioinen2024.
 * With real data, the true value is unknown, so a conflict does not say if the problem is the prior, the data or the model. Check if the prior represents your knowledge (e.g. if it is on the right scale), and if so, why the data disagree. For priors that shrink on purpose, some pattern is expected.
 * With few observations per parameter, do not over-interpret underdispersion. On the limits of Bayesian p-values in general, see @conn2018.
 

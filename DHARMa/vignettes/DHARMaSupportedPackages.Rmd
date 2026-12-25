@@ -33,10 +33,10 @@ DHARMa calculates residuals from data simulated under the fitted model. For the 
 | Package | Support | Main restrictions |
 |:--------|:--------|:------------------|
 | stats, MASS | full | no quasi families |
-| lme4 | full | no major restrictions |
+| lme4 (also lmerTest, gamm4) | full | no major restrictions |
 | glmmTMB | full | some covariance structures only with unconditional simulations; smooth terms are re-simulated |
 | spaMM | full | k/n binomial models only with `cbind()` |
-| mgcv | full | only conditional simulations; many families need the package mgcViz |
+| mgcv | full | only conditional simulations; no refits for models with several linear predictors; many families need the package mgcViz |
 | GLMMadaptive | partial | residuals sorted by group; no Pearson residuals |
 | phylolm | partial | residuals sorted by the tree and correlated; no Pearson residuals |
 | mmrm | full (with `rotation = "fitted"`) | residuals sorted by subject and visit, and correlated without rotation |
@@ -56,7 +56,7 @@ By default, simulations are conditional on the fitted random effects (REs). The 
 
 The default `testDispersion()` works for all supported packages. The alternatives are only available for some of them:
 
--   `testDispersion(type = "PearsonChisq")` and `testDispersion()` after `simulateResiduals(refit = TRUE)` need Pearson residuals. These are available for stats, MASS, lme4, glmmTMB, spaMM, mmrm and mgcv, except for mgcv models with several linear predictors and the mgcv families `ziP()`, `betar()` and `ocat()`. For mmrm, only the second of these tests works, because mmrm provides no residual degrees of freedom.
+-   `testDispersion(type = "PearsonChisq")` and `testDispersion()` after `simulateResiduals(refit = TRUE)` need Pearson residuals. These are available for stats, MASS, lme4, glmmTMB, spaMM, mmrm and mgcv, except for mgcv models with several linear predictors and the mgcv families `ziP()`, `betar()` and `ocat()`. For mmrm, only the second of these tests works (without `rotation`), because mmrm provides no residual degrees of freedom.
 -   `testDispersion(type = "partialRefit")` is available for mixed models fitted with lme4, glmmTMB and the function `fitme()` of spaMM, see `?getPartialRefit`.
 
 For the choice between the tests, see `?testDispersion`. Note that `PearsonChisq` is biased towards underdispersion for mixed models.
@@ -88,9 +88,9 @@ By default (`na.action = na.omit`, and also with `na.exclude`), rows with missin
 
 ## Prior weights and observations with 0 trials
 
-Several packages, e.g. lme4 and glmmTMB, ignore prior weights in the simulations, others use them only for some families (see the table in section "Simulation options"). Binomial models with a `cbind()` response and additional prior weights are not supported for `glm()`, lme4, glmmTMB and mgcv (DHARMa stops with an error). For spaMM and GLMMadaptive, these models work, but the simulations ignore the prior weights.
+Several packages, e.g. lme4 and glmmTMB, ignore prior weights in the simulations, others use them only for some families (see the table in section "Simulation options"). Binomial models with a `cbind()` response and additional prior weights are not supported for `glm()`, lme4, glmmTMB and mgcv (DHARMa stops with an error). For spaMM and GLMMadaptive, these models work, but the simulations ignore the prior weights (for spaMM without a warning).
 
-Binomial observations with 0 trials contain no information, and DHARMa stops with an error if the data include such rows. Remove them and refit the model; this does not change the estimates (for `gam()`, only slightly). spaMM removes these rows itself. The same applies to observations with a prior weight of 0 in `lm()`, `glm()`, `glm.nb()` and `gam()` models and in binomial lme4, glmmTMB and spaMM models. In other models (e.g. `lmer()`, Poisson `glmer()` and non-binomial glmmTMB models), DHARMa does not detect weights of 0, so remove these rows yourself. For `lmer()`, removing them can change the estimates, in particular the residual variance.
+Binomial observations with 0 trials contain no information, and DHARMa stops with an error if the data include such rows. Remove them and refit the model; this does not change the estimates (for `gam()`, only slightly). spaMM removes these rows itself. DHARMa also stops for observations with a prior weight of 0 in `lm()`, `glm()`, `glm.nb()` and `gam()` models and in binomial lme4, glmmTMB and spaMM models. In other models (e.g. `lmer()`, Poisson `glmer()` and non-binomial glmmTMB models), DHARMa does not detect weights of 0, so remove these rows yourself. For `lmer()`, removing them can change the estimates, in particular the residual variance.
 
 ## Models fitted inside a function
 
@@ -119,7 +119,7 @@ The following statements were checked with scripts that are available for most p
 -   **Temporal, spatial and phylogenetic covariance structures** (e.g. `ar1()`, `exp()`, `propto()`): neither conditional nor unconditional residuals are suitable as they are. Use rotated residuals, see the vignette "DHARMa for models with covariance structures".
 -   **Conditional simulations** are not available for `propto()`, `rr()` and some other covariance structures, e.g. `cs()`, `exp()` and `mat()`. If a random effect of the conditional or zero-inflation model has such a structure, DHARMa simulates all random effects unconditionally, with a message. `ar1()`, `ou()` and random effects in `ziformula` are simulated conditionally.
 -   **`equalto()` terms** are always re-simulated, which is appropriate for a known sampling error, as in meta-analyses.
--   **Smooth terms** (e.g. `s(x)`) are always re-simulated, because glmmTMB cannot keep them fixed. Residuals and tests then usually indicate problems also for correct models, and DHARMa gives a warning. Alternatives are to refit the model with `mgcv::gam()`, if mgcv supports it; to simulate new responses from the fitted distribution, with the means from `predict()`, and import them with `createDHARMa()` (see section "Importing external simulations"); or, for gaussian models without smooth terms in `dispformula`, to use `simulateREs = "unconditional"` with `rotation = "fitted"`.
+-   **Smooth terms** (e.g. `s(x)`) are always re-simulated, because glmmTMB cannot keep them fixed. For smooth terms in the conditional or zero-inflation model, all other random effects are re-simulated as well. Residuals and tests then usually indicate problems also for correct models, and DHARMa gives a warning. Alternatives are to refit the model with `mgcv::gam()`, if mgcv supports it; to simulate new responses from the fitted distribution, with the means from `predict()` (for zero-inflated models, `type = "conditional"` for the means and `type = "zprob"` for the zero-inflation), and import them with `createDHARMa()` (see section "Importing external simulations"); or, for gaussian models without smooth terms in `dispformula`, to use `simulateREs = "unconditional"` with `rotation = "fitted"`.
 -   **Random effects in `dispformula`** are always re-simulated. Residuals of correct models can then have different variances between groups, and tests can be significant for this reason, in particular with large groups or if a predictor varies between groups.
 -   **REML fits**: with `REML = TRUE`, glmmTMB calculates population-level predictions that differ from those based on the estimated fixed effects ([glmmTMB issue 983](https://github.com/glmmTMB/glmmTMB/issues/983)). DHARMa uses these predictions as default predictor in `plotResiduals()` and `testQuantiles()`, and in `testDispersion()`. The scaled residuals are not affected, except with `rotation = "fitted"` for models with a log link.
 
@@ -175,13 +175,13 @@ plot(res)
 plotResiduals(res, form = ~AVISIT)
 # autocorrelation in the order of the residuals, i.e. mainly between consecutive visits
 # of a subject, but also between the last visit of a subject and the first of the next
-# (for sp_exp() and sp_gau(), time has to follow the times within subjects)
+# (for sp_exp() and sp_gau(), sort the data by time within each subject)
 testTemporalAutocorrelation(res, time = 1:res$nObs)
 ```
 
 ## brms
 
-**Supported models**: univariate models, except categorical and ordinal models. We checked the families gaussian, student, poisson, negbinomial, zero_inflated_poisson, zero_inflated_negbinomial, hurdle_poisson, binomial, bernoulli, Gamma, lognormal and Beta, as well as random slopes, smooth terms, distributional models and `ar()` terms. Multivariate, categorical and ordinal models stop with an error. For all other models, DHARMa does not check whether your model is among the tested ones, and therefore gives a general warning. For Bayesian models, see also the vignette "DHARMa for Bayesians" (`vignette("DHARMaForBayesians", package = "DHARMa")`).
+**Supported models**: univariate models, except categorical and ordinal models. We checked the families gaussian, student, poisson, negbinomial, zero_inflated_poisson, zero_inflated_negbinomial, hurdle_poisson, binomial, bernoulli, Gamma, lognormal and Beta, as well as random slopes, smooth terms, distributional models and `ar()` terms. Multivariate, categorical and ordinal models stop with an error. DHARMa gives a general warning for every brms model, because it does not check whether your model is among the tested ones. For Bayesian models, see also the vignette "DHARMa for Bayesians" (`vignette("DHARMaForBayesians", package = "DHARMa")`).
 
 -   **Simulations** are posterior predictive simulations, with one posterior draw per simulation. If `n` is larger than the number of draws, draws are reused, with a message.
 -   **Fitted values** are the medians of the population-level posterior predictions (`posterior_epred(re_formula = NA)`).
