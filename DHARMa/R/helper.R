@@ -456,6 +456,18 @@ checkBinomialMatrixWeights <- function(fittedModel){
 }
 
 
+#' Stop for observations with 0 trials or prior weight 0
+#'
+#' These observations contain no information, and their residuals would be random (#325). nobs() of glm and gam does not count them; other model classes keep them, except for spaMM, which removes rows with 0 trials. In these other classes, prior weights of 0 are only detected in binomial lme4, glmmTMB and spaMM models.
+#'
+#' @param fittedModel a fitted model
+#' @keywords internal
+checkZeroTrials <- function(fittedModel){
+  trials = if(inherits(fittedModel, "brmsfit")) brms::standata(fittedModel)$trials else getTrials(fittedModel)
+  if(nobs(fittedModel) < length(getObservedResponse(fittedModel)) || 0 %in% trials) stop("DHARMa: observations with prior weight 0 (in binomial models: 0 trials) are not supported, because they contain no information about the model. Please remove them from your data and refit your model. If your data contain no such observations, please file an issue under https://github.com/florianhartig/DHARMa/issues")
+}
+
+
 #' Check if a model has (problematic) prior weights
 #'
 #' For n/k models, weights can either represent the number of trials or actual prior weights on the likelihood. This function distinguishes the two cases and returns TRUE if the model has prior weights that are not the number of trials. Weights that are all 1 are not prior weights.

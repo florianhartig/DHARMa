@@ -98,8 +98,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   out$refit = refit
   out$observedResponse = getObservedResponse(fittedModel)
 
-  # this is to check for problem #325
-  if (out$nObs < length(out$observedResponse)) stop("DHARMA::simulateResiduals: nobs(model) < nrow(model.frame). A possible reason is that you have observations with zero prior weights (in binomial with n=0) in your data. Calculating residuals in this case wouldn't be sensible. Please remove zero-weight observations from your data and re-fit your model! If you believe that this is not the reason, please file an issue under https://github.com/florianhartig/DHARMa/issues")
+  checkZeroTrials(fittedModel)
 
   out$problems = list()
 

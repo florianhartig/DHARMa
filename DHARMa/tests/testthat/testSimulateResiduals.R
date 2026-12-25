@@ -584,3 +584,38 @@ test_that("recalculateResiduals: message if conditional residuals are grouped by
   m = brms::brm(y ~ x + (0 + x | p | plot), data = na.omit(testData), family = poisson, empty = TRUE)
   expect_false(groupsREs(m, group))
 })
+
+
+test_that("binomial observations with 0 trials or prior weight 0 stop (#325)", {
+  set.seed(1)
+  testData = data.frame(x = rnorm(200), group = factor(rep(1:20, 10)), N = rpois(200, 3))
+  testData$k = rbinom(200, testData$N, plogis(testData$x))
+  testData$p = ifelse(testData$N == 0, 0, testData$k / testData$N)
+  testData$y = as.numeric(testData$k > 0)
+  f = cbind(k, N - k) ~ x + (1 | group)
+  models = suppressWarnings(suppressMessages(list(
+    lme4::glmer(f, data = testData, family = binomial),
+    lme4::glmer(p ~ x + (1 | group), data = testData, family = binomial, weights = N),
+    lme4::glmer(y ~ x + (1 | group), data = testData, family = binomial, weights = as.numeric(N > 0)),
+    glmmTMB::glmmTMB(f, data = testData, family = binomial),
+    glmmTMB::glmmTMB(p ~ x + (1 | group), data = testData, family = binomial, weights = N),
+    glmmTMB::glmmTMB(f, data = testData, family = glmmTMB::betabinomial),
+    GLMMadaptive::mixed_model(cbind(k, N - k) ~ x, random = ~ 1 | group, data = testData, family = binomial()),
+    glm(cbind(k, N - k) ~ x, data = testData, family = binomial),
+    glm(k ~ x, data = testData, family = poisson, weights = as.numeric(N > 0)),
+    mgcv::gam(cbind(k, N - k) ~ s(x), data = testData, family = binomial),
+    spaMM::fitme(y ~ x + (1 | group), data = transform(testData, w = as.numeric(N > 0)), family = binomial(), prior.weights = w))))
+  for(m in models) expect_error(simulateResiduals(m, n = 20), "0 trials")
+  expect_error(testDispersion(models[[4]], type = "PearsonChisq", alternative = "greater"), "0 trials") # was NaN
+  expect_error(testDispersion(models[[10]], type = "PearsonChisq", alternative = "greater"), "0 trials") # was wrong df
+  # glm does not count these rows in the df, so the test is correct with them
+  p = function(data) testDispersion(glm(cbind(k, N - k) ~ x, data = data, family = binomial), type = "PearsonChisq", plot = FALSE)$p.value
+  expect_equal(p(testData), p(testData[testData$N > 0, ]))
+  # spaMM removes these rows itself; without them, the models run
+  expect_equal(simulateResiduals(spaMM::fitme(f, data = testData, family = binomial()), n = 20)$nObs, sum(testData$N > 0))
+  expect_no_error(simulateResiduals(glmmTMB::glmmTMB(f, data = testData[testData$N > 0, ], family = binomial), n = 20))
+  skip_if_not_installed("brms")
+  brm = function(data) brms::brm(k | trials(N) ~ x, data = data, family = binomial, empty = TRUE)
+  expect_error(suppressWarnings(simulateResiduals(brm(testData))), "0 trials")
+  expect_no_error(checkZeroTrials(brm(testData[testData$N > 0, ])))
+})
