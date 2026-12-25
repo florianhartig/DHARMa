@@ -206,11 +206,11 @@ DHARMa can be applied directly to models fitted with the following packages:
 | mgcv | `gam()`, `bam()` | full |
 | GLMMadaptive | `mixed_model()` | partial |
 | phylolm | `phylolm()`, `phyloglm()` | partial |
-| mmrm | `mmrm()` | full |
+| mmrm | `mmrm()` | full (with `rotation = "fitted"`) |
 | brms | `brm()` (not multivariate, categorical or ordinal) | partial |
 | INLA, inlabru | `inla()`, `bru()` (one likelihood) | partial |
 
-"Full" support means that the standard models of the package work, "partial" that there are restrictions for common model types or uses. The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the simulation options, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`.
+"Full" support means that simulated residuals, plots and the default tests work for the standard models of the package, "partial" that there are restrictions for common model types or uses. The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the simulation options, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`. For Bayesian models, see also the vignette "DHARMa for Bayesians" (`vignette("DHARMaForBayesians", package = "DHARMa")`).
 
 ## Calculating scaled residuals
 
@@ -352,11 +352,11 @@ The second option is the treatment of the stochastic hierarchy. In a hierarchica
 |✓ implicitly test the normal distribution of REs |✗ do not test the normal distribution of REs | 
 |✗ re-simulating lower-level REs creates more variability, which can reduce power for detecting problems in upper-level stochastic processes (especially overdispersion, see below)         |✓ more sensitive for dispersion tests |
 |✓ residuals of correct models do not concentrate around 0.5 with few observations per RE level |✗ with few observations per RE level (e.g. 5), the fitted REs absorb part of the residual variation, so that residuals of correct models concentrate around 0.5; `testUniformity()` and `testQuantiles()` can then be significant for large data sets (see [here](https://github.com/florianhartig/DHARMa/issues/185)) |
-|✗ residuals are correlated within RE levels, because all observations of a level share the same RE; tests on all residuals, e.g. `testUniformity()`, can then be significant for correct models, especially with a large RE variance and many observations per level. To avoid this, aggregate to one residual per RE level with `recalculateResiduals()` (see below) before testing, and check the distribution within levels with conditional residuals |✓ residuals of the same RE level are approximately independent |
+|✗ residuals are correlated within RE levels, because all observations of a level share the same RE; tests on all residuals, e.g. `testUniformity()`, can then be significant for correct models, especially with a large RE variance and many observations per level. To avoid this, aggregate to one residual per RE level with `recalculateResiduals()` (see below) before testing, and check the distribution within levels with conditional residuals |✓ residuals of the same RE level are only weakly (negatively) correlated; however, they nearly cancel within a level, so do not aggregate them per level |
 
 _For models with covariance structures (temporal, spatial, phylogenetic)_, neither type is suitable as is: unconditional residuals still contain the fitted autocorrelation, and conditional residuals are too narrow and negatively autocorrelated, even if the model is correct. Use unconditional simulations with rotation instead, see section "Residual correlation structures" and the vignette "DHARMa for models with covariance structures".
 
-If the model is correctly specified and the fitting procedure is unbiased (disclaimer: GLMM estimators are not always unbiased), the simulated residuals should be flat regardless of how many hierarchical levels we re-simulate. The most thorough procedure would therefore be to test all possible options. In particular, we recommend dispersion tests to be used only for conditional simulations (testDispersion with type = "partialRefit" simulates unconditionally by design).
+If the model is correctly specified and the fitting procedure is unbiased (disclaimer: GLMM estimators are not always unbiased), each residual is approximately uniformly distributed, regardless of how many hierarchical levels we re-simulate. There are two exceptions (see table): conditional residuals are too narrow with few observations per RE level, and unconditional residuals are correlated within RE levels, so that tests can reject correct models. As the options test different parts of the model, the most thorough procedure is to look at all of them. However, we recommend dispersion tests to be used only for conditional simulations (testDispersion with type = "partialRefit" simulates unconditionally by design).
 
 *Note:* Although unconditional residuals implicitly also test the normal distribution of the REs, it is probably not a bad idea to additionally check for normality of the RE distribution. As this is not based on quantile residuals, there is no special DHARMa function for this, so you should just extract the REs, and then run e.g. a Shapiro test.
 
@@ -384,7 +384,7 @@ simulationOutput = simulateResiduals(fittedModel, simulateREs = "unconditional")
 simulationOutput = recalculateResiduals(simulationOutput, group = ~group)
 ```
 
-With the default conditional simulations, such grouped residuals concentrate around 0.5 even if the model is correct. For other groups, e.g. bins of a predictor, use the default (except in models with an observation-level random effect). See `?recalculateResiduals` for details.
+With the default conditional simulations, such grouped residuals concentrate around 0.5 even if the model is correct. For other groups, e.g. bins of a predictor, use the default (except in models with an observation-level random effect). For mgcv, INLA and inlabru models, unconditional simulations are not available; do not interpret tests on residuals grouped by a random effect for these models. See `?recalculateResiduals` for details.
 
 Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `x = ~x, y = ~y` in `testSpatialAutocorrelation()`) or as vectors with one value per observation are grouped and subset in the same way automatically; numeric predictors that vary within groups are averaged. Vectors with one value per grouped residual (also if there is only one observation per group) must be in the order of `simulationOutput$groupLevels`.
 

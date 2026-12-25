@@ -192,11 +192,11 @@ A common question is if there are differences between Bayesian and MLE quantile 
 * **Wide posterior:** Bayesian posterior predictive simulations include the parameter uncertainty, whereas for models fitted by MLE, DHARMa simulates with the point estimate. With few data, the Bayesian simulations therefore vary more.
 * **Shifted posterior:** a strong prior far from the true parameter value (in the following: a wrong prior) pulls the parameters away from the values that the data support.
 
-This leaves three cases in which the prior matters for the residuals:
+This leaves three cases in which residuals of a structurally correct Bayesian model can look wrong:
 
 | | Weak prior | Strong prior, close to the true value | Strong prior, wrong |
 |:---|:---|:---|:---|
-| **Few data per parameter** | **Case 1:** wide posterior | no problem | **Case 2:** shifted posterior, often hidden by noise |
+| **Few data per parameter** | **Case 1:** wide posterior | no problem, except for conditional simulations with few observations per random effect level (see case 1) | **Case 2:** shifted posterior, often hidden by noise |
 | **Many data per parameter** | as MLE | as MLE | **Case 3:** shifted posterior, visible if the conflict is strong |
 
 The figure shows what these cases do to the residual plots and tests. All fitted models have the correct structure, so ideally, the lines would follow the dashed lines, and at most 5% of the tests would be significant.
@@ -205,7 +205,7 @@ The figure shows what these cases do to the residual plots and tests. All fitted
 
 *Results for 500 simulated datasets per column with 20 (few) or 200 (many) observations and five predictors; Poisson regression, in 3c negative binomial regression. Wrong priors are 10 prior standard deviations (SD) away from the true value, all other parameters in columns 2 and 3 have strong priors at the true value. Top: mean QQ plot, with the range of 90% of the datasets. Middle: 25%, 50% and 75% quantiles of the residuals against a predictor x; in 2 and 3a, the wrong prior is on the slope of x. Bottom: percentage of datasets with a significant test. Script and further results are in the [DHARMa repository](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/59_priorEffect.md).*
 
-**Case 1, few data and weak priors:** the residuals concentrate around 0.5, which appears as underdispersion, and real overdispersion is easily missed. MLE fits show the same problem to a smaller degree (dispersion test significant in 14% instead of 21% of the datasets), because every fitted model adapts to the noise in the data. Moderately informative priors, such as N(0, 1) on the slopes, hardly change this, and with 8 parameters, it was still visible with 10 observations per parameter (10%). In hierarchical models, the residuals can also be too narrow with many observations in total, if there are few per group and the simulations are conditional on the random effects. This affects mainly `testQuantiles()` (significant in 24% of the datasets with 50 groups of 4 observations, 9% for MLE), also if the random effect variance has a strong prior close to the true value (28%). It does not occur with unconditional simulations.
+**Case 1, few data and weak priors:** the residuals concentrate around 0.5, which appears as underdispersion, and real overdispersion is easily missed. MLE fits show the same problem to a smaller degree (dispersion test significant in 14% instead of 21% of the datasets), because every fitted model adapts to the noise in the data. Moderately informative priors, such as N(0, 1) on the slopes, hardly change this, and in a model with 8 parameters, the pattern was still visible with 10 observations per parameter (dispersion test significant in 10% of the datasets). In hierarchical models, the residuals can also be too narrow with many observations in total, if there are few per group and the simulations are conditional on the random effects. This affects mainly `testQuantiles()` (significant in 24% of the datasets with 50 groups of 4 observations, 9% for MLE), also if the random effect variance has a strong prior close to the true value (28%). It does not occur with unconditional simulations.
 
 **Case 2, few data and a strong wrong prior:** the pattern is large on average, but in a single dataset, it can be hidden by the noise. A wrong slope was detected by `testQuantiles()` in only 29% of the datasets. A wrong intercept, which shifts all observations, was detected by `testUniformity()` in 99% (not in the figure). With few data, inconspicuous residuals are thus no confirmation of a strong prior.
 
@@ -218,7 +218,7 @@ The figure shows what these cases do to the residual plots and tests. All fitted
 | Dispersion (3c) | overdispersion, or underdispersion if the prior is wrong in the other direction | `testDispersion()` |
 | Random effect variance (unconditional simulations) | too small: overdispersion; too large: underdispersion | too small: `testDispersion()`; too large: also `testUniformity()`, `testQuantiles()` |
 
-Not every conflict is visible, however:
+Not every conflict is visible, however (all rates are for `testQuantiles()` against the predictor with the wrong prior):
 
 * Weaker conflicts are hard to detect: in a Poisson regression with two predictors and 20 to 2000 observations, a slope 5 prior SD away from the true value was detected in at most 15% of the datasets, and 2 prior SD away practically never.
 * With very many data, the likelihood dominates and the pattern disappears: in the same regression, a slope 10 prior SD away was detected in 94% of the datasets with 200 observations, but in only 17% with 2000.
@@ -226,7 +226,7 @@ Not every conflict is visible, however:
 
 What does this mean in practice?
 
-* Check the residuals against each predictor that has a strong prior, with `plotResiduals(simulationOutput, form = predictor)` or, for numeric predictors, `testQuantiles(simulationOutput, predictor = predictor)`. For categorical predictors, use `testCategorical()`. For strong priors on other parameters, look at `plot(simulationOutput)`. For priors on random effect variances, use unconditional simulations, because conditional simulations show such a conflict much less clearly. With unconditional simulations, the dispersion test also reacts to the random effect variance; to test for overdispersion, the main vignette recommends conditional simulations.
+* Check the residuals against each predictor that has a strong prior, with `plotResiduals(simulationOutput, form = predictor)` or, for numeric predictors, `testQuantiles(simulationOutput, predictor = predictor)`. For categorical predictors, use `testCategorical()`. For strong priors on other parameters, look at `plot(simulationOutput)`. For priors on random effect variances, use unconditional simulations (not available for INLA and inlabru), because conditional simulations usually show such a conflict less clearly. With unconditional simulations, the dispersion test also reacts to the random effect variance; to test for overdispersion, the main vignette recommends conditional simulations.
 * If you see a pattern and use strong priors, refit the model with weaker priors. If the pattern disappears, the prior contributed to it. This does not prove that the model structure is correct, because with few data, a weaker prior can also hide a model error. More formal methods to detect a conflict between prior and data are discussed in @evans2006 and @kallioinen2023.
 * With real data, the true value is unknown, so a conflict does not say if the problem is the prior, the data or the model. Check if the prior represents your knowledge (e.g. if it is on the right scale), and if so, why the data disagree. For priors that shrink on purpose, some pattern is expected.
 * With few observations per parameter, do not over-interpret underdispersion. On the limits of Bayesian p-values in general, see @conn2018.

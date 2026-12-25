@@ -50,6 +50,9 @@
 #' ```{r child = system.file("man/rmd/supportedModels.Rmd", package = "DHARMa")}
 #' ```
 #'
+#' ```{r child = system.file("man/rmd/supportedModelsDetails.Rmd", package = "DHARMa")}
+#' ```
+#'
 #' For conditioning on specific random effects with `simulateREs = "user-specified"`, and for limitations and workarounds for each package, see vignette("DHARMaSupportedPackages", package = "DHARMa").
 #'
 #' @return an S3 class of type "DHARMa". Among others, it contains observedResponse, simulatedResponse, fittedPredictedResponse and fittedResiduals (response residuals of the model, see [getResiduals]), and with refit = TRUE refittedResiduals, all on the scale of the observed response, i.e. for binomial models with more than one trial, the number of successes. For brms models with censored responses, observedResponse contains simulated values for the censored observations (see section *Supported model classes*), while fittedResiduals are calculated from the censoring limits. Implemented S3 functions include [plot.DHARMa], [print.DHARMa] and [residuals.DHARMa]. For other functions that can be used on a DHARMa object, see section "See Also" below.
