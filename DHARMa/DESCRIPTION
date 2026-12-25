@@ -17,7 +17,7 @@ Description: Uses a simulation-based approach to create readily
   for typical model misspecification problems, such as over/underdispersion, zero-inflation,
   and residual spatial, temporal and phylogenetic autocorrelation.
 Depends:
-    R (>= 3.5.0)
+    R (>= 3.6.0)
 Imports:
     stats,
     graphics,
@@ -37,6 +37,7 @@ Suggests:
     KernSmooth,
     MASS,
     mgcv,
+    nlme,
     mgcViz (>= 0.1.9),
     spaMM (>= 3.2.0),
     GLMMadaptive (>= 0.9-9),

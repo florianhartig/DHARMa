@@ -40,6 +40,10 @@ runEverything = function(fittedModel, testData, DHARMaData = T, phy = NULL,
   expect_equal(length(f), length(t))
   expect_lt(abs(mean(f) - mean(t)), 0.5 * sd(t))
 
+  # getData() calls the generic of nlme if lme4 or nlme are attached after DHARMa (#676)
+  # called from baseenv(), because the methods would otherwise be found in the namespace of DHARMa
+  expect_equal(do.call(nlme::getData, list(fittedModel), envir = baseenv()), getData(fittedModel))
+
   x = getSimulations(fittedModel, 1)
   expect_true(is.matrix(x))
   expect_true(ncol(x) == 1)
@@ -684,6 +688,7 @@ test_that("INLA and inlabru work",
 
             # Poisson with E: fitted values at population level, i.e. without the random effect
             fit = INLA::inla(y ~ x + f(g, model = "iid"), family = "poisson", data = dat, E = E, control.compute = cc)
+            expect_equal(do.call(nlme::getData, list(fit), envir = baseenv()), getData(fit)) # #676
             res = simulateResiduals(fit, n = 100)
             expect_equal(dim(res$simulatedResponse), c(n, 100))
             expect_equal(res$observedResponse, dat$y)
@@ -718,6 +723,7 @@ test_that("INLA and inlabru work",
 
             # inlabru
             fitBru = inlabru::bru(~ Intercept(1) + x + re(g, model = "iid"), inlabru::bru_obs(y ~ ., family = "poisson", data = dat, E = dat$E))
+            expect_equal(do.call(nlme::getData, list(fitBru), envir = baseenv()), getData(fitBru)) # #676
             res = simulateResiduals(fitBru, n = 100)
             expect_equal(res$observedResponse, dat$y)
             expect_equal(res$fittedPredictedResponse, dat$E * exp(drop(cbind(1, dat$x) %*% fitBru$summary.fixed$mean)))
