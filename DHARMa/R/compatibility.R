@@ -419,7 +419,7 @@ getSimulations.default <- function (object, nsim = 1, simulateREs = c("condition
 
   checkBinomialMatrixWeights(object)
 
-  out = simulate(object, nsim = nsim, ...)
+  out = if(inherits(object, "merMod")) simulateMerMod(object, nsim = nsim, ...) else simulate(object, nsim = nsim, ...)
 
   if (type == "normal"){
     if(isBinomialFamily(object)){
@@ -782,6 +782,19 @@ getPartialRefit.merMod <- function(object, newresp, ...) {
     if(object@devcomp$dims[["nAGQ"]] > 0) start$fixef = lme4::fixef(object)
   }
   update(object, formula. = refitData$formula, data = refitData$data, start = start, control = control, ...)
+}
+
+# Workaround for lme4 2.1-0: conditional simulations read the random effects from the data. If rows were removed in the fit or the data
+# changed after it, they can be assigned to the wrong rows (NAs, #134, lme4/lme4#1072) or fail (subset, #679, lme4/lme4#1065). Here, lme4
+# simulates from the linear predictor stored in the model.
+simulateMerMod <- function(object, ...){
+  args = list(...)
+  conditional = isTRUE(args$use.u) || ("re.form" %in% names(args) && is.null(args$re.form))
+  if(!conditional || any(c("newdata", "newparams") %in% names(args))) return(simulate(object, ...))
+  simulateFun = lme4::.simulateFun
+  environment(simulateFun) = list2env(list(predict = function(object, ...) stats::predict(object, type = "link", na.action = stats::na.omit)),
+                                      parent = environment(simulateFun))
+  simulateFun(object, ...)
 }
 
 #' @rdname getSimulations
