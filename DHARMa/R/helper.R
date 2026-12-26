@@ -112,6 +112,14 @@ getQuantile <- function(simulations, observed, integerResponse,
 
   n = length(observed)
   if(nrow(simulations) != n) stop("DHARMa::getquantile: wrong dimension of simulations")
+  # the rotation mixes observations: NA observations are left out, with their rows of the covariance
+  if(!is.null(rotation) && anyNA(observed)){
+    ok = !is.na(observed)
+    if(length(dim(rotation)) == 2 && all(dim(rotation) == n)) rotation = rotation[ok, ok]
+    res = rep(NA_real_, n)
+    res[ok] = getQuantile(simulations[ok, , drop = FALSE], observed[ok], integerResponse, method, rotation)
+    return(res)
+  }
   nSim = ncol(simulations)
 
 
@@ -296,6 +304,8 @@ ensurePredictor <- function(simulationOutput,
 #'
 #' A formula (e.g. ~x or ~log(x)) is evaluated in the data used to fit the model; other objects in the formula are taken from the environment of the formula. The data rows are taken in the order of the residuals, and rows that the model removed because of NAs are dropped. For models fitted without data argument, variables that are not in the model frame are taken from the environment of the formula, and an error is given if the model removed rows because of NAs.
 #'
+#' A vector with one value per row of the data used to fit the model is reduced to the rows used in the fit (matched by row names, with a message). If tests or plots omitted observations with NA residuals, their values are dropped.
+#'
 #' For residuals grouped by [recalculateResiduals], a formula or a vector with one value per observation is aggregated per group, in the order of the grouped residuals. Values that are constant within groups are kept; numeric values that vary within groups are averaged (with a message); other values that vary within groups cause an error. Observations without group (NA) are dropped. A vector with one value per group is used as given, in the order of groupLevels, also if there is only one observation per group.
 #'
 #' @param simulationOutput a DHARMa object.
@@ -306,6 +316,11 @@ ensurePredictor <- function(simulationOutput,
 getPredictor <- function(simulationOutput, predictor, name = "predictor"){
 
   if(is.null(predictor)) return(NULL)
+  # observations with NA residuals were omitted, see omitNA(); vectors without them are used as given
+  if(!is.null(simulationOutput$full)){
+    if(!inherits(predictor, "formula") && length(predictor) == length(simulationOutput$scaledResiduals)) return(predictor)
+    return(getPredictor(simulationOutput$full, predictor, name)[!is.na(simulationOutput$full$scaledResiduals)])
+  }
   original = if(is.null(simulationOutput$original)) simulationOutput else simulationOutput$original
   isFormula = inherits(predictor, "formula")
 
@@ -331,6 +346,28 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
   # fixes #359 (aggregate predictors of grouped residuals)
   nRes = length(simulationOutput$scaledResiduals)
   if(is.character(predictor) && length(predictor) == 1 && nRes > 1) stop("DHARMa: ", name, " given as a character string (e.g. \"x\") is not supported. Use a formula (e.g. ~x) or a vector (e.g. data$x).", call. = FALSE) # #612
+  # vectors with one value per row of the data used to fit the model: only the rows of the fit, as for formulas
+  if(!isFormula && !is.null(original$fittedModel) && !length(predictor) %in% c(nRes, original$nObs)){
+    data = tryCatch(getModelData(original$fittedModel, allRows = TRUE), error = function(e) NULL)
+    if(!is.null(data) && nrow(data) == length(predictor)){
+      frame = getModelFrame(original$fittedModel)
+      rows = match(rownames(frame), rownames(data))
+      # not if the data were sorted after the fit (the order of the vector is unknown), also if only the rows with NAs moved
+      removed = attr(frame, "na.action")
+      allRows = rows
+      if(!is.null(names(removed))){
+        allRows = integer(length(rows) + length(removed))
+        allRows[removed] = match(names(removed), rownames(data))
+        allRows[-removed] = rows
+      }
+      # rows with NA in subset are called "NA", "NA.1", ... in the model frame; their order, as that of rows removed by subset, cannot be checked
+      noMatch = setdiff(names(removed), rownames(data))
+      if(!anyNA(rows) && all(grepl("^NA(\\.[0-9]+)?$", noMatch)) && !is.unsorted(allRows, na.rm = TRUE)){
+        message("DHARMa: ", name, " has one value per row of the data; the rows not used in the fit (", length(predictor) - length(rows), " of ", length(predictor), ") are omitted.")
+        predictor = predictor[rows]
+      }
+    }
+  }
   # vectors with one value per grouped residual are kept (getPredictor() is also applied to its own output, e.g. in testQuantiles)
   if(!is.null(simulationOutput$original) && (isFormula || (length(predictor) == original$nObs && length(predictor) != nRes))){
     group = factor(simulationOutput$group)[simulationOutput$sel]
@@ -346,6 +383,31 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
 
   if(length(predictor) != nRes) stop("DHARMa: residuals and ", name, " do not have the same length. The issue is possibly that you have NAs in your ", name, " that were removed during the model fit. Remove the NA values from your ", name, ", or use formula syntax (e.g. ~x) to handle NAs automatically. After recalculateResiduals(), vectors need one value per observation or per group (in the order of simulationOutput$groupLevels).")
   return(predictor)
+}
+
+# rows and columns of a distance matrix that belong to the residuals, see getPredictor()
+getPredictorMatrix <- function(simulationOutput, x, name){
+  if(length(dim(x)) != 2 || nrow(x) != ncol(x)) stop("DHARMa: ", name, " must be a square matrix.")
+  i = tryCatch(getPredictor(simulationOutput, factor(seq_len(nrow(x))), name),
+               error = function(e) stop("DHARMa: ", name, " needs one row and column per residual (for grouped residuals: per group) or per row of the data.", call. = FALSE))
+  i = as.integer(as.character(i))
+  x[i, i, drop = FALSE]
+}
+
+# fixes #88: with na.action = na.exclude, fitted values, residuals and simulations are padded with NA to the rows of the data.
+# Marking the removed rows as "omit" gives the same model fitted with na.omit; the fit itself is identical.
+unpadModel <- function(fittedModel){
+  unpad = function(x){
+    if(inherits(attr(x, "na.action"), "exclude")) class(attr(x, "na.action")) = "omit"
+    x
+  }
+  if(isS4(fittedModel)){
+    if(!is.null(attr(fittedModel, "frame"))) fittedModel@frame = unpad(fittedModel@frame)
+  } else if(is.list(fittedModel)) {
+    if(inherits(fittedModel[["na.action"]], "exclude")) class(fittedModel[["na.action"]]) = "omit"
+    for(i in c("model", "frame")) if(is.data.frame(fittedModel[[i]])) fittedModel[[i]] = unpad(fittedModel[[i]])
+  }
+  fittedModel
 }
 
 # model frame of a fitted model; phyloglm has none: response and columns of the design matrix, with the terms of the formula

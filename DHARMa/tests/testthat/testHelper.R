@@ -195,6 +195,7 @@ test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.6.0 (
   expect_identical(plotOutlier(res), c(TRUE, FALSE, FALSE, FALSE, TRUE, FALSE))
   expect_identical(plotOutlier(ensureDHARMa(c(0, 0.5, 1), convert = TRUE)), c(TRUE, FALSE, TRUE))
 
+  res = createDHARMa(sims[-6, ], obs[-6], integerResponse = TRUE)
   expect_silent(ensureDHARMa(res))
   old = res; old$DHARMaVersion = NULL
   DHARMaState$oldObjectWarned = FALSE

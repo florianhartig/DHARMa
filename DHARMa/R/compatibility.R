@@ -49,7 +49,11 @@ checkModel <- function(fittedModel, stop = FALSE){
     brmsFamily = family(fittedModel)$family
     if(is.null(brmsFamily) || brmsFamily %in% c("categorical", "multinomial", "dirichlet", "dirichlet2", "logistic_normal", "cumulative", "sratio", "cratio", "acat", "hurdle_cumulative"))
       stop("DHARMa: multivariate, categorical and ordinal brms models are not supported.")
-    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error, and censored responses (cens()) give wrong residuals; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
+    # #687 (the imputation ignores the correlation of the observations; for time series, standata() also sorts the rows)
+    brmsTerms = brms::brmsterms(fittedModel$formula)
+    if(!is.null(brmsTerms$adforms$cens) && any(sapply(brmsTerms$dpars, function(x) !is.null(x$ac))))
+      stop("DHARMa: brms models that combine censored responses (cens()) with autocorrelation terms are not supported.")
+    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
   }
 
   if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
@@ -121,13 +125,15 @@ getObservedResponse <- function (object, ...) {
 #'
 #' @details The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way. The supported model classes and their simulation options (incl. prior weights) are listed in [simulateResiduals].
 #'
-#' One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects. The setting "unconditional" re-simulates all REs.
+#' One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects (for exceptions, e.g. in glmmTMB models, see [simulateResiduals]). The setting "unconditional" re-simulates all REs.
 #'
 #' With simulateREs = "user-specified", users can supply additional parameters to the simulate function of the respective model class and thus condition on specific REs or structures. The exact behavior will depend on the regression package. For details, please see vignette, or consult the help of the different packages. If choosing simulateREs = "user-specified" with no additional parameters, the default simulation function of the respective regression package is used. This corresponds to the DHARMa behavior prior to 0.5.0.
 #'
 #' If the model was fit with weights and the respective model class does not include the weights in the simulations, getSimulations will throw a warning. The background is if weights are used on the likelihood directly, then what is fitted is effectively a pseudo likelihood, and there is no way to directly simulate from the specified likelihood. Whether or not residuals can be used in this case depends very much on what is tested and how weights are used. I'm sorry to say that it is hard to give a general recommendation, you have to consult someone that understands how weights are processed in the respective model class.
 #'
 #' Binomial models with a cbind(successes, failures) response and prior weights are not supported; getSimulations stops for them.
+#'
+#' For brms models with censored responses (cens()), the simulations are not censored. [simulateResiduals] therefore replaces the censored observations, see section *Supported model classes* there.
 #'
 #' @author Florian Hartig
 #' @export
@@ -230,7 +236,7 @@ getFitted <- function (object, ...) {
 #'
 #' For most models, this is identical to [getFitted]. The exception are binomial, beta-binomial and Conway-Maxwell-binomial models with more than one trial per observation (k/n models), specified either as cbind(successes, failures) or as proportions with the number of trials provided via weights. For these models, [getObservedResponse] and [getSimulations] return the number of successes, whereas [getFitted] returns the predicted proportions. getFittedResponse returns the predicted proportions multiplied by the number of trials, i.e. the expected number of successes.
 #'
-#' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (observed or simulated response minus the mean of fitted response and simulated response), and as default predictor in [plotResiduals] and [testQuantiles].
+#' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (observed or simulated response minus the average of the fitted response and the mean of the observed and simulated response), and as default predictor in [plotResiduals] and [testQuantiles].
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to [getFitted].
@@ -875,18 +881,19 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
 
   out = NULL
 
-  # fixes #538 (restore simcodes of model object)
-  nSimcodes = length(object$obj$env$data$terms)
-  originalSimcodes = vector("list", nSimcodes)
+  if(utils::packageVersion("glmmTMB") < "1.1.10") stop("DHARMa: simulations of glmmTMB models require glmmTMB >= 1.1.10; please update glmmTMB.") # earlier versions ignore simCode
 
-  for(i in seq_len(nSimcodes)) {
-    originalSimcodes[[i]] = object$obj$env$data$terms[[i]]$simCode
+  # REs of the conditional and zero-inflation model; glmmTMB::set_simcodes() changes only the first (#700)
+  # REs of dispformula (termsdisp) are always re-simulated: keeping them causes false overdispersion for many groups, in particular small ones
+  env = object$obj$env
+  originalTerms = env$data[c("terms", "termszi")]
+  setTerms <- function(terms){
+    env$data[names(terms)] = terms
+    if(!is.null(env$rtmb_data_env)) env$rtmb_data_env$d = env$data # copy used by the RTMB backend
   }
-
-  on.exit(for (i in seq_len(nSimcodes)) {
-      object$obj$env$data$terms[[i]]$simCode = originalSimcodes[[i]]
-    }, add = TRUE)
-  #end restore simcodes
+  # simCode: 1 = keep fitted REs, 2 = re-simulate
+  setSimcodes <- function(simCode) setTerms(lapply(originalTerms, lapply, function(x){ x$simCode = simCode; x }))
+  on.exit(setTerms(originalTerms), add = TRUE) # fixes #538 (restore simcodes of model object)
 
   # user-specified (as before)
   if(simulateREs == "user-specified") {
@@ -895,19 +902,21 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
 
   # conditional
   if(simulateREs == "conditional") {
-    # fixes #664 (propto terms are re-simulated even with simCode "fix", without an error)
-    blockNames = vapply(object$modelInfo$reStruc$condReStruc, function(x) x$blockName, character(1))
-    if("propto" %in% blockNames) {
-      message("Conditional simulations are not yet implemented for glmmTMB models with propto() terms. DHARMa will fall back to unconditional simulations for your model. Unconditional residuals contain the fitted phylogenetic correlation; to remove it, use simulateResiduals(..., simulateREs = \"unconditional\", rotation = \"fitted\"), see ?getResponseCovariance.")
+    fallbackMessage <- function(structure) message("Conditional simulations are not yet implemented for glmmTMB models with ", structure, ". DHARMa will fall back to unconditional simulations for your model. Unconditional residuals contain the fitted correlation; to remove it (not for models with ziformula), use simulateResiduals(..., simulateREs = \"unconditional\", rotation = \"fitted\"), see ?getResponseCovariance.")
+    # even with simCode "fix" and without an error, propto terms are re-simulated (#664), and rr terms are simulated without their loadings (#700)
+    # equalto terms are also re-simulated; this is kept, because they usually describe a known sampling error (meta-analysis)
+    blockNames = lapply(unlist(originalTerms, recursive = FALSE), function(x) names(x$blockCode))
+    if(any(c("propto", "rr") %in% blockNames)) {
+      fallbackMessage("propto() or rr() terms")
       simulateREs = "unconditional"
     } else out = tryCatch(
       {
-        glmmTMB::set_simcodes(object$obj, val = "fix", terms = "ALL")
+        setSimcodes(1)
         simulate(object, nsim = nsim, ...)
       },
       error = function(e){
-        message("Conditional simulations are not yet implemented for glmmTMB models with certain (spatial) covariance structures. DHARMa will fall back to unconditional simulations for your model. Unconditional residuals contain the fitted spatial correlation; to remove it, use simulateResiduals(..., simulateREs = \"unconditional\", rotation = \"fitted\"), see ?getResponseCovariance.")
-        glmmTMB::set_simcodes(object$obj, val = "random", terms = "ALL")
+        fallbackMessage("smooth terms or certain (spatial) covariance structures")
+        setSimcodes(2)
         out = simulate(object, nsim = nsim, ...)
       }
     )
@@ -915,7 +924,7 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
 
   # unconditional
   if(simulateREs == "unconditional") {
-    glmmTMB::set_simcodes(object$obj, val = "random", terms = "ALL")
+    setSimcodes(2)
     out = simulate(object, nsim = nsim, ...)
   }
 
@@ -1309,6 +1318,8 @@ getSimulations.brmsfit <- function (object, nsim = 1, simulateREs = c("condition
   if(!is.null(brms::brmsterms(object$formula)$adforms$weights)) warning(weightsWarning) # fixes #638 (posterior_predict() ignores weights)
   if(any(c("draw_ids", "ndraws") %in% names(list(...)))) stop("DHARMa: for brms models, DHARMa chooses the posterior draws itself (one per simulation, set by n); draw_ids and ndraws cannot be passed.")
 
+  if(type == "refit" && !is.null(brms::brmsterms(object$formula)$adforms$cens)) stop("DHARMa: refit = TRUE is not supported for brms models with censored responses (cens()), because the simulations are not censored.")
+
   out = NULL
 
   # fixes #591 (posterior_predict stops if nsim > ndraws): reuse draws
@@ -1357,6 +1368,36 @@ getSimulations.brmsfit <- function (object, nsim = 1, simulateREs = c("condition
   }
   return(out)
 
+}
+
+
+# fixes #687 (posterior_predict() returns uncensored simulations): replaces each censored observation by a
+# simulation from its censoring region, conditional on the fitted REs, so that observations and simulations
+# are comparable. All values come from one posterior draw and are independent of the simulations of the
+# residuals. See Code/DHARMaIssues/687.md
+imputeCensored <- function(object, observed){
+  if(is.null(brms::brmsterms(object$formula)$adforms$cens)) return(observed)
+  s = suppressMessages(brms::standata(object))
+  cens = as.vector(s$cens) # -1 = left, 0 = none, 1 = right, 2 = interval
+  if(all(cens == 0)) return(observed)
+  # as in the brms likelihood (also for discrete responses): lower < Y <= upper
+  lower = ifelse(cens == -1, -Inf, observed)
+  upper = ifelse(cens == 1, Inf, observed)
+  if(any(cens == 2)) upper[cens == 2] = as.vector(s$rcens)[cens == 2]
+  draw = sample(brms::ndraws(object), 1)
+  sim = brms::posterior_predict(object, re_formula = NULL, draw_ids = rep(draw, 1000))
+  message("DHARMa: ", sum(cens != 0), " of ", length(cens), " observations are censored and were replaced by simulations from their censoring region, see section \"Supported model classes\" in ?simulateResiduals.")
+  imputeFromRegion(observed, sim, lower, upper, which(cens != 0))
+}
+
+# replaces observed[rows] by the first simulation (rows of sim) in (lower, upper], or by its bound if there is none
+imputeFromRegion <- function(observed, sim, lower, upper, rows){
+  step = as.numeric(isIntegerValued(sim)) # integers: the region starts at lower + 1
+  for(i in rows){
+    x = sim[which(sim[, i] > lower[i] & sim[, i] <= upper[i]), i]
+    observed[i] = if(length(x) > 0) x[1] else if(is.finite(lower[i])) lower[i] + step else upper[i]
+  }
+  observed
 }
 
 

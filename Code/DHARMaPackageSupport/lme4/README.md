@@ -21,14 +21,13 @@ Checked on 2026-11-14 with DHARMa 0.5.2 (master; development version of 0.6.0), 
 | `refit = TRUE` | supported, refit reproduces the fit | checks.R, *Model classes and families*, *Refit* |
 | Prior weights | ignored in the simulations (lme4 ignores them), DHARMa warns (not for weights that are all 1, e.g. from gamm4); `cbind()` response + weights: DHARMa stops (#568) | checks.R, *Prior weights*; testCompatibility.R |
 | Offsets | `offset()` and `offset =` supported, same fitted values; refit reproduces the fit | checks.R, *Offsets* |
-| Missing values | `na.omit` (default): residuals for the complete rows, refit supported; `na.exclude`: fails (see Known problems) | checks.R, *Missing values* |
+| Missing values | `na.omit` (default): residuals for the complete rows, refit supported; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values* |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | Pearson residuals | supported, all `testDispersion()` types | checks.R, *Pearson residuals and dispersion tests* |
 
 ## Known problems
 
 - gamm4 itself warns "modified RE names for gamm4 prediction".
-- `na.action = na.exclude`: `simulateResiduals()` stops; for `glmer()` with an error from `simulate.merMod` ("missing value where TRUE/FALSE needed"), for `lmer()` with "Simulations from your fitted model produce NA values" (#88, #134). Workaround: fit with `na.omit`.
 
 ## Not checked
 

@@ -42,10 +42,8 @@ plotResiduals(simulationOutput, rank = TRUE, smoothScatter = TRUE)
 
   # alternatively, you can plot against a variable from the global environment
   # in this case, the model function automatically removed one row of observations
-  # because there was an NA in Environment2. When using the variable Environment1
-  # from the global environment, we have to remove this observation as well
-  plotResiduals(simulationOutput,
-                form = testData$Environment1[complete.cases(testData)], quantreg = FALSE)
+  # because there was an NA in Environment2; DHARMa omits this row, with a message
+  plotResiduals(simulationOutput, form = testData$Environment1, quantreg = FALSE)
 
 
   # to diagnose overdispersion and heteroskedasticity it can be useful to

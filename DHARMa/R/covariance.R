@@ -5,7 +5,7 @@
 #' @param fittedModel a fitted model. Currently supported: `glmmTMB` models (see details).
 #' @param ... further arguments, currently not used.
 #'
-#' @details The function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an `ar1()`, `ou()`, `exp()`, `gau()`, `mat()` or `propto()` term together with random intercepts. The random effects are taken with their fitted (co)variances (`VarCorr()`), the fixed effects with their estimates.
+#' @details The function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an `ar1()`, `ou()`, `exp()`, `gau()`, `mat()` or `propto()` term together with random intercepts. The random effects are taken with their fitted (co)variances (`VarCorr()`), the fixed effects with their estimates. Random effects in `dispformula` are not integrated out, but enter with their fitted values, so that the covariance is then only approximate.
 #'
 #' Let \eqn{\Sigma = Z G Z'} be the covariance of the random effects on the link scale, and \eqn{\eta} the linear predictor without random effects (including offsets). The covariance of the response is
 #'

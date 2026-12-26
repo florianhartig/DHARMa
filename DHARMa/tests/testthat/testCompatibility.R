@@ -433,6 +433,58 @@ test_that("brms: unsupported models, weights and draws give clear messages (#612
   expect_error(getSimulations(m, nsim = 2, ndraws = 2), "draw_ids and ndraws cannot be passed")
 })
 
+test_that("brms: censored observations are imputed from the model (#687)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  set.seed(1)
+  n = 400
+  # all censoring types in one data set, with random limits
+  createCensored = function(y, limit, width) {
+    d = data.frame(y = y, y2 = y, c = "none")
+    type = rep(c("right", "left", "interval", "none"), length.out = n)
+    right = type == "right" & y > limit
+    left = type == "left" & y <= limit
+    d$c[right] = "right"; d$c[left] = "left"
+    d$y[right | left] = limit[right | left]
+    interval = type == "interval" & y > 0
+    d$c[interval] = "interval"
+    d$y2[interval] = ceiling(y[interval] / width) * width
+    d$y[interval] = d$y2[interval] - width
+    d
+  }
+  # empty models with the true model instead of posterior draws
+  check = function(d, family, rTrue) {
+    m = brms::brm(y | cens(c, y2) ~ 1, data = d, family = family, empty = TRUE)
+    local_mocked_bindings(ndraws = function(...) 1000, .package = "brms",
+                          posterior_predict = function(object, draw_ids, ...) matrix(rTrue(n * length(draw_ids)), ncol = n))
+    sim = getSimulations(m, nsim = 250)
+    expect_error(getSimulations(m, nsim = 250, type = "refit"), "censored responses")
+    expect_message(obs <- imputeCensored(m, d$y), paste(sum(d$c != "none"), "of", n, "observations are censored"))
+    expect_equal(obs[d$c == "none"], d$y[d$c == "none"])
+    expect_true(all(obs[d$c == "right"] > d$y[d$c == "right"]))
+    expect_true(all(obs[d$c == "left"] <= d$y[d$c == "left"]))
+    interval = d$c == "interval"
+    expect_true(all(obs[interval] > d$y[interval] & obs[interval] <= d$y2[interval]))
+    pValues = function(obs) {
+      res = createDHARMa(sim, obs, rep(mean(sim), n))
+      c(testUniformity(res, plot = FALSE)$p.value, testDispersion(res, plot = FALSE)$p.value)
+    }
+    expect_lt(min(pValues(d$y)), 0.01)
+    expect_gt(min(pValues(obs)), 0.05)
+  }
+  check(createCensored(rnorm(n), rnorm(n), 2), gaussian(), rnorm)
+  check(createCensored(rpois(n, 3), rpois(n, 3), 4), poisson(), function(k) rpois(k, 3))
+
+  # no simulation in the censoring region: bound of the region
+  sim = matrix(c(1:9, NA), 10, 3)
+  expect_equal(imputeFromRegion(c(20, 0, 5), sim, c(20, -Inf, 5), c(Inf, 0, 5.5), 1:2), c(21, 0, 5))
+
+  d = data.frame(y = rnorm(20), c = rep(c("none", "right"), 10), t = 1:20)
+  expect_error(checkModel(brms::brm(y | cens(c) ~ 1 + ar(t), data = d, empty = TRUE)), "autocorrelation terms")
+  m = brms::brm(y ~ 1, data = d, empty = TRUE)
+  expect_error(simulateLRT(m, m), "brms models are not supported")
+})
+
 test_that("gam: prior weights warning only if the simulations ignore them (#672)", {
   skip_if_not_installed("mgcv")
   set.seed(1)

@@ -26,7 +26,7 @@
 #'
 #' @note The logic of an LRT assumes that M0 is nested in M1, which guarantees that L(M1) >= L(M0). The function does not explicitly check if models are nested and will work as long as data can be simulated from M0 that can be refit with M0 and M1; however, I would strongly advise against using this for non-nested models unless you have a good statistical reason for doing so.
 #'
-#' Also, note that LRTs may be unreliable when fit with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function.
+#' Also, note that LRTs may be unreliable when fit with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function. Bayesian models (brms) are not supported.
 #'
 #' @return an object of class htest with the observed log likelihood ratio (statistic, also in observedLRT), p.value, alternative, method and data.name, the models m0 and m1, nObs, nSim, the simulated responses (simulatedResponse), the log likelihood ratios of the refitted models (simulatedLR, NA for failed refits, which are removed from the p-value with a warning), and, with saveModels = TRUE, the refitted models (saveModels).
 #'
@@ -41,6 +41,7 @@ simulateLRT<-function(m0, m1, n = 250, seed = 123, plot = TRUE, suppressWarnings
   # identical to simulateResiduals
 
   if (n < 2) stop("error in DHARMa::simulateLRT: n > 1 is required to simulate LRT")
+  if(inherits(m0, "brmsfit") || inherits(m1, "brmsfit")) stop("DHARMa::simulateLRT: brms models are not supported, because their logLik() is not a maximum likelihood, but a matrix with the values of all posterior draws.")
   checkModel(m0)
   checkModel(m1)
   randomState <-getRandomState(seed)
@@ -53,8 +54,8 @@ simulateLRT<-function(m0, m1, n = 250, seed = 123, plot = TRUE, suppressWarnings
 
   out$data.name = paste("m0:", deparse(substitute(m0)), "m1:", deparse(substitute(m1)))
 
-  out$m0  = m0
-  out$m1  = m1
+  out$m0  = m0 = unpadModel(m0) # as in simulateResiduals (#88)
+  out$m1  = m1 = unpadModel(m1)
 
   out$observedLRT = logLik(m1) - logLik(m0)
 

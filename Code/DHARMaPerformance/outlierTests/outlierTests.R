@@ -5,7 +5,7 @@
 # fitted model. Reported are the rejection rates at alpha = 0.05 of
 #   - the binomial test (type = "binomial"),
 #   - the bootstrap (type = "bootstrap"), which compares each of nBoot simulations
-#     with the other nSim - 1 simulations (DHARMa >= 0.6.0),
+#     with the other nSim - 1 simulations (DHARMa >= 0.6.0; since #699 also with the observed data),
 #   - the bootstrap of DHARMa <= 0.5.1, which resampled nSim simulations with
 #     replacement (re-implemented below, applied to the current residuals, with the
 #     p-value b / nBoot of DHARMa <= 0.5.1),

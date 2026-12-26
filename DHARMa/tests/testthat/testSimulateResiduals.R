@@ -367,6 +367,69 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
 })
 
 
+test_that("glmmTMB: which random effects are kept in conditional simulations (#700)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d = data.frame(g = factor(rep(1:10, each = 30)))
+  re = seq(-2, 2, length.out = 10)[d$g]
+  d$count = rpois(300, 3) * rbinom(300, 1, plogis(re))
+  d$y = rnorm(300)
+  zerosPerGroup = function(...) tapply(rowMeans(getSimulations(fitZi, nsim = 100, ...) == 0), d$g, mean)
+  controls = list(glmmTMB::glmmTMBControl())
+  if("use_rtmb" %in% names(formals(glmmTMB::glmmTMBControl)) && nzchar(system.file(package = "RTMB"))) controls[[2]] = glmmTMB::glmmTMBControl(use_rtmb = TRUE)
+
+  for(control in controls){
+    fitZi = glmmTMB::glmmTMB(count ~ 1, ziformula = ~ 1 + (1 | g), family = poisson, data = d, control = control)
+    before = fitZi$obj$env$data
+    expect_gt(cor(zerosPerGroup(), tapply(d$count == 0, d$g, mean)), 0.9)
+    # the model object is restored, also the copy of the data used by RTMB
+    expect_identical(fitZi$obj$env$data, before)
+    if(!is.null(fitZi$obj$env$rtmb_data_env)) expect_identical(fitZi$obj$env$rtmb_data_env$d, before)
+    # unconditional: no differences between groups
+    expect_lt(diff(range(zerosPerGroup(simulateREs = "unconditional"))), 0.3)
+  }
+
+  # structures without conditional simulations: unconditional simulations with a message, in all parts of the model
+  d$dummy = 1
+  d$t = factor(rep(1:3, 100))
+  C = diag(0.5, 10) + 0.5
+  dimnames(C) = list(1:10, 1:10)
+  fit = suppressWarnings(glmmTMB::glmmTMB(count ~ 1, ziformula = ~ 1 + propto(0 + g | dummy, C), family = poisson, data = d))
+  expect_message(getSimulations(fit), "propto")
+  fit = suppressWarnings(glmmTMB::glmmTMB(count ~ 1, ziformula = ~ 1 + cs(0 + t | g), family = poisson, data = d))
+  expect_message(getSimulations(fit), "certain")
+  if(packageVersion("glmmTMB") >= "1.1.14"){
+    # meta-analysis: the study effects are kept, the known sampling error in equalto() is re-simulated
+    meta = data.frame(study = factor(rep(1:10, each = 4)), obs = factor(1:40), dummy = 1)
+    meta$y = seq(-3, 3, length.out = 10)[meta$study] + rnorm(40, sd = 0.5)
+    V = diag(0.25, 40)
+    dimnames(V) = list(1:40, 1:40)
+    fit = suppressWarnings(glmmTMB::glmmTMB(y ~ 1 + (1 | study) + equalto(0 + obs | dummy, V), dispformula = ~0, data = meta))
+    expect_no_message({sims = getSimulations(fit, nsim = 200)})
+    expect_gt(cor(rowMeans(sims), ave(meta$y, meta$study)), 0.95)
+    expect_equal(mean(apply(sims, 1, sd)), 0.5, tolerance = 0.1)
+  }
+  # random effects in dispformula are always re-simulated
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ 1, dispformula = ~ 1 + (1 | g), data = transform(d, y = y * exp(re))))
+  sims = lapply(c("conditional", "unconditional"), function(x){ set.seed(1); getSimulations(fit, nsim = 5, simulateREs = x) })
+  expect_identical(sims[[1]], sims[[2]])
+  # rr() terms were simulated without their loadings
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ rr(0 + t | g, 1), data = d))
+  expect_message(getSimulations(fit), "rr()", fixed = TRUE)
+  # smooth terms are always re-simulated, in all parts of the model
+  d$x = rnorm(300)
+  assign("d", d, envir = globalenv()) # predict() of glmmTMB does not find local data for models with smooth terms
+  on.exit(rm("d", envir = globalenv()))
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ s(x), data = d))
+  expect_warning(simulateResiduals(fit, n = 10), "smooth terms")
+  expect_warning(simulateResiduals(fit, n = 2, refit = TRUE), "smooth terms")
+  fit = suppressWarnings(glmmTMB::glmmTMB(count ~ 1, ziformula = ~ s(x), family = poisson, data = d))
+  expect_warning(simulateResiduals(fit, n = 10), "smooth terms")
+  fit = suppressWarnings(glmmTMB::glmmTMB(y ~ 1 + (1 | g), dispformula = ~ s(x), data = d))
+  expect_warning(simulateResiduals(fit, n = 10), "smooth terms")
+})
+
+
 test_that("refit = TRUE: failed refits are not counted as duplicate parameter estimates (#592)", {
   set.seed(1)
   testData = createData(sampleSize = 50, family = poisson())
@@ -409,4 +472,72 @@ test_that("lme4 models: random effects are assigned to the right rows with NAs i
     expect_no_warning(res <- simulateResiduals(m, n = 100))
     expect_gt(cor(rowMeans(res$simulatedResponse), fitted(m)), 0.99)
   }
+})
+
+test_that("na.action = na.exclude gives the same results as na.omit (#88)", {
+  set.seed(1)
+  d = createData(sampleSize = 100, family = poisson(), randomEffectVariance = 1)
+  d$z = runif(100)
+  d$observedResponse[3] = NA
+  d$Environment1[50] = NA
+  calls = list(
+    glm = quote(glm(observedResponse ~ Environment1, family = poisson, data = d)),
+    lmer = quote(lme4::lmer(log(observedResponse + 1) ~ Environment1 + (1 | group), data = d)),
+    glmmTMB = quote(glmmTMB::glmmTMB(observedResponse ~ Environment1 + (1 | group), family = poisson, data = d)),
+    gam = quote(mgcv::gam(observedResponse ~ s(Environment1), family = poisson, data = d)))
+  if(!requireNamespace("mgcv", quietly = TRUE)) calls$gam = NULL
+  fit = function(model, action){
+    call = calls[[model]]
+    call$na.action = as.name(action)
+    eval(call)
+  }
+
+  for(model in names(calls)){
+    mExclude = fit(model, "na.exclude")
+    res = lapply(list(fit(model, "na.omit"), mExclude), simulateResiduals, n = 50)
+    expect_length(residuals(res[[2]]), 98)
+    for(i in c("scaledResiduals", "fittedPredictedResponse", "fittedResiduals")) expect_equal(unname(res[[2]][[i]]), unname(res[[1]][[i]]))
+    p = sapply(res, function(r) c(testDispersion(r, plot = FALSE)$p.value, testQuantiles(r, ~z, plot = FALSE)$p.value,
+                                  testDispersion(r, type = "PearsonChisq", alternative = "greater")$p.value))
+    expect_false(anyNA(p))
+    expect_equal(p[, 2], p[, 1])
+    expect_equal(testDispersion(mExclude, type = "PearsonChisq", alternative = "greater")$p.value, p[3, 1])
+    expect_no_error(plot(res[[2]]))
+    # residuals for all rows of the data, as described in the help
+    expect_equal(which(is.na(naresid(na.action(model.frame(mExclude)), residuals(res[[2]])))), c(3, 50), ignore_attr = TRUE)
+  }
+
+  # refits and simulateLRT
+  res = lapply(c("na.omit", "na.exclude"), function(a) simulateResiduals(fit("glm", a), n = 10, refit = TRUE))
+  expect_equal(residuals(res[[2]]), residuals(res[[1]]))
+  p = sapply(c("na.omit", "na.exclude"), function(a) simulateLRT(fit("glm", a), fit("glmmTMB", a), n = 5, plot = FALSE, suppressWarnings = TRUE)$p.value)
+  expect_equal(p[[2]], p[[1]])
+})
+
+test_that("recalculateResiduals omits observations with NA residuals from their group (#134)", {
+  set.seed(1)
+  mu = rep(5, 60)
+  sims = replicate(50, rpois(60, mu))
+  y = rpois(60, mu)
+  group = rep(1:12, each = 5)
+  yNA = y
+  yNA[c(1:5, 6, 7)] = NA # group 1: all, group 2: two of five
+  res = createDHARMa(sims, y, mu)
+  resNA = createDHARMa(sims, yNA, mu)
+  expect_message(recalculateResiduals(resNA, group = group), "2 of 60 observations have no residual")
+  grouped = recalculateResiduals(resNA, group = group)
+  expect_identical(which(is.na(residuals(grouped))), 1L)
+  expect_equal(residuals(grouped)[-(1:2)], residuals(recalculateResiduals(res, group = group))[-(1:2)]) # other groups are not changed
+  expect_equal(grouped$observedResponse[2], sum(y[8:10]))
+  expect_equal(grouped$simulatedResponse[2, ], colSums(sims[8:10, ]))
+  # also if aggregateBy removes NAs
+  expect_identical(which(is.na(residuals(recalculateResiduals(resNA, group = group, aggregateBy = function(x) sum(x, na.rm = TRUE))))), 1L)
+  # without group, NA residuals stay in their place
+  expect_identical(which(is.na(residuals(recalculateResiduals(resNA, sel = 1:20)))), 1:7)
+
+  # rotation: the other observations are rotated with their part of the covariance
+  V = 0.5^abs(outer(1:60, 1:60, "-"))
+  rotated = residuals(createDHARMa(sims, yNA, mu, rotation = V))
+  expect_identical(which(is.na(rotated)), 1:7)
+  expect_equal(rotated[-(1:7)], residuals(createDHARMa(sims[-(1:7), ], yNA[-(1:7)], mu[-(1:7)], rotation = V[-(1:7), -(1:7)])))
 })

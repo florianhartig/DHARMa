@@ -43,6 +43,8 @@
 #'
 #' \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both can make a correct model look misspecified, in the autocorrelation tests and in other tests such as [testUniformity]. Instead, simulate unconditionally and rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see [getResponseCovariance]), with a covariance matrix, or with an estimated covariance (rotation = "estimated"). See [getQuantile] for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
+#' \strong{Missing values}: rows that the model removed because of missing values have no residual, also for models fitted with na.action = na.exclude, so residuals have one value per observation used in the fit. For models fitted with na.exclude, `naresid(na.action(model.frame(model)), residuals(res))` returns the residuals of a DHARMa object `res` with NA for the rows removed because of missing values (not for spaMM, GLMMadaptive, phylolm and gamm4). If observations in the DHARMa object have a missing response (e.g. in [createDHARMa]), their residual is NA; tests and plots omit them, with a message.
+#'
 #' \strong{Supported model classes}
 #'
 #' ```{r child = system.file("man/rmd/supportedModels.Rmd", package = "DHARMa")}
@@ -50,7 +52,7 @@
 #'
 #' For the package-specific syntax of `simulateREs = "user-specified"`, see vignette("DHARMa", package = "DHARMa"), section "Conditional vs. unconditional simulations".
 #'
-#' @return an S3 class of type "DHARMa". Among others, it contains observedResponse, simulatedResponse, fittedPredictedResponse and fittedResiduals (response residuals of the model, see [getResiduals]), and with refit = TRUE refittedResiduals, all on the scale of the observed response, i.e. for binomial models with more than one trial, the number of successes. Implemented S3 functions include [plot.DHARMa], [print.DHARMa] and [residuals.DHARMa]. For other functions that can be used on a DHARMa object, see section "See Also" below.
+#' @return an S3 class of type "DHARMa". Among others, it contains observedResponse, simulatedResponse, fittedPredictedResponse and fittedResiduals (response residuals of the model, see [getResiduals]), and with refit = TRUE refittedResiduals, all on the scale of the observed response, i.e. for binomial models with more than one trial, the number of successes. For brms models with censored responses, observedResponse contains simulated values for the censored observations (see section *Supported model classes*), while fittedResiduals are calculated from the censoring limits. Implemented S3 functions include [plot.DHARMa], [print.DHARMa] and [residuals.DHARMa]. For other functions that can be used on a DHARMa object, see section "See Also" below.
 #'
 #' @seealso [testResiduals], [plotResiduals], [recalculateResiduals], [outliers]
 #'
@@ -80,8 +82,12 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
   out = list()
 
-  out$fittedModel = fittedModel
+  out$fittedModel = fittedModel = unpadModel(fittedModel) # fixes #88
   out$modelClass = class(fittedModel)[1]
+
+  # smooth terms are random effects without "|" in their name
+  if(inherits(fittedModel, "glmmTMB") && any(!grepl("|", unlist(lapply(fittedModel$obj$env$data[c("terms", "termszi", "termsdisp")], names)), fixed = TRUE)))
+    warning("DHARMa: glmmTMB cannot keep smooth terms such as s(x) in simulations. They are re-simulated, so that residuals and tests usually indicate problems also for correct models. Alternatives: refit the model with mgcv::gam(), if mgcv supports it; or simulate new responses from the fitted distribution, with the means from predict(), and use createDHARMa(); or, for Gaussian models without smooth terms in dispformula, use simulateREs = \"unconditional\" and rotation = \"fitted\".")
 
   out$additionalParameters = list(...)
 
@@ -98,7 +104,9 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
   out$fittedPredictedResponse = getFittedResponse(fittedModel) # fixes #502 (k/n binomial: expected number of successes, as observedResponse)
   out$fittedFixedEffects = getFixedEffects(fittedModel)
-  out$fittedResiduals = getResiduals(fittedModel) * getTrials(fittedModel) # fixes #680 (k/n binomial: number of successes, as fittedPredictedResponse)
+  # brms warns for censored responses, which are imputed below (#687)
+  fittedResiduals = withCallingHandlers(getResiduals(fittedModel), warning = function(w) if(grepl("not be meaningful for censored models", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning"))
+  out$fittedResiduals = fittedResiduals * getTrials(fittedModel) # fixes #680 (k/n binomial: number of successes, as fittedPredictedResponse)
 
   ######## refit = F ##################
 
@@ -112,6 +120,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
 
     checkSimulations(out$simulatedResponse, out$nObs, out$nSim)
     if(is.null(integerResponse)) integerResponse = isIntegerValued(out$simulatedResponse)
+    if(inherits(fittedModel, "brmsfit")) out$observedResponse = imputeCensored(fittedModel, out$observedResponse) # #687
 
     if(is.character(rotation) && identical(rotation, "fitted")){
       if(out$simulateREs != "unconditional") warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
@@ -155,7 +164,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
         # if (i==3) stop("x")
         # Note: also set silent = T for production
 
-        refittedModel <- getRefit(fittedModel, simObserved, ...)
+        refittedModel <- unpadModel(getRefit(fittedModel, simObserved, ...))
 
         out$refittedPredictedResponse[,i] <- getFittedResponse(refittedModel)
         out$refittedFixedEffects[,i] <- getFixedEffects(refittedModel)
@@ -249,15 +258,15 @@ checkSimulations <- function(simulatedResponse, nObs, nSim){
 #' The purpose of this function is to recalculate scaled residuals per group, based on the simulations done by [simulateResiduals].
 #'
 #' @param simulationOutput an object with simulated residuals created by [simulateResiduals].
-#' @param group a grouping variable with the same dimensions as the residuals in simulationOutput. If specified as formula, e.g. group = ~group, NAs are handled automatically (recommended).
+#' @param group a grouping variable with one value per residual in simulationOutput. If specified as formula, e.g. group = ~group, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles].
 #' @param aggregateBy function for the aggregation. Default is sum. This should only be changed if you know what you are doing. Note in particular that the expected residual distribution might not be flat anymore if you choose general functions, such as sd etc.
 #' @param sel an optional selection of the observations to be aggregated: a logical vector, a vector of row indices, or a formula that returns TRUE or FALSE for each observation, e.g. sel = ~x > 0 (formulas that return row indices, such as ~which(x > 0), are not supported).
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value of 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0 and is no longer recommended for refit = FALSE (it gives a message). For residuals simulated with refit = TRUE, "traditional" is always used, as in [simulateResiduals]; rotation is then not available. For details, see [getQuantile].
-#' @param rotation optional rotation of the residual space to remove residual autocorrelation. See details in [simulateResiduals], section *Residual autocorrelation* for an extended explanation, and [getQuantile] for syntax. With "fitted", the covariance of the group sums is calculated from [getResponseCovariance] (only for aggregateBy = sum). The rotation used in simulationOutput is not taken over; if simulationOutput was rotated and rotation is not given, a message is shown. A covariance matrix must match the grouped or selected residuals.
+#' @param rotation optional rotation of the residual space to remove residual autocorrelation. See details in [simulateResiduals], section *Residual autocorrelation* for an extended explanation, and [getQuantile] for syntax. With "fitted", the covariance of the group sums is calculated from [getResponseCovariance] (only for aggregateBy = sum). The rotation used in simulationOutput is not taken over; if simulationOutput was rotated and rotation is not given, a message is shown. A covariance matrix must match the grouped or selected residuals (observations without a residual are not part of the group sums).
 #' @return an object of class DHARMa, similar to what is returned by [simulateResiduals], but with additional outputs for the new grouped calculations. Note that the relevant outputs are 2x in the object, the first is the grouped calculations (which is returned by $name access), and later another time, under identical name, the original output. Moreover, there is a function 'aggregateByGroup', which aggregates a variable in the same way as the response (with aggregateBy), and 'groupLevels' gives the group of each grouped residual (residuals are in the order of levels(factor(group))). Predictors provided to plots and tests as formula or as vector with one value per observation are aggregated per group automatically (mean for numeric predictors that vary within groups); vectors with one value per group (also if there is only one observation per group) must be in the order of groupLevels.
 #'
-#' @details The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see [getQuantile] for details). The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
+#' @details The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see [getQuantile] for details). Observations without residual (NA, e.g. because of a missing response) are omitted from their group, with a message; groups without any residual stay NA. The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
 #'
 #' @seealso [simulateResiduals], [residuals.DHARMa]
 #'
@@ -308,17 +317,34 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
       }
     }
 
+    # fixes #134 (one NA residual made the whole group NA); groups without any residual stay NA
+    isNA = is.na(simulationOutput$scaledResiduals)
+    if(any(isNA)){
+      rows = seq_len(simulationOutput$nObs)[sel]
+      omit = isNA[rows] & group[rows] %in% group[rows][!isNA[rows]]
+      if(any(omit, na.rm = TRUE)){
+        omitNAMessage(omit %in% TRUE)
+        sel = rows[!omit %in% TRUE]
+      }
+    }
+
     out$sel = sel
     if(nlevels(droplevels(group[sel])) < 2) stop("Calculations stopped - number of residuals < 2") # before aggregate(), which fails without rows
 
     aggregateByGroup <- function(x) aggregate(x[sel], by = list(group[sel]),
                                               FUN=aggregateBy)[,2]
+    noResidual = aggregate(isNA[sel], by = list(group[sel]), FUN = all)[,2] # also NA if aggregateBy removes NAs
 
     out$observedResponse = aggregateByGroup(simulationOutput$observedResponse)
+    out$observedResponse[noResidual] = NA
     if (length(out$observedResponse) < 10) warning("Residual calculations resulted in less than 10 residuals. Tests on such a low number of residuals rarely make sense.")
     out$fittedPredictedResponse = aggregateByGroup(simulationOutput$fittedPredictedResponse)
     out$simulatedResponse = apply(simulationOutput$simulatedResponse, 2,
                                   aggregateByGroup) # fixes #610 (also for refit = TRUE)
+
+    # own seed for the randomization, as in simulateResiduals() and createDHARMa()
+    quantileState = getRandomState(sample.int(.Machine$integer.max, 1))
+    on.exit(quantileState$restoreCurrent(), add = TRUE, after = FALSE)
 
     if (simulationOutput$refit == FALSE){
 
@@ -345,6 +371,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
       out$refittedPredictedResponse <- apply(simulationOutput$refittedPredictedResponse,
                                              2, aggregateByGroup)
       out$fittedResiduals = aggregateByGroup(simulationOutput$fittedResiduals)
+      out$fittedResiduals[noResidual] = NA
       out$refittedResiduals = apply(simulationOutput$refittedResiduals, 2,
                                     aggregateByGroup)
       out$refittedPearsonResiduals = apply(simulationOutput$refittedPearsonResiduals,

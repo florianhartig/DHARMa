@@ -19,13 +19,13 @@ Checked on 2026-11-14 with DHARMa 0.5.2 (master; development version of 0.6.0), 
 | `refit = TRUE` | supported, refit reproduces the fit (also for responses transformed in the formula) | checks.R, *Families*, *Transformed response*, *Refit* |
 | Prior weights | gaussian: used in the simulations, no DHARMa warning | checks.R, *Prior weights* |
 | Offsets | `offset()` in the formula supported | checks.R, *Offsets* |
-| Missing values | residuals for the complete rows | checks.R, *Missing values* |
+| Missing values | residuals for the complete rows; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values*; Code/DHARMaIssues/88.R |
 | Order of residuals | data order | checks.R, *Order of residuals* |
 | Pearson residuals | supported, all `testDispersion()` types | checks.R, *Pearson residuals and dispersion tests* |
 
 ## Not checked
 
-- Prior weights with non-gaussian families (#7, #175), `offset =`, `na.exclude`.
+- Prior weights with non-gaussian families (#7, #175), `offset =`.
 - Other correlation models (`adjacency()`, `AR1()`, `IMRF()`), non-gaussian random effects (`rand.family`), residual dispersion models (`resid.model`).
 
 ## Former scripts

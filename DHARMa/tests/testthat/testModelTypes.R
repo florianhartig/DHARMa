@@ -569,6 +569,16 @@ test_that("brms works",
                                      family = "poisson",
                                      data = testData$poisson1)
             runEverything(fittedModel, testData$poisson1, doRefit = FALSE)
+
+            # censored responses (#687)
+            dat = testData$lmm
+            limit = median(dat$observedResponse)
+            dat$censored = ifelse(dat$observedResponse > limit, "right", "none")
+            dat$observedResponse = pmin(dat$observedResponse, limit)
+            fittedModel <- brms::brm(observedResponse | cens(censored) ~ Environment1 + (1|group), data = dat)
+            expect_no_warning(expect_message(res <- simulateResiduals(fittedModel), "observations are censored"), message = "censored models")
+            expect_gt(testUniformity(res, plot = FALSE)$p.value, 0.01)
+            expect_gt(testDispersion(res, plot = FALSE)$p.value, 0.01)
           }
 )
 

@@ -200,17 +200,16 @@ stopifnot(sapply(o, is_outcome, "error", "multivariate, categorical and ordinal 
 
 # Censored responses ----
 
-# known problem (#687): posterior_predict() does not censor the simulations,
-# so for a correct right-censored gaussian model, the residuals are not uniform
-# (censored observations get too small residuals), and DHARMa does not warn
+# censored observations are replaced by simulations from their censoring region
+# (#687), calibration in Code/DHARMaIssues/687.R
 cutoff = quantile(d$yGauss, 0.7)
 d$yCens = pmin(d$yGauss, cutoff)
 d$censored = ifelse(d$yGauss > cutoff, "right", "none")
 m = fit(yCens | cens(censored) ~ x + (1|group), data = d)
 o = outcome(r <- simulateResiduals(m, n = 250))
 p = testUniformity(r, plot = FALSE)$p.value
-print(c(uniformity = p, maxSimulation = max(r$simulatedResponse), cutoff = cutoff))
-stopifnot(okOrSimpleWarning(o), p < 0.001, max(r$simulatedResponse) > cutoff)
+print(p)
+stopifnot(okOrSimpleWarning(o), p > 0.01, r$observedResponse[d$censored == "right"] > cutoff)
 
 # Posterior predictive simulations with createDHARMa() ----
 

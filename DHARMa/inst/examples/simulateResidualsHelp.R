@@ -39,7 +39,7 @@ plot(simulationOutput4, quantreg = FALSE)
 # we see one residual point per RE
 
 # with group as variable in your environment
-# but then you need to exclude NAs by hand
+# (one value per residual or per row of the data)
 simulationOutput5 = recalculateResiduals(simulationOutput1, group = testData$group)
 
 # calculating residuals only for subset of the data

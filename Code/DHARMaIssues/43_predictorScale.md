@@ -20,7 +20,7 @@ Script: `43_predictorScale.R` (scenarios, seeds and versions in its header). Run
   - margMean: mean over the random-effect distribution.
   - cond: conditional on the fitted random effects.
   - simMean: mean of the simulations, the `createDHARMa()` default.
-- Measures: `testQuantiles()` (pattern of the residuals along the x-axis) and `testDispersion()` (default, two-sided), share of p < 0.05. In 0.6.0, `testDispersion()` centres at the average of `fittedPredictedResponse` and the mean simulated value of each observation (#663), so the columns below give the value passed in, not the final centre. Tables are printed with `Rscript 43_predictorScale.R summary`.
+- Measures: `testQuantiles()` (pattern of the residuals along the x-axis) and `testDispersion()` (default, two-sided), share of p < 0.05. In 0.6.0, `testDispersion()` centres at the average of `fittedPredictedResponse` and the mean of the observed and simulated values of each observation (#663), so the columns below give the value passed in, not the final centre. Tables are printed with `Rscript 43_predictorScale.R summary`.
 
 ## Results
 

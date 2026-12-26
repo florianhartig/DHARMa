@@ -7,13 +7,13 @@ What DHARMa supports for each regression package, and its main limits. The table
 | Package | Model classes | Support | Main limits |
 |---|---|---|---|
 | [stats, MASS](stats/README.md) | `lm`, `glm`, `negbin` | full | no quasi families |
-| [lme4](lme4/README.md) | `lmerMod`, `glmerMod`, `lmerModLmerTest`; gamm4 via `$mer` | full | `na.exclude` fails (#88) |
-| [glmmTMB](glmmTMB/README.md) | `glmmTMB` | full, incl. `combinomial()` (#675) | no conditioning on selected REs; conditional simulations fall back to unconditional for some spatial structures (e.g. `exp`) and `propto()` (message) |
+| [lme4](lme4/README.md) | `lmerMod`, `glmerMod`, `lmerModLmerTest`; gamm4 via `$mer` | full | none known |
+| [glmmTMB](glmmTMB/README.md) | `glmmTMB` | full, incl. `combinomial()` (#675) | no conditioning on selected REs; conditional simulations fall back to unconditional for some covariance structures, e.g. `exp()`, `cs()`, `propto()` and `rr()` (message); `equalto()` terms and random effects in `dispformula` are always re-simulated |
 | [mgcv](mgcv/README.md) | `gam`, `bam` | full (one linear predictor), partial (several, #600) | only conditional simulations; extended families need mgcViz; several linear predictors: no refits; `bam(rho = )`: AR1 errors not simulated (message, #671); `mvn()`, `multinom()` and some other families (#418, #174), `gamm()$gam` and `gamm4()$gam` (#669) stop |
 | [spaMM](spaMM/README.md) | `HLfit` | full | no k/n binomial via weights |
 | [GLMMadaptive](GLMMadaptive/README.md) | `MixMod` | partial | residuals sorted by the grouping factor; vector predictors must be in this order (#609); beta-binomial with more than one trial requires GLMMadaptive >= 0.9-9 (#565); no Pearson residuals |
 | [phylolm](phylolm/README.md) | `phylolm`, `phyloglm` | partial | residuals in tree tip order; vector predictors must be in this order (#609); `poisson_GEE` not supported (#478); no Pearson residuals |
-| [brms](brms/README.md) | `brmsfit` | partial (univariate models) | prior weights ignored, with a warning (#7); censored responses (`cens()`) give wrong residuals without a specific warning (#687); multivariate, categorical and ordinal models stop (#612) |
+| [brms](brms/README.md) | `brmsfit` | partial (univariate models) | prior weights ignored, with a warning (#7); censored responses (`cens()`): wrong residuals before DHARMa 0.6.0, not with `refit = TRUE` or autocorrelation terms (#687); multivariate, categorical and ordinal models stop (#612) |
 | [phyr](phyr/README.md) | | not checked | #235 |
 | [gamlss](gamlss/README.md), [VGAM](vgam/README.md) | | not supported | #319, #322 |
 | [sjSDM](sjSDM/README.md) | | not supported | |
@@ -25,7 +25,6 @@ Problems that affect several packages:
 - Models fitted in a function (formula passed as an argument): formula predictors work if the variables are in the model frame or the model stores the data (glm, GLMMadaptive, spaMM, brms), refits only in the latter case; otherwise they stop (#621, #625).
 - Conditional simulations (the default) give underdispersed residuals for correct models if each value of a latent field is informed by about one observation, e.g. `ar1()` with one observation per time step or spatial fields with one observation per location (strongly for Gaussian, less for Poisson models); the same mechanism applies to observation-level REs (not checked) (#527).
 - `rotation = "estimated"`: since 0.6.0, the residuals are uniform for any n; at least 5 simulations per observation are recommended (#489, #665).
-- `na.action = na.exclude` stops or gives unusable results (fitted values padded with NA) for all classes checked in #88 (lm, glm, glm.nb, lmer, glmer, glmmTMB, gam).
 
 ## Running the checks
 
