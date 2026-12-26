@@ -414,7 +414,7 @@ testSpatialAutocorrelation(resS, x = ~cx, y = ~cy, plot = FALSE)
 
 To make clear which residuals you use, set `simulateREs = "unconditional"` explicitly. The rotated residuals do not show the spatial dependence:
 
-```{r, fig.height=4, eval = hasGlmmTMB}
+```{r, fig.height=4.5, eval = hasGlmmTMB}
 resSRot = simulateResiduals(fitS, simulateREs = "unconditional",
                             rotation = "fitted")
 testSpatialAutocorrelation(resSRot, x = ~cx, y = ~cy)

@@ -613,7 +613,7 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 plot(simulationOutput, quantreg = TRUE)
 ```
 
-It is difficult to see that there is a problem at all in the general plot, but it becomes clear if we plot against the predictors:
+It is difficult to see the cause of the problem in the general plot, but it becomes clear if we plot against the predictors:
 
 ```{r}
 par(mfrow = c(1,2))
@@ -905,8 +905,9 @@ plot(res2)
 
 However, we see the misfit / overdispersion if we aggregate according to something that is correlated with the misfit. For our example, let's just group according to the true means:
 
-```{r}
-grouping <- cut(p, breaks = quantile(p, seq(0,1,0.02)))
+```{r, fig.width=10}
+grouping <- cut(p, breaks = quantile(p, seq(0, 1, 0.02)),
+                include.lowest = TRUE)
 res3 <- recalculateResiduals(res, group = grouping)
 plot(res3)
 ```
@@ -952,7 +953,8 @@ plot(res2)
 
 ```{r}
 x <- predict(fittedModel)
-grouping <- cut(x, breaks = quantile(x, seq(0,1,0.02)))
+grouping <- cut(x, breaks = quantile(x, seq(0, 1, 0.02)),
+                include.lowest = TRUE)
 res2 <- recalculateResiduals(res, group = grouping)
 plot(res2)
 ```
@@ -961,7 +963,8 @@ plot(res2)
 
 ```{r}
 x <- testData$Environment2
-grouping <- cut(x, breaks = quantile(x, seq(0,1,0.02)))
+grouping <- cut(x, breaks = quantile(x, seq(0, 1, 0.02)),
+                include.lowest = TRUE)
 res2 <- recalculateResiduals(res, group = grouping)
 plot(res2)
 ```
@@ -970,7 +973,8 @@ plot(res2)
 
 ```{r}
 x <- testData$x
-grouping <- cut(x, breaks = quantile(x, seq(0,1,0.02)))
+grouping <- cut(x, breaks = quantile(x, seq(0, 1, 0.02)),
+                include.lowest = TRUE)
 res3 <- recalculateResiduals(res, group = grouping)
 plot(res3)
 ```
