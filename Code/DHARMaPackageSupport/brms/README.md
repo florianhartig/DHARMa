@@ -4,7 +4,7 @@ Model class: `brmsfit`.
 
 Support: **partial** (univariate models), with the limits listed below.
 
-Checked on 2026-12-16 with DHARMa 0.6.0 (before release), brms 2.24.1 (rstan backend), rstan 2.39.1, StanHeaders 2.39.2 and R 4.6.2 (Windows); the calibration table is from the run on 2026-11-09 with DHARMa 0.5.2 and brms 2.23.0, and the rows on censored responses and `simulateLRT()` were checked on 2026-12-24 with the development version of 0.6.0.
+Checked on 2026-12-23 with DHARMa 0.6.0 (before release), brms 2.24.1 (rstan backend), rstan 2.39.1, StanHeaders 2.39.2 and R 4.6.2 (Windows); the calibration table is from the run on 2026-11-09 with DHARMa 0.5.2 and brms 2.23.0, and the rows on censored responses and `simulateLRT()` were checked on 2026-12-24 with the development version of 0.6.0.
 All statements are backed by sections of [checks.R](checks.R) (run from the repository root: `source("Code/DHARMaPackageSupport/brms/checks.R")`; it stops if a statement no longer holds; every model is compiled, about 30 min with 2 cores) or by the package tests ([testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R), test *brms works*, skipped on CRAN; [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R); [testGetSimulations.R](../../DHARMaTests/testGetSimulations.R), [testGetPredictorNames.R](../../DHARMaTests/testGetPredictorNames.R)).
 
 ## Support
@@ -16,7 +16,7 @@ All statements are backed by sections of [checks.R](checks.R) (run from the repo
 | Fitted values (`getFitted()`) | median of `posterior_epred(re_formula = NA)`, on the response scale (proportions for k/n binomial) | checks.R, *Fitted values* |
 | `simulateREs = "conditional"` (default) / `"unconditional"` | supported. Unconditional simulations draw new REs per group and include the posterior uncertainty of the RE sd, so they vary more than for an ML fit (glmmTMB) of the same model. They stop with a message for grouping variables used elsewhere, e.g. in `ar(gr = )`, and for `gr(..., cov = , by = )` (#574) | checks.R, *Conditional and unconditional simulations*; testGetSimulations.R |
 | Observation-level REs | use `simulateREs = "unconditional"`; conditional residuals are not uniform for a correct model | checks.R, *Observation-level random effects* |
-| Conditioning on selected REs | `simulateREs = "user-specified", re_formula = ...` (passed to `posterior_predict()`), e.g. `re_formula = ~(1\|group)` | checks.R, *Conditioning on selected random effects* |
+| Conditioning on selected REs | not available: `simulateREs = "user-specified", re_formula = ~(1\|group)` (passed to `posterior_predict()`) runs, but sets the other REs to zero instead of re-simulating them, so that simulations of correct models are too narrow | checks.R, *Conditioning on selected random effects* |
 | `refit = TRUE` | runs (each refit samples the model again), but `testDispersion()` stops (no Pearson residuals) | checks.R, *Refit* |
 | Prior weights (`weights()`) | **ignored in the simulations** (`posterior_predict()` does not use them), DHARMa warns (#7) | checks.R, *Prior weights* |
 | Offsets | `offset()` in the formula works | checks.R, *Offsets* |

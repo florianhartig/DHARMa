@@ -30,6 +30,8 @@ This is a major maintenance release of DHARMa with several substantial improveme
 * INLA and inlabru: `simulateResiduals()` supports models with one likelihood, simulating from joint posterior draws conditional on all latent effects; fitted values are population-level predictions (#341, #688).
 * mmrm: `simulateResiduals()` supports mixed models for repeated measures, with `rotation = "fitted"` for all covariance structures (#358).
 * brms models with censored responses (`cens()`): residuals and tests of correct models indicated problems, because the simulations of brms are not censored. Censored observations are now replaced by simulations from their censoring region; combinations with `refit = TRUE` or autocorrelation terms stop with an error. Residuals and test results of these models change (#687).
+* New vignette "Supported packages" with the level of support, limitations and workarounds for each regression package. It replaces the detailed section on this topic in the main vignette. The motivation of the main vignette and the workflow in "DHARMa for Bayesians" were restructured (#446, #692).
+* Vignette "DHARMa for Bayesians": new overview, based on simulations, of how weak and strong priors affect the residual plots and tests, and what to do about it (#59).
 * Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s."; `testGeneric()` has a new argument `interpretation` (#645, #652).
 * Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints` in `plotResiduals()` and `testCategorical()`) (#615, #617).
 * Package website <https://florianhartig.github.io/DHARMa/> (#667); help pages with return values, overview tables and figures (#673, #678).

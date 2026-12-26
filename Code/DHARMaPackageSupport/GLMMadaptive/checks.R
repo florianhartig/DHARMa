@@ -51,7 +51,7 @@ stopifnot(startsWith(outcome(mixed_model(observedResponse ~ Environment1, random
 m = models$poisson
 stopifnot(defaultIsConditional(m))
 # simulateREs = "user-specified": new_RE = TRUE is passed to simulate() and re-simulates
-# the REs; type = "subject_specific" (vignette table) cannot be passed, because it
+# the REs; type = "subject_specific" cannot be passed, because it
 # clashes with the argument type of getSimulations()
 v = sapply(c(FALSE, TRUE), function(newRE) mean(apply(getSimulations(m, nsim = 200,
   simulateREs = "user-specified", new_RE = newRE), 1, var)))

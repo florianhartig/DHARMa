@@ -144,3 +144,11 @@ stopifnot(inDataOrder(models$poisson, dat$observedResponse))
 o = dispersionTests(models$poisson)
 print(o)
 stopifnot(o[c("default", "refit")] == "ok", !startsWith(o["PearsonChisq"], "error"))
+# no (scaled) Pearson residuals for ziP, betar, ocat and several linear predictors
+datBeta = transform(datGauss, p = plogis(observedResponse))
+o = sapply(c(lss, list(ziP = gam(observedResponse ~ s(Environment1), family = ziP, data = datZI),
+                       betar = gam(p ~ s(Environment1), family = betar, data = datBeta),
+                       ocat = gam(cat + 1 ~ s(Environment1), family = ocat(R = 3), data = dat))),
+           function(m) outcome(testDispersion(simulateResiduals(m), type = "PearsonChisq", plot = FALSE)))
+print(o)
+stopifnot(sapply(o, is_outcome, "error", "requires Pearson residuals"))

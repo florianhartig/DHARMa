@@ -26,7 +26,7 @@ library(DHARMa)
 ?DHARMa
 vignette("DHARMa", package="DHARMa")
 ```
-The vignette, which can also be read online [here](https://cran.r-project.org/web/packages/DHARMa/vignettes/DHARMa.html), provides many examples about how to use the package function for the supported regression models. To cite the package, run 
+The vignette, which can also be read online [here](https://cran.r-project.org/web/packages/DHARMa/vignettes/DHARMa.html), provides many examples about how to use the package function for the supported regression models. Details for each supported regression package are in the vignette [Supported packages](https://github.com/florianhartig/DHARMa/blob/master/DHARMa/vignettes/DHARMaSupportedPackages.Rmd). To cite the package, run 
 
 ```{r}
 citation("DHARMa")

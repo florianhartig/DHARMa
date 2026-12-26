@@ -7,15 +7,18 @@ output:
     toc: true
 vignette: >
   %\VignetteIndexEntry{DHARMa for Bayesians}
-  \usepackage[utf8]{inputenc}
   %\VignetteEngine{knitr::rmarkdown}
-abstract: "The 'DHARMa' package uses a simulation-based approach to create  readily interpretable scaled (quantile) residuals for fitted (generalized) linear mixed models. This vignette describes how to use DHARMa for checking Bayesian models. It is recommended to read this AFTER the general DHARMa vignette, as all comments made there (in particular regarding the interpretation of the residuals) also apply to Bayesian models. \n \n \n"
+  %\VignetteEncoding{UTF-8}
+abstract: "The 'DHARMa' package uses a simulation-based approach to create readily interpretable scaled (quantile) residuals for fitted (generalized) linear mixed models. This vignette describes how to use DHARMa for checking Bayesian models. It is recommended to read this AFTER the main DHARMa vignette, as all comments made there (in particular regarding the interpretation of the residuals) also apply to Bayesian models. \n \n \n"
+bibliography: references.bib
+link-citations: true
 editor_options: 
   chunk_output_type: console
 ---
 
 ```{r global_options, include=FALSE}
-knitr::opts_chunk$set(fig.width=8.5, fig.height=5.5, fig.align='center', warning=FALSE, message=FALSE)
+knitr::opts_chunk$set(fig.width=9, fig.height=5, out.width='100%', fig.align='center',
+                      warning=FALSE, message=FALSE)
 ```
 
 ```{r, echo = FALSE, message = FALSE}
@@ -25,19 +28,63 @@ set.seed(123)
 
 # Basic workflow
 
-In principle, DHARMa residuals can be calculated and interpreted for Bayesian models in very much the same way as for frequentist models. Therefore, all comments regarding tests, residual interpretation etc. from the main vignette are equally valid for Bayesian model checks. There are some minor differences regarding the expected null distribution of the residuals, in particular in the low data limit, but I believe that for most people, these are of less concern. 
+In principle, DHARMa residuals can be calculated and interpreted for Bayesian models in very much the same way as for frequentist models. Therefore, all comments regarding tests, residual interpretation etc. from the main vignette are equally valid for Bayesian model checks. Differences can occur with strong priors or few data, see the section [Statistical differences between Bayesian vs. MLE quantile residuals](#statistical-differences-between-bayesian-vs.-mle-quantile-residuals).
 
-The main difference for a Bayesian user is that, unlike for users of directly supported regression packages such as lme4 or glmmTMB, most Bayesian users will have to create the simulations for the fitted model themselves and then feed them into DHARMa by hand. The exceptions are simple models from the brms package, which is supported since DHARMa version 0.5.0, and models with one likelihood from INLA and inlabru, which are supported since DHARMa version 0.6.0 (see the sections on brms and on INLA in the main vignette; for other INLA models, use the workflow below). The basic workflow for Bayesians that work with BUGS, JAGS, STAN or similar is:
+For models fitted with brms, INLA or inlabru, the workflow is the same as in the main vignette: DHARMa creates the posterior predictive simulations automatically, so you can pass the fitted model directly to `simulateResiduals()`. Here is an example with brms:
 
-1. Create posterior predictive simulations for your model
-2. Read these in with the createDHARMa function
-3. Interpret those as described in the main vignette
+```{r, eval = FALSE}
+library(DHARMa)
+library(brms)
 
-This is more easy than it sounds. For the major Bayesian samplers (e.g. BUGS, JAGS, STAN), it amounts to adding a block with data simulations to the model, and observing those during the MCMC sampling. Then, feed the simulations into DHARMa via createDHARMa, and all else will work pretty much the same as in the main vignette. 
+dat <- createData(sampleSize = 200, family = poisson())
 
-## Example in Jags
+fittedModel <- brm(observedResponse ~ Environment1 + (1 | group), 
+                   family = poisson(), data = dat)
 
-Here is an example, with JAGS
+res <- simulateResiduals(fittedModel)
+plot(res)
+plotResiduals(res, form = ~Environment1)
+testDispersion(res)
+```
+
+DHARMa gives a general warning for all brms models, because it does not check if your model is among the tested ones.
+
+With INLA, only the model fit is different. Here, you have to set `config = TRUE`, so that DHARMa can draw from the posterior:
+
+```{r, eval = FALSE}
+library(INLA)
+
+fittedModel <- inla(observedResponse ~ Environment1 + f(group, model = "iid"), 
+                    family = "poisson", data = dat, 
+                    control.compute = list(config = TRUE))
+
+res <- simulateResiduals(fittedModel)
+plot(res)
+```
+
+The following table gives an overview of the supported Bayesian software:
+
+| Software | How to use it with DHARMa | Restrictions |
+|:-------------|:--------------------|:-------------------------|
+| brms | `simulateResiduals(fittedModel)` | no multivariate, categorical or ordinal models |
+| INLA, inlabru | `simulateResiduals(fittedModel)` | only one likelihood; `inla()` needs `config = TRUE`; only conditional simulations |
+| JAGS, BUGS, Stan and other software | import simulations with `createDHARMa()`, see [below](#importing-posterior-predictive-simulations) | you have to create the simulations yourself; predictors only as vectors; no refits |
+
+The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the supported models, limitations and workarounds for brms, INLA and inlabru in detail.
+
+# Importing posterior predictive simulations
+
+For all other Bayesian software, and for models that DHARMa does not support directly (e.g. INLA models with several likelihoods), you have to create the simulations by hand. The workflow is:
+
+1. Create posterior predictive simulations for your model.
+2. Import them with `createDHARMa()`.
+3. Interpret the residuals as described in the main vignette.
+
+This is easier than it sounds. For the major Bayesian samplers (e.g. BUGS, JAGS, Stan), it amounts to adding a block with data simulations to the model, and observing those during the MCMC sampling. Then, import the simulations with `createDHARMa()`, and all else will work pretty much the same as in the main vignette.
+
+## Example in JAGS
+
+The following example fits a Poisson GLM with JAGS. The last block of the model creates the posterior predictive simulations:
 
 ```{r, eval = FALSE}
 library(rjags)
@@ -47,11 +94,11 @@ set.seed(123)
 
 dat <- DHARMa::createData(200, overdispersion = 0.2)
 
-Data = as.list(dat)
-Data$nobs = nrow(dat)
-Data$nGroups = length(unique(dat$group))
+Data <- as.list(dat)
+Data$nobs <- nrow(dat)
+Data$nGroups <- length(unique(dat$group))
 
-modelCode = "model{
+modelCode <- "model{
 
   for(i in 1:nobs){
     observedResponse[i] ~ dpois(lambda[i])  # poisson error distribution
@@ -69,36 +116,30 @@ modelCode = "model{
 
 }"
 
-jagsModel <- jags.model(file= textConnection(modelCode), data=Data, n.chains = 3)
-para.names <- c("intercept","env", "lambda", "observedResponseSim")
+jagsModel <- jags.model(file = textConnection(modelCode), data = Data, n.chains = 3)
+para.names <- c("intercept", "env", "lambda", "observedResponseSim")
 Samples <- coda.samples(jagsModel, variable.names = para.names, n.iter = 5000)
 
-x = BayesianTools::getSample(Samples)
+x <- BayesianTools::getSample(Samples)
 
-colnames(x) # problem: all the variables are in one array - this is better in STAN, where this is a list - have to extract the right columns by hand
-posteriorPredDistr = x[,3:202] # this is the uncertainty of the mean prediction (lambda)
-posteriorPredSim = x[,203:402] # these are the simulations 
+# all variables are in one matrix, so we have to extract the right columns by hand
+# (easier in Stan, which returns a list)
+colnames(x)
+posteriorPredDistr <- x[,3:202] # uncertainty of the mean prediction (lambda)
+posteriorPredSim <- x[,203:402] # posterior predictive simulations
 
-sim = createDHARMa(simulatedResponse = t(posteriorPredSim), observedResponse = dat$observedResponse, fittedPredictedResponse = apply(posteriorPredDistr, 2, median), integerResponse = TRUE)
+sim <- createDHARMa(simulatedResponse = t(posteriorPredSim),
+                    observedResponse = dat$observedResponse,
+                    fittedPredictedResponse = apply(posteriorPredDistr, 2, median),
+                    integerResponse = TRUE)
 plot(sim)
 ```
 
-In the created plots, you will see overdispersion, which is completely expected, as the simulated data has overdispersion and a RE, which is not accounted for by the Jags model. 
+The plot shows overdispersion. This is expected, because the data were created with overdispersion and a random effect (RE), which the JAGS model does not account for.
 
-## Exercise
+## Conditional vs. unconditional simulations in hierarchical models
 
-As an exercise, you could now:
-
-* Add a RE
-* Account for overdispersion, e.g. via an OLRE or a negative binomial
-
-And check how the residuals improve. 
-
-If you add a RE and simulate conditional on it, use the population-level prediction (without the RE) as `fittedPredictedResponse`, see `?createDHARMa`.
-
-# Conditional vs. unconditional simulations in hierarchical models
-
-The most important consideration in using DHARMa with Bayesian models is how to create the simulations. You can see in my Jags code that the block
+If you create the simulations by hand, the most important consideration is which parts of the model you simulate. You can see in the JAGS code above that the block
 
 ```{r, eval = FALSE}
   # Posterior predictive simulations 
@@ -107,11 +148,11 @@ The most important consideration in using DHARMa with Bayesian models is how to 
   }
 ```
 
-performs the posterior predictive simulations. Here, we just take the predicted lambda (mean predictions) during the MCMC simulations and sample from the assumed distribution. This will work for any non-hierarchical model. 
+creates the posterior predictive simulations. Here, we just take the predicted `lambda` (mean predictions) during the MCMC simulations and sample from the assumed distribution. This will work for any non-hierarchical model.
 
-When we move to hierarchical or multi-level models, including GLMMs, the issue of simulation becomes a bit more complicated. In a hierarchical model, there are several random processes that sit on top of each other. In the same way as explained in the main vignette at the point conditional / unconditional simulations, we will have to decide which of these random processes should be included in the posterior predictive simulations. 
+When we move to hierarchical or multi-level models, including GLMMs, the issue of simulation becomes a bit more complicated. In a hierarchical model, there are several random processes that sit on top of each other. As explained in the main vignette (section "Conditional vs. unconditional simulations"), we have to decide which of these random processes should be included in the posterior predictive simulations. For brms, you can choose this with the argument `simulateREs` of `simulateResiduals()`; here, we have to do it in the model code.
 
-As an example, imagine we add a RE in the likelihood of the previous model, to account for the group structure in the data. 
+As an example, imagine we add a RE to the likelihood of the previous model, to account for the group structure in the data:
 
 ```{r, eval = FALSE}
   for(i in 1:nobs){
@@ -123,9 +164,11 @@ As an example, imagine we add a RE in the likelihood of the previous model, to a
   for(j in 1:nGroups){
    RE[j] ~ dnorm(0,tauRE)  
   }
+
+  tauRE ~ dgamma(0.001, 0.001) # prior for the precision of the RE
 ```
 
-The predictions lambda[i] now depend on a lower-level stochastic effect, which is described by RE[j] ~ dnorm(0,tauRE). We can now decide to create posterior predictive simulations conditional on posterior estimates RE[j] (conditional simulations), in which case we would have to change nothing in the block for the posterior predictive simulations. Alternatively, we can decide that we want to re-simulate the RE (unconditional simulations), in which case we have to copy the entire structure of the likelihood in the predictions
+The predictions `lambda[i]` now depend on a lower-level stochastic effect, which is described by `RE[j] ~ dnorm(0,tauRE)`. We can now decide to create posterior predictive simulations conditional on the posterior estimates `RE[j]` (conditional simulations), in which case we would have to change nothing in the block for the posterior predictive simulations. For `fittedPredictedResponse`, however, use the population-level prediction (without the RE), see `?createDHARMa`. Alternatively, we can decide that we want to re-simulate the RE (unconditional simulations), in which case we have to copy the entire structure of the likelihood in the predictions:
 
 ```{r, eval = FALSE}
   for(j in 1:nGroups){
@@ -139,35 +182,64 @@ The predictions lambda[i] now depend on a lower-level stochastic effect, which i
   }
 ```
 
-Essentially, you can remember that if you want full (unconditional) simulations, you basically have to copy the entire likelihood of the hierarchical model, minus the priors, and sample along the hierarchical model structure. If you want to condition on a part of this structure, just cut the DAG at the point on which you want to condition on. 
+In short: for full (unconditional) simulations, you have to copy the entire likelihood of the hierarchical model, minus the priors, and sample along the hierarchical model structure. If you want to condition on a part of this structure, just cut the hierarchy at the level on which you want to condition.
 
-# Statistical differences between Bayesian vs. MLE quantile residuals 
+## Exercise
 
-A common question is if there are differences between Bayesian and MLE quantile residuals. 
+As an exercise, you could now check how the residuals improve if you
 
-First of all, note that MLE and Bayesian quantile residuals are not exactly identical. The main difference is in how the simulation of the data under the fitted model is performed:
+* fit the model with the RE, and compare conditional and unconditional simulations
+* account for overdispersion, e.g. with an observation-level RE or a negative binomial distribution
 
-* For models fitted by MLE, simulations in DHARMa are with the MLE (point estimate)
+# Statistical differences between Bayesian vs. MLE quantile residuals
 
-* For models fitted with Bayes, simulations are practically always performed while also drawing from the posterior parameter uncertainty (as a point estimate is not available).
+A common question is whether there are differences between Bayesian and MLE quantile residuals. With many observations per parameter (random effects count as parameters) and no strong prior that contradicts the data, the answer is no. Otherwise, there are two mechanisms by which residuals can differ, also if the model structure is correct:
 
-Thus, Bayesian posterior predictive simulations include the parametric uncertainty of the model, additionally to the sampling uncertainty. From this we can directly conclude that Bayesian and MLE quantile residuals are asymptotically identical (and via the usual arguments uniformly distributed), but become more different the smaller n becomes.
+* **Wide posterior:** Bayesian posterior predictive simulations include the parameter uncertainty, whereas for models fitted by MLE, DHARMa simulates with the point estimate. With few data, the Bayesian simulations therefore vary more.
+* **Shifted posterior:** a strong prior far from the true parameter value (in the following: a wrong prior) pulls the parameters away from the values that the data support.
 
-To examine what those differences are, let's imagine that we start with a situation of infinite data. In this case, we have a "sharp" posterior that can be viewed as identical to the MLE. 
+This leaves three cases in which residuals of a structurally correct Bayesian model can look wrong:
 
-If we reduce the number of data, there are two things happening 
+| | Weak prior | Strong prior, close to the true value | Strong prior, wrong |
+|:---|:---|:---|:---|
+| **Few data per parameter** | **Case 1:** wide posterior | no problem, except for conditional simulations with few observations per random effect level (see case 1) | **Case 2:** shifted posterior, often hidden by noise |
+| **Many data per parameter** | as MLE | as MLE | **Case 3:** shifted posterior, visible if the conflict is strong |
 
-1. The posterior gets wider, with the likelihood component being normally distributed, at least initially
+The figure shows what these cases do to the residual plots and tests. All fitted models have the correct structure, so ideally, the lines would follow the dashed lines, and at most 5% of the tests would be significant.
 
-2. The influence of the prior increases, the faster the stronger the prior is. 
+![](effectOfPrior.png){width="100%" alt="QQ plots, residuals against the predictor x and rates of significant tests for five cases. Few data with weak priors: residuals concentrate around 0.5. Wrong prior on the slope: residuals increase with x, detected by the quantile test in 29% (few data) and 94% (many data) of the datasets. Wrong prior on the intercept: all residuals are too low, detected by the uniformity test in 100%. Wrong prior on the dispersion: overdispersion, detected by the dispersion test in 92%."}
 
-Thus, if we reduce the data, for weak / uninformative priors, we will simulate data while sampling parameters from a normal distribution around the MLE, while for strong priors, we will effectively sample data while drawing parameters of the model from the prior. 
+*Results for 500 simulated datasets per column with 20 (few) or 200 (many) observations and five predictors; Poisson regression, in 3c negative binomial regression. Wrong priors are 10 prior standard deviations (SD) away from the true value, all other parameters in columns 2 and 3 have strong priors at the true value. Top: mean QQ plot, with the range of 90% of the datasets. Middle: 25%, 50% and 75% quantiles of the residuals against a predictor x; in 2 and 3a, the wrong prior is on the slope of x. Bottom: percentage of datasets with a significant test. Script and further results are in the [DHARMa repository](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/59_priorEffect.md).*
 
-In particular in the latter case (prior dominates, which can be checked via prior sensitivity analysis), you may see residual patterns that are caused by the prior, even though the model structure is correct. In some sense, you could say that the residuals check if the combination of prior + structure is compatible with the data. It's a philosophical debate how to react on such a deviation, as the prior is not really negotiable in a Bayesian analysis.
+**Case 1, few data and weak priors:** the residuals concentrate around 0.5, which appears as underdispersion, and real overdispersion is easily missed. MLE fits show the same problem to a smaller degree (dispersion test significant in 14% instead of 21% of the datasets), because every fitted model adapts to the noise in the data. Moderately informative priors, such as N(0, 1) on the slopes, hardly change this, and in a model with 8 parameters, the pattern was still visible with 10 observations per parameter (dispersion test significant in 10% of the datasets). In hierarchical models, the residuals can also be too narrow with many observations in total, if there are few per group and the simulations are conditional on the random effects. This affects mainly `testQuantiles()` (significant in 24% of the datasets with 50 groups of 4 observations, 9% for MLE), also if the random effect variance has a strong prior close to the true value (28%). It does not occur with unconditional simulations.
 
-Of course, also the MLE distribution might get problems in low data situations, but I would argue that MLE is usually only used anyway if the MLE is reasonably sharp. In practice, I have self experienced problems with MLE estimates. It's a bit different in the Bayesian case, where it is possible and often done to fit very complex models with limited data. In this case, many of the general issues in defining null distributions for Bayesian p-values (as, e.g., reviewed in 
-[Conn et al., 2018](https://doi.org/10.1002/ecm.1314)) apply. 
+**Case 2, few data and a strong wrong prior:** the pattern is large on average, but in a single dataset, it can be hidden by the noise. A wrong slope was detected by `testQuantiles()` in only 29% of the datasets. A wrong intercept, which shifts all observations, was detected by `testUniformity()` in 99% (not in the figure). With few data, inconspicuous residuals are thus no confirmation of a strong prior.
 
-I would add though that while I find it important that users are aware of those differences, I have found that in practice these issues are small, and usually overruled by the much stronger effects of model error. 
+**Case 3, many data and a strong wrong prior:** a wrong prior acts like a model error in the parameter that it constrains, and the plots and tests react as they would to this model error:
+
+| Wrong prior on | Residual pattern | Tests that react most |
+|:---|:---|:---|
+| Slope (3a) | trend against the predictor, QQ plot hardly affected | `testQuantiles()` against the predictor |
+| Intercept (3b) | all residuals too low or too high | `testUniformity()`, `testQuantiles()` |
+| Dispersion (3c) | overdispersion, or underdispersion if the prior is wrong in the other direction | `testDispersion()` |
+| Random effect variance (unconditional simulations) | too small: overdispersion; too large: underdispersion | too small: `testDispersion()`; too large: also `testUniformity()`, `testQuantiles()` |
+
+Not every conflict is visible, however (all rates are for `testQuantiles()` against the predictor with the wrong prior):
+
+* Weaker conflicts are hard to detect: in a Poisson regression with two predictors and 20 to 2000 observations, a slope 5 prior SD away from the true value was detected in at most 15% of the datasets, and 2 prior SD away practically never.
+* With very many data, the likelihood dominates and the pattern disappears: in the same regression, a slope 10 prior SD away was detected in 94% of the datasets with 200 observations, but in only 17% with 2000.
+* Other parameters can compensate for a wrong prior. If only the wrong slope had a strong prior (200 observations, as in the figure), it was detected in 94% of the datasets, but in only 22% if its predictor was correlated with another one (r = 0.8).
+
+What does this mean in practice?
+
+* Check the residuals against each predictor that has a strong prior, with `plotResiduals(simulationOutput, form = predictor)` or, for numeric predictors, `testQuantiles(simulationOutput, predictor = predictor)`. For categorical predictors, use `testCategorical()`. For strong priors on other parameters, look at `plot(simulationOutput)`. For priors on random effect variances, use unconditional simulations (not available for INLA and inlabru), because conditional simulations usually show such a conflict less clearly. With unconditional simulations, the dispersion test also reacts to the random effect variance; to test for overdispersion, the main vignette recommends conditional simulations.
+* If you see a pattern and use strong priors, refit the model with weaker priors. If the pattern disappears, the prior contributed to it. This does not prove that the model structure is correct, because with few data, a weaker prior can also hide a model error. More formal methods to detect a conflict between prior and data are discussed in @evans2006 and @kallioinen2024.
+* With real data, the true value is unknown, so a conflict does not say if the problem is the prior, the data or the model. Check if the prior represents your knowledge (e.g. if it is on the right scale), and if so, why the data disagree. For priors that shrink on purpose, some pattern is expected.
+* With few observations per parameter, do not over-interpret underdispersion. On the limits of Bayesian p-values in general, see @conn2018.
+
+# References
+
+::: {#refs}
+:::
 
 *Copyright (C) 2015–2026 Florian Hartig and the DHARMa authors and contributors. DHARMa is free software, licensed under GPL (>= 3).*

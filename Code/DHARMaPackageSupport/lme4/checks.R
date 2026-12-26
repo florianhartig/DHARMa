@@ -63,6 +63,15 @@ v = sapply(list(NA, ~(1|group), NULL), function(f)
   mean(apply(log1p(getSimulations(m2, nsim = 200, simulateREs = "user-specified", re.form = f)), 1, var)))
 print(v)
 stopifnot(v[1] > v[2], v[2] > v[3])
+# lme4 <= 2.1-0: wrong variance if the re-simulated REs (plot) have fewer levels than the REs conditioned on (lme4/lme4#1025)
+datCross = expand.grid(group = factor(1:40), plot = factor(1:15), rep = 1:2)
+datCross$y = rnorm(40, sd = 0.3)[datCross$group] + rnorm(15)[datCross$plot] + rnorm(1200, sd = 0.5)
+mCross = lmer(y ~ 1 + (1|group) + (1|plot), data = datCross)
+s = getSimulations(mCross, nsim = 500, simulateREs = "user-specified", re.form = ~(1|group))
+vc = as.data.frame(VarCorr(mCross))
+sds = c(simulated = mean(apply(s, 1, sd)), expected = sqrt(sum(vc$vcov[vc$grp != "group"])))
+print(sds)
+stopifnot((sds["simulated"] < 0.9 * sds["expected"]) == (packageVersion("lme4") <= "2.1.0"))
 
 # Refit ----
 
