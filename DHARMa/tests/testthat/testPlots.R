@@ -206,3 +206,26 @@ test_that("plotQQunif draws with base R; options of gap::qqunif() give a warning
   expect_warning(plotQQunif(simulationOutput, ci = TRUE), "no longer supported")
   expect_warning(plotQQunif(simulationOutput, logscale = TRUE), "no longer supported")
 })
+
+
+test_that("plots and tests do not change the random state (#619)", {
+  set.seed(1)
+  testData = createData(sampleSize = 100, family = poisson(), randomEffectVariance = 0)
+  res = simulateResiduals(glm(observedResponse ~ Environment1, family = "poisson", data = testData), n = 100)
+  bootstrap = function(x) testOutliers(x, type = "bootstrap", plot = FALSE)
+  state = .Random.seed
+  for(f in list(plot, plotResiduals, testResiduals, testQuantiles, bootstrap)){
+    f(res)
+    expect_identical(.Random.seed, state)
+    assign(".Random.seed", state, envir = globalenv()) # independent checks
+  }
+  # bootstrap with randomized residuals: same result from another random state
+  first = bootstrap(res)
+  runif(1)
+  expect_identical(bootstrap(res), first)
+  # the fixed seed does not repeat the random numbers of the simulations (too many expected outliers)
+  set.seed(123)
+  res = createDHARMa(matrix(rpois(200 * 250, 1), 200), rpois(200, 1), integerResponse = TRUE)
+  expected = as.numeric(sub(".*expected: ([0-9.]+).*", "\\1", names(bootstrap(res)$estimate)))
+  expect_lt(abs(expected - 2 / 251), 0.002)
+})

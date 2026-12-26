@@ -43,6 +43,8 @@ The binomial test considers that under the null hypothesis that the model is cor
 
 For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations and the observed data, so that observed and simulated data are treated alike. It should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). If only few outliers are expected (see above), it is conservative and can have much less power than the binomial test. Because of the high runtime, type = "default" does not use it when nObs > 500.
 
+The bootstrap uses a fixed random seed and restores the random state of the session, so repeated calls give the same result. To see the Monte Carlo error, repeat \link{simulateResiduals} with different seeds.
+
 Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 
 Note that for type = "bootstrap", the reported confidence interval is the 2.5\% - 97.5\% quantile range of the outlier frequencies simulated under H0, not a confidence interval for the observed outlier frequency.

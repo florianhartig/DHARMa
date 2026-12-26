@@ -31,6 +31,8 @@ The purpose of this function is to recalculate scaled residuals per group, based
 }
 \details{
 The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see \link{getQuantile} for details). Observations without residual (NA, e.g. because of a missing response) are omitted from their group, with a message; groups without any residual stay NA. The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
+
+\strong{Grouping by a random effect of the model}: with conditional simulations (the default of \link{simulateResiduals}), residuals grouped by a random effect, or by a coarser grouping of its levels (e.g. regions if plot is a random effect), concentrate around 0.5 even if the model is correct, because the random effects were fitted to the same group totals. The effect increases with the number of observations per group, and \link{testUniformity} and \link{testQuantiles} then often reject correct models. A message is shown for lme4, glmmTMB, spaMM, GLMMadaptive and brms models with random effect terms such as \code{(1 | group)}, for glmmTMB also in \code{ziformula}. No message is shown for terms without intercept such as \code{(0 + x | group)} and terms with a covariance structure such as \code{us(1 | group)}, and none at all for glmmTMB models that contain such a structure or a smooth term such as \code{s(x)}. For such groups, use \code{simulateResiduals(..., simulateREs = "unconditional")}. The grouped residuals then test the random effect level of the model, e.g. for a missing group-level predictor or a non-normal random effect distribution. For other groups, e.g. years that are not a random effect, keep conditional simulations, except in models with an observation-level random effect, where every grouping is affected. If unconditional simulations are not available (mgcv, INLA, inlabru), do not interpret tests on such groups. Residuals grouped by a categorical fixed effect of the model concentrate around 0.5 with both types of simulations.
 }
 \examples{
 library(lme4)
@@ -69,13 +71,14 @@ outliers(simulationOutput1)
 # calculating aggregated residuals per group
 # group here specified as formula (recommended)
 # but you can also use a variable from your environment, e.g. testData$group
-simulationOutput4 = recalculateResiduals(simulationOutput1, group = ~group)
+# group is a random effect of the model, so we use the unconditional simulations
+simulationOutput4 = recalculateResiduals(simulationOutput2, group = ~group)
 plot(simulationOutput4, quantreg = FALSE)
 # we see one residual point per RE
 
 # with group as variable in your environment
 # (one value per residual or per row of the data)
-simulationOutput5 = recalculateResiduals(simulationOutput1, group = testData$group)
+simulationOutput5 = recalculateResiduals(simulationOutput2, group = testData$group)
 
 # calculating residuals only for subset of the data
 simulationOutput6 = recalculateResiduals(simulationOutput1, sel = testData$group == 1)
@@ -88,7 +91,7 @@ simulationOutput7 = recalculateResiduals(simulationOutput1, sel = ~Environment1<
 simulationOutput8 = recalculateResiduals(simulationOutput1, sel = testData$Environment1<0.5)
 
 # or combine group and sel
-simulationOutput9 = recalculateResiduals(simulationOutput1, group = ~group, sel = ~Environment1<0.5)
+simulationOutput9 = recalculateResiduals(simulationOutput2, group = ~group, sel = ~Environment1<0.5)
 
 # or as subset of rows
 # (note: order of rows is based on residuals, not on original dataframe)

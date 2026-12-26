@@ -4,7 +4,7 @@ Model classes: `gam`, `bam`. Not supported: `gamm()$gam` and `gamm4()$gam` (DHAR
 
 Support: **full** for families with one linear predictor; **partial** for families with several linear predictors (#600).
 
-Checked on 2026-12-16 with DHARMa 0.6.0 (before release), mgcv 1.9-4, mgcViz 0.2.1 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/mgcv/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
+Checked on 2026-12-25 with DHARMa 0.6.0 (before release), mgcv 1.9-4, mgcViz 0.2.1 and R 4.6.2. Evidence: sections of [checks.R](checks.R) (run `source("Code/DHARMaPackageSupport/mgcv/checks.R")` from the repository root) and the package tests [testModelTypes.R](../../../DHARMa/tests/testthat/testModelTypes.R) and [testCompatibility.R](../../../DHARMa/tests/testthat/testCompatibility.R).
 
 ## Support
 
@@ -22,7 +22,7 @@ Checked on 2026-12-16 with DHARMa 0.6.0 (before release), mgcv 1.9-4, mgcViz 0.2
 | Offsets | `gam()`: `offset()` and `offset =` supported, same fitted values. `bam()`: `offset()` supported; with `offset =`, DHARMa stops, because mgcv drops the offset from the fitted values (#572). Several linear predictors: `offset =` stops (see above) | checks.R, *Offsets*; testCompatibility.R |
 | Missing values | `na.omit` (default): residuals for the complete rows; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values* (na.omit); tests of the package (na.exclude) |
 | Order of residuals | data order | checks.R, *Order of residuals* |
-| `bam(rho = )` (AR1 errors) | the AR1 errors are not simulated; DHARMa says so in a message, and residuals show the autocorrelation that `rho` describes (#671) | checks.R, *AR1 errors in bam()* |
+| `bam(rho = )` (AR1 errors) | Gaussian with identity link: AR1 errors are simulated, `rotation = "fitted"` supported; without rotation, residuals show the autocorrelation that `rho` describes (message). Other families and links: not simulated (message with `discrete = TRUE`; otherwise mgcv ignores `rho` with a warning) (#671) | checks.R, *AR1 errors in bam()*; testCompatibility.R |
 | Pearson residuals | supported, all `testDispersion()` types (DHARMa uses `residuals(type = "scaled.pearson")`) | checks.R, *Pearson residuals and dispersion tests* |
 
 ## Not checked

@@ -11,7 +11,7 @@
 #' @param ... further parameters to pass on to the simulate and update function of the model object (via DHARMa::getSimulations and DHARMa::getRefit). If simulateREs = "user-specified", an important use of this is to specify whether simulations should be conditional on all, some or none of the current random effect estimates, e.g. via re.form. Note that not all models support syntax to specify conditional or unconditional simulations. See details and [getSimulations].
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value of 123. This means that you will always get the same randomization and thus the same result when running the same code. If NULL, no new seed is set, but previous random state will be restored after simulation. If FALSE, no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method the quantile randomization method used for refit = FALSE. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0, which is no longer recommended for refit = FALSE (it gives a message, see details). refit = TRUE will always use "traditional", regardless of the value of method, and rotation is then not available. For details, see [getQuantile].
-#' @param rotation optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. Options are "fitted" (covariance of the response implied by the fitted model, see [getResponseCovariance]; use with `simulateREs = "unconditional"`), "estimated" (covariance estimated from observed and simulated data), or a covariance matrix. For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance was estimated from the same data (see [getQuantile]). See details below, section *Residual autocorrelation* as well as the help of [getQuantile] and, for a practical example, [testTemporalAutocorrelation].
+#' @param rotation optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. Options are "fitted" (covariance of the response implied by the fitted model, see [getResponseCovariance]; for glmmTMB models, use with `simulateREs = "unconditional"`), "estimated" (covariance estimated from observed and simulated data), or a covariance matrix. For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance was estimated from the same data (see [getQuantile]). See details below, section *Residual autocorrelation* as well as the help of [getQuantile] and, for a practical example, [testTemporalAutocorrelation].
 #'
 #' @details There are a number of important considerations when simulating from a more complex (hierarchical) model:
 #'
@@ -33,7 +33,7 @@
 #'
 #' 2. if refit = TRUE, a parametric bootstrap is performed, meaning that the model is refit on the new data, and residuals are created by comparing observed residuals against refitted residuals. As for refit = FALSE, the simulated responses are stored on the scale of the observed response; the simulations in the format used for the refits are returned by [getSimulations] (type = "refit"). I advise against using this method per default (see more comments in the vignette), unless you are really sure that you need it.
 #'
-#' \strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use [recalculateResiduals], together with a grouping variable (see also help).
+#' \strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use [recalculateResiduals], together with a grouping variable (see also help). If the groups are a random effect of the model, use `simulateREs = "unconditional"`, see [recalculateResiduals].
 #'
 #' \strong{Transformation to other distributions}: DHARMa calculates residuals for which the theoretical expectation (assuming a correctly specified model) is uniform. To transform these residuals to another distribution (e.g. so that a correctly specified model will have normal residuals) see [residuals.DHARMa].
 #'
@@ -41,7 +41,7 @@
 #'
 #' \strong{Integer responses}: this is only relevant if method = "traditional", in which case it activates the randomization of the residuals. Usually, this does not need to be changed, as DHARMa sets integerResponse = TRUE if all simulated values are whole numbers. In addition, if integerResponse = FALSE but the simulations contain duplicated whole numbers, DHARMa switches to integer randomization (with a message); duplicated non-integer values only give a message (see [testOutliers] for their effect).
 #'
-#' \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both can make a correct model look misspecified, in the autocorrelation tests and in other tests such as [testUniformity]. Instead, simulate unconditionally and rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see [getResponseCovariance]), with a covariance matrix, or with an estimated covariance (rotation = "estimated"). See [getQuantile] for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' \strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with [testSpatialAutocorrelation], [testTemporalAutocorrelation] and [testPhylogeneticAutocorrelation]. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both types can make a correct model look misspecified, in the autocorrelation tests and in other tests such as [testUniformity]. The default residuals of models with correlated errors (Gaussian `mgcv::bam(rho = )` models, `mmrm`) behave like unconditional residuals. To check any of these models, rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see [getResponseCovariance]), with a covariance matrix, or with an estimated covariance (rotation = "estimated"), and simulate unconditionally, except for models with correlated errors, where this is not needed. See [getQuantile] for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' \strong{Missing values}: rows that the model removed because of missing values have no residual, also for models fitted with na.action = na.exclude, so residuals have one value per observation used in the fit. For models fitted with na.exclude, `naresid(na.action(model.frame(model)), residuals(res))` returns the residuals of a DHARMa object `res` with NA for the rows removed because of missing values (not for spaMM, GLMMadaptive, phylolm and gamm4). If observations in the DHARMa object have a missing response (e.g. in [createDHARMa]), their residual is NA; tests and plots omit them, with a message.
 #'
@@ -72,6 +72,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   if(isTRUE(refit) && !is.null(rotation)) stop("DHARMa::simulateResiduals: rotation is not available for residuals with refit = TRUE.")
   method = match.arg(method)
   if(!isTRUE(refit)) traditionalMessage(method)
+  if(is.null(rotation) && hasCorrelatedErrors(fittedModel)) message("DHARMa: the residuals of models with correlated errors (mmrm, bam with rho) show the correlation that the model describes, so autocorrelation tests will reject correct models. To check whether the model accounts for the correlation in the data, use rotation = \"fitted\" with refit = FALSE (see ?getResponseCovariance).")
   randomState <- getRandomState(seed)
   on.exit({randomState$restoreCurrent()})
   # fixes #496 (own seed for the randomization, independent of the draws used by simulations and refits)
@@ -97,8 +98,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
   out$refit = refit
   out$observedResponse = getObservedResponse(fittedModel)
 
-  # this is to check for problem #325
-  if (out$nObs < length(out$observedResponse)) stop("DHARMA::simulateResiduals: nobs(model) < nrow(model.frame). A possible reason is that you have observations with zero prior weights (in binomial with n=0) in your data. Calculating residuals in this case wouldn't be sensible. Please remove zero-weight observations from your data and re-fit your model! If you believe that this is not the reason, please file an issue under https://github.com/florianhartig/DHARMa/issues")
+  checkZeroTrials(fittedModel)
 
   out$problems = list()
 
@@ -123,8 +123,8 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
     if(inherits(fittedModel, "brmsfit")) out$observedResponse = imputeCensored(fittedModel, out$observedResponse) # #687
 
     if(is.character(rotation) && identical(rotation, "fitted")){
-      if(out$simulateREs != "unconditional") warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
       rotation = getResponseCovariance(fittedModel)
+      if(out$simulateREs != "unconditional" && !hasCorrelatedErrors(fittedModel)) warning("DHARMa::simulateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but simulateREs = \"", out$simulateREs, "\". Set simulateREs = \"unconditional\".")
     }
 
     quantileState = getRandomState(randomizationSeed)
@@ -268,6 +268,8 @@ checkSimulations <- function(simulatedResponse, nObs, nSim){
 #'
 #' @details The function aggregates the observed and simulated data per group according to the function provided by the aggregateBy option. DHARMa residuals are then calculated exactly as for a single data point (see [getQuantile] for details). Observations without residual (NA, e.g. because of a missing response) are omitted from their group, with a message; groups without any residual stay NA. The function stops if fewer than 2 residuals remain after grouping and selection, and warns if fewer than 10 remain.
 #'
+#' \strong{Grouping by a random effect of the model}: with conditional simulations (the default of [simulateResiduals]), residuals grouped by a random effect, or by a coarser grouping of its levels (e.g. regions if plot is a random effect), concentrate around 0.5 even if the model is correct, because the random effects were fitted to the same group totals. The effect increases with the number of observations per group, and [testUniformity] and [testQuantiles] then often reject correct models. A message is shown for lme4, glmmTMB, spaMM, GLMMadaptive and brms models with random effect terms such as `(1 | group)`, for glmmTMB also in `ziformula`. No message is shown for terms without intercept such as `(0 + x | group)` and terms with a covariance structure such as `us(1 | group)`, and none at all for glmmTMB models that contain such a structure or a smooth term such as `s(x)`. For such groups, use `simulateResiduals(..., simulateREs = "unconditional")`. The grouped residuals then test the random effect level of the model, e.g. for a missing group-level predictor or a non-normal random effect distribution. For other groups, e.g. years that are not a random effect, keep conditional simulations, except in models with an observation-level random effect, where every grouping is affected. If unconditional simulations are not available (mgcv, INLA, inlabru), do not interpret tests on such groups. Residuals grouped by a categorical fixed effect of the model concentrate around 0.5 with both types of simulations.
+#'
 #' @seealso [simulateResiduals], [residuals.DHARMa]
 #'
 #' @example inst/examples/simulateResidualsHelp.R
@@ -299,7 +301,11 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     if(wasRotated && is.null(rotation)) message("DHARMa::recalculateResiduals: the residuals in simulationOutput were rotated, but rotation is not given, so the recalculated residuals are not rotated. To rotate them, provide rotation (\"fitted\", \"estimated\", or a covariance matrix of the grouped or selected response).")
     if(!isTRUE(simulationOutput$refit)) traditionalMessage(method)
     if(is.null(group)) {group = 1:simulationOutput$nObs}
-    else group = getPredictor(simulationOutput, group, "group")
+    else {
+      group = getPredictor(simulationOutput, group, "group")
+      if(identical(simulationOutput$simulateREs, "conditional") && groupsREs(simulationOutput$fittedModel, group)) # #383
+        message("DHARMa::recalculateResiduals: the residuals are grouped by a random effect of the model (or by groups of its levels), but were simulated conditional on it. They concentrate around 0.5 even if the model is correct. For this grouping, use simulateResiduals(..., simulateREs = \"unconditional\"), see ?recalculateResiduals.")
+    }
     out$group = group
     group = as.factor(group)
 
@@ -351,12 +357,12 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
       if(is.character(rotation) && identical(rotation, "fitted")){
         if(!identical(aggregateBy, sum)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires aggregateBy = sum.")
         if(is.null(simulationOutput$fittedModel)) stop("DHARMa::recalculateResiduals: rotation = \"fitted\" requires a fitted model. For residuals created with createDHARMa(), provide the covariance matrix of the response instead.")
-        if(!identical(simulationOutput$simulateREs, "unconditional")) warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
         # covariance of the group sums: A V A', with A the aggregation matrix (rows in the order of the grouped residuals)
         keep = seq_len(simulationOutput$nObs)[sel]
         keep = keep[!is.na(keep) & !is.na(group[keep])]
         A = t(stats::model.matrix(~ g - 1, data = data.frame(g = droplevels(group[keep]))))
         V = getResponseCovariance(simulationOutput$fittedModel)[keep, keep, drop = FALSE]
+        if(!identical(simulationOutput$simulateREs, "unconditional") && !hasCorrelatedErrors(simulationOutput$fittedModel)) warning("DHARMa::recalculateResiduals: rotation = \"fitted\" uses the covariance of unconditional simulations, but the residuals were simulated with simulateREs = \"", simulationOutput$simulateREs, "\".")
         rotation = A %*% V %*% t(A)
       }
 
@@ -398,4 +404,35 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     class(out) = "DHARMa"
     return(out)
   }
+}
+
+
+#' Is a grouping variable a random effect of the model?
+#'
+#' TRUE if each level of a random effect lies within one group, i.e. if the group is a random effect or a coarser grouping of its levels. Only terms such as (1 | group) or (x | group) in the model formula (glmmTMB: also ziformula) are considered, not random slopes without intercept, covariance structures such as us(1 | group), and mgcv or INLA models.
+#'
+#' @param fittedModel a fitted model
+#' @param group a vector with one value per residual
+#' @return TRUE or FALSE (also if the random effects cannot be extracted)
+#' @keywords internal
+groupsREs <- function(fittedModel, group){
+  tryCatch({
+    f = if(inherits(fittedModel, "MixMod")) formula(fittedModel, type = "random") else formula(fittedModel)
+    if(inherits(f, "brmsformula")) f = f$formula
+    getREs = function(f) lapply(grep("|", attr(terms(f), "term.labels"), fixed = TRUE, value = TRUE), str2lang)
+    isBar = function(REs) vapply(REs, function(term) as.character(term[[1]])[1] %in% c("|", "||"), TRUE)
+    REs = getREs(f)
+    # with covariance structures or smooth terms (also in ziformula), DHARMa may have simulated all random effects unconditionally
+    if(inherits(fittedModel, "glmmTMB")){
+      REs = c(REs, getREs(fittedModel$modelInfo$allForm$ziformula))
+      blocks = unlist(lapply(fittedModel$modelInfo$reStruc[c("condReStruc", "ziReStruc")], names)) # without "|": smooth terms, e.g. s(x)
+      if(!all(isBar(REs)) || !all(grepl("|", blocks, fixed = TRUE))) return(FALSE)
+    }
+    any(vapply(REs[isBar(REs)], function(term){
+      if(attr(terms(as.formula(paste("~", sub("\\|.*", "", paste(deparse(term), collapse = ""))))), "intercept") == 0) return(FALSE)
+      vars = all.vars(term[[3]])
+      RE = getModelData(fittedModel, vars)[vars][!is.na(group), , drop = FALSE]
+      nrow(unique(data.frame(group = group[!is.na(group)], RE))) == nrow(unique(RE))
+    }, TRUE))
+  }, error = function(e) FALSE)
 }
