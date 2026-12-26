@@ -1350,7 +1350,7 @@ getMmrmCovariances <- function(object){
 getSimulations.mmrm <- function(object, nsim = 1, simulateREs = c("conditional", "unconditional", "user-specified"), type = c("normal", "refit"), ...){
   type <- match.arg(type)
   simulateREs <- match.arg(simulateREs) # no effect
-  # #358: simulate.mmrm() conditions on the observed responses, i.e. returns them unchanged, and ignores the weights
+  # #358: simulate.mmrm() returns observed responses unchanged and ignores the weights. If openpharma/mmrm#597 is fixed, check if it can be used here (with the response set to NA in newdata)
   out = matrix(getFitted(object), nobs(object), nsim)
   for(s in getMmrmCovariances(object)) out[s$i, ] = out[s$i, ] + t(chol(s$V)) %*% matrix(rnorm(length(s$i) * nsim), ncol = nsim)
   if(type == "refit") as.data.frame(out) else out
