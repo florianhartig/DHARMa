@@ -33,7 +33,7 @@ Imports:
     sfsmisc
 Suggests:
     knitr,
-    testthat (>= 3.1.5),
+    testthat (>= 3.1.8),
     rmarkdown,
     KernSmooth,
     MASS,
