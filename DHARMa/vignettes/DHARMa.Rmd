@@ -1,6 +1,6 @@
 ---
 title: "DHARMa: residual diagnostics for hierarchical (multi-level/mixed) regression models"
-author: "Florian Hartig, Theoretical Ecology, University of Regensburg [website](https://www.uni-regensburg.de/biologie-vorklinische-medizin/forschen/arbeitsgruppen/ag-hartig)"
+author: "Florian Hartig, Theoretical Ecology, University of Regensburg [website](https://www.uni-regensburg.de/biologie-vorklinische-medizin/forschen/arbeitsgruppen/ag-hartig/team/prof-dr-florian-hartig)"
 date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
@@ -12,19 +12,14 @@ vignette: >
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 abstract: "The 'DHARMa' package uses a simulation-based approach to create readily
-  interpretable scaled (quantile) residuals for fitted generalized linear (mixed)
-  models. Currently supported are linear and generalized linear (mixed) models from
-  'lme4' (classes `lmerMod`, `glmerMod`), 'glmmTMB', 'GLMMadaptive', 'spaMM', and 'brms'
-  (simple models); models with one likelihood from 'INLA' and 'inlabru'; phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm');
-  mixed models for repeated measures from 'mmrm';
-  generalized additive models ('gam' from 'mgcv'); 'glm' (including 'negbin' from 'MASS', but excluding
-  quasi-distributions) and 'lm' model classes. Moreover, externally created simulations,
-  e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'STAN',
-  or 'BUGS' can be processed as well. The resulting residuals are standardized to
-  values between 0 and 1 and can be interpreted as intuitively as residuals from a
-  linear regression. The package also provides a number of plot and test functions
-  for typical model misspecification problems, such as over/underdispersion, zero-inflation,
-  and residual spatial, temporal and phylogenetic autocorrelation."
+  interpretable scaled (quantile) residuals for fitted (generalized) linear mixed models
+  and many other regression models. The residuals are standardized to values between 0 and 1
+  and can be interpreted as intuitively as residuals from a linear regression. The package
+  also provides plot and test functions for typical model misspecification problems, such as
+  over/underdispersion, zero-inflation, and residual spatial, temporal and phylogenetic
+  autocorrelation. Models from many R packages can be used directly, e.g. from lme4, glmmTMB,
+  mgcv and brms. Simulations created with other software, e.g. posterior predictive
+  simulations from JAGS or Stan, can be imported."
 bibliography: references.bib
 link-citations: true
 editor_options:
@@ -32,7 +27,7 @@ editor_options:
 ---
 
 ```{r global_options, include=FALSE}
-knitr::opts_chunk$set(fig.width=6.5, fig.height=4.5, fig.align='center',
+knitr::opts_chunk$set(fig.width=9, fig.height=5, out.width='100%', fig.align='center',
                       warning=FALSE, message=FALSE, cache = TRUE)
 hasGlmmTMB = requireNamespace("glmmTMB", quietly = TRUE) # chunks that need glmmTMB (#594)
 ```
@@ -54,34 +49,34 @@ The name DHARMa stands for "Diagnostics for HierArchical Regression Models" - wh
 
 ## Why standard residuals don't work for GLMMs
 
-As an example of the problems with conventional residuals, here is the result of conventional Deviance, Pearson and raw residuals for two Poisson GLMMs, one that is lacking a quadratic effect, and one that fits the data perfectly. Could you tell which is the correct model?
+As an example of the problems with conventional residuals, here is the result of conventional deviance, Pearson and raw residuals for two Poisson GLMMs, one that is lacking a quadratic effect, and one that fits the data perfectly. Could you tell which is the correct model?
 
-```{r, echo = FALSE, fig.width=6, fig.height=3}
+```{r, echo = FALSE, fig.height=3.5}
 library(lme4)
 
-overdispersedData = createData(sampleSize = 250, overdispersion = 0, 
+overdispersedData <- createData(sampleSize = 250, overdispersion = 0,
                                quadraticFixedEffects = -2, family = poisson())
-fittedModelOverdispersed <- glmer(observedResponse ~ Environment1 + (1|group),
+fittedModelOverdispersed <- glmer(observedResponse ~ Environment1 + (1 | group),
                                   family = "poisson", data = overdispersedData)
 
 plotConventionalResiduals(fittedModelOverdispersed)
 
-testData = createData(sampleSize = 250, intercept = 0, overdispersion = 0, 
+testData <- createData(sampleSize = 250, intercept = 0, overdispersion = 0,
                       family = poisson(), randomEffectVariance = 0)
-fittedModel <- glmer(observedResponse ~ Environment1 + (1|group) , 
+fittedModel <- glmer(observedResponse ~ Environment1 + (1 | group),
                      family = "poisson", data = testData)
 plotConventionalResiduals(fittedModel)
 ```
 
-Just for completeness - it was the second one. But don't get too excited if you got it right. Probably you were just lucky - I can't really tell a difference. But even so, would you have added a quadratic effect, instead of adding an overdispersion correction? The point here is that misspecifications in GL(M)Ms cannot reliably be diagnosed with standard residual plots, and thus GLMMs are often not as thoroughly checked as they should.
+Just for completeness: it was the second one. But don't get too excited if you got it right. Probably you were just lucky, I can't really tell a difference. But even so, would you have added a quadratic effect, instead of adding an overdispersion correction? The point here is that misspecifications in GL(M)Ms cannot reliably be diagnosed with standard residual plots, and thus GLMMs are often not as thoroughly checked as they should be.
 
-One reason why GL(M)Ms residuals are harder to interpret is that the expected distribution of the data (aka predictive distribution) changes with the fitted values. Reweighting with the expected dispersion, as done in Pearson residuals, or using deviance residuals, helps to some extent, but it does not lead to visually homogeneous residuals, even if the model is correctly specified. As a result, standard residual plots, when interpreted in the same way as for linear models, seem to show all kind of problems, such as non-normality, heteroscedasticity, even if the model is correctly specified. Questions on the R mailing lists and forums show that practitioners are regularly confused about whether such patterns in GL(M)M residuals are a problem or not.
+One reason why GL(M)M residuals are harder to interpret is that the expected distribution of the data (aka predictive distribution) changes with the fitted values. Reweighting with the expected dispersion, as done in Pearson residuals, or using deviance residuals, helps to some extent, but it does not lead to visually homogeneous residuals, even if the model is correctly specified. As a result, standard residual plots, when interpreted in the same way as for linear models, seem to show all kinds of problems, such as non-normality or heteroscedasticity, even if the model is correctly specified. Questions on the R mailing lists and forums show that practitioners are regularly confused about whether such patterns in GL(M)M residuals are a problem or not.
 
 But even experienced statistical analysts currently have few options to diagnose misspecification problems in GLMMs. In my experience, the current standard practice is to eyeball the residual plots for major misspecifications, potentially have a look at the random effect distribution, and then run a test for overdispersion, which is usually positive, after which the model is modified towards an overdispersed / zero-inflated distribution. This approach, however, has a number of drawbacks, notably:
 
 -   Overdispersion is often the result of missing predictors or a misspecified model structure. Standard residual plots make it difficult to identify these problems by examining residual correlations or patterns of residuals against predictors.
 
--   Not all overdispersion is the same. For count data, the negative binomial creates a different distribution than adding observation-level random effects to the Poisson. Once overdispersion is corrected for, such violations of distributional assumptions are not detectable with standard overdispersion tests (because the tests only looks at total dispersion), and nearly impossible to see visually from standard residual plots.
+-   Not all overdispersion is the same. For count data, the negative binomial creates a different distribution than adding observation-level random effects to the Poisson. Once overdispersion is corrected for, such violations of distributional assumptions are not detectable with standard overdispersion tests (because the tests only look at total dispersion), and nearly impossible to see visually from standard residual plots.
 
 -   Dispersion frequently varies with predictors (heteroscedasticity). This can have a significant effect on the inference. While it is standard to test for heteroscedasticity in linear regressions, heteroscedasticity is currently hardly ever tested for in GLMMs, although it is likely as frequent and influential.
 
@@ -93,21 +88,23 @@ DHARMa aims at solving these problems by creating readily interpretable residual
 
 1.  Simulate new response data from the fitted model for each observation.
 
-2.  For each observation, calculate the empirical cumulative density function for the simulated observations, which describes the possible values (and their probability) at the predictor combination of the observed value, assuming the fitted model is correct.
+2.  For each observation, calculate the empirical cumulative distribution function of the simulated observations, which describes the possible values (and their probability) at the predictor combination of the observed value, assuming the fitted model is correct.
 
-3.  The residual is then defined as the value of the empirical density function at the value of the observed data, so a residual close to 0 means that all simulated values are larger than the observed value, and a residual of 0.5 means half of the simulated values are larger than the observed value.
+3.  The residual is then defined as the value of this function at the value of the observed data, so a residual close to 0 means that all simulated values are larger than the observed value, and a residual of 0.5 means half of the simulated values are larger than the observed value.
 
-These steps are visualized in the following figure
+These steps are visualized in the following figure:
 
-<img src="ECDFmotivation.png" class="center" width="400" alt="Histogram of the simulated values for one data point with their cumulative distribution function; the observed value is mapped through this function to its scaled residual."/>
+```{r, echo = FALSE, out.width = '58%', fig.alt = "Histogram of the simulated values for one data point with their cumulative distribution function; the observed value is mapped through this function to its scaled residual."}
+knitr::include_graphics("ECDFmotivation.png")
+```
 
-The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the model that is fit, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
+The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the fitted model, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
 
 ## Exact definition and properties of the residuals
 
 If k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as
 
-(k + U (t + 1)) / (nSim + 1)
+$$\text{residual} = \frac{k + U\,(t + 1)}{\text{nSim} + 1}$$
 
 with U a uniform random number between 0 and 1. The reasoning is simple: if the model is correct, the observed value is just one more draw from the same distribution as the simulations, so among the nSim + 1 values it is equally likely to be the smallest, the second smallest, ..., or the largest. DHARMa therefore divides the interval from 0 to 1 into nSim + 1 cells of equal width, one for each possible rank, and places the residual at a random position within the cell of the observation's rank (panel a of the figure below). For discrete responses, the observed value can be equal to t simulated values; as one cannot tell which of these t + 1 equal values is "the observation", the residual is placed at random within their t + 1 cells (panel b). Panels c and d show the two alternatives, `method = "traditional"` and `refit = TRUE`.
 
@@ -166,27 +163,25 @@ The figure shows the calculation for one observation (red line) and nSim = 9 sim
 
 The residuals have the following properties:
 
--   **Uniform for correct models**: cells that are equally likely, each filled evenly, give exactly flat residuals for any response distribution and any number of simulations, if the parameters of the model are known. For fitted models, the estimation of the parameters makes this approximate, as for all residuals. For mixed models with few observations per random effect level, the deviation can be larger, see section "Conditional vs. unconditional simulations". The same construction is used for Monte Carlo tests [@dufour2006] and for outlier tests with conformal p-values [@bates2023].
--   **Randomized**: the residuals contain a random number and therefore depend on the random seed, which is fixed by default (see the section on reproducibility below).
+-   **Uniform for correct models**: cells that are equally likely, each filled evenly, give exactly flat residuals for any response distribution and any number of simulations, if the parameters of the model are known. For fitted models, the estimation of the parameters makes this approximate, as for all residuals. For mixed models with few observations per random effect level, the deviation can be larger, see [Conditional vs. unconditional simulations](#conditional-vs.-unconditional-simulations). The same construction is used for Monte Carlo tests [@dufour2006] and for outlier tests with conformal p-values [@bates2023].
+-   **Randomized**: the residuals contain a random number and therefore depend on the random seed, which is fixed by default (see [Reproducibility notes, random seed and random state](#reproducibility-notes-random-seed-and-random-state)).
 -   **Outliers are expected**: also for a correct model, a residual falls into each of the two outer cells (red) with probability 1 / (nSim + 1). `testOutliers()` therefore tests if there are more or fewer outliers than expected.
 
 In DHARMa 0.3.3 to 0.5.1, the residual was defined as k / nSim, or a random value between k / nSim and (k + t) / nSim for ties, i.e. the observation was not counted as one of the values. The difference is small for most checks, but for count data, `testOutliers()` reported too many outliers for correct models. With the new definition since DHARMa 0.6.0, all residuals (except with `refit = TRUE` or `method = "traditional"`) and the p-values of tests based on them change once. DHARMa objects with these residuals from earlier versions give a warning and should be recalculated with `simulateResiduals()`, and code that compared residuals with 0 or 1 to find outliers should use `outliers()` ([issue #653](https://github.com/florianhartig/DHARMa/issues/653)). For the full history of the definition, see `?getQuantile`.
 
-I currently prepare a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing @dunn1996 and @gelman2006.
+I am currently preparing a more exact statistical justification for the approach in an accompanying paper, but if you must provide a reference in the meantime, I would suggest citing @dunn1996 and @gelman2006.
 
 # Workflow in DHARMa
 
 ## Installing, loading and citing the package
 
-If you haven't installed the package yet, either run
+If you haven't installed the package yet, run
 
 ```{r, eval = FALSE}
 install.packages("DHARMa")
 ```
 
-Or follow the instructions on <https://github.com/florianhartig/DHARMa> to install a development version.
-
-Loading and citation
+or follow the instructions on <https://github.com/florianhartig/DHARMa> to install a development version. To load and cite the package, use
 
 ```{r}
 library(DHARMa)
@@ -198,7 +193,7 @@ citation("DHARMa")
 DHARMa can be applied directly to models fitted with the following packages:
 
 | Package | Models fitted with | Support |
-|:--------|:-------------------|:--------|
+|:------------|:------------------------------|:------|
 | stats, MASS | `lm()`, `glm()` (not quasi families), `glm.nb()` | full |
 | lme4 (also lmerTest, gamm4) | `lmer()`, `glmer()`, `glmer.nb()`; `gamm4()`: `$mer` part | full |
 | glmmTMB | `glmmTMB()` | full |
@@ -206,19 +201,19 @@ DHARMa can be applied directly to models fitted with the following packages:
 | mgcv | `gam()`, `bam()` | full |
 | GLMMadaptive | `mixed_model()` | partial |
 | phylolm | `phylolm()`, `phyloglm()` | partial |
-| mmrm | `mmrm()` | full (with `rotation = "fitted"`) |
+| mmrm | `mmrm()` (with `rotation = "fitted"`) | full |
 | brms | `brm()` (not multivariate, categorical or ordinal) | partial |
 | INLA, inlabru | `inla()`, `bru()` (one likelihood) | partial |
 
-"Full" support means that simulated residuals, plots and the default tests work for the standard models of the package, "partial" that there are restrictions for common model types or uses. The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the simulation options, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`. For Bayesian models, see also the vignette "DHARMa for Bayesians" (`vignette("DHARMaForBayesians", package = "DHARMa")`).
+**Full** support means that simulated residuals, plots and the default tests work for the standard models of the package, **partial** that there are restrictions for common model types or uses. The vignette "Supported packages" (`vignette("DHARMaSupportedPackages", package = "DHARMa")`) describes the simulation options, limitations and workarounds for each package, and how to import simulations from unsupported packages or Bayesian software via `createDHARMa()`. For Bayesian models, see also the vignette "DHARMa for Bayesians" (`vignette("DHARMaForBayesians", package = "DHARMa")`).
 
 ## Calculating scaled residuals
 
-Let's assume we have a fitted model that is supported by DHARMa.
+Let's assume we have a fitted model that is supported by DHARMa:
 
 ```{r}
-testData = createData(sampleSize = 250)
-fittedModel <- glmer(observedResponse ~ Environment1 + (1|group) , 
+testData <- createData(sampleSize = 250)
+fittedModel <- glmer(observedResponse ~ Environment1 + (1 | group),
                      family = "poisson", data = testData)
 ```
 
@@ -234,7 +229,7 @@ In this case, the randomized quantile residuals are calculated on the fly inside
 simulationOutput <- simulateResiduals(fittedModel = fittedModel, plot = FALSE)
 ```
 
-which calculates randomized quantile residuals according to the algorithm discussed above. The function returns an object of class `DHARMa`, containing the simulations and the scaled residuals, which can later be passed on to all other plots and test functions. When specifying the optional argument `plot = TRUE`, the standard `DHARMa` residual plot is displayed directly. The interpretation of the plot will be discussed below. Using the `simulateResiduals` function has the added benefit that you can modify the way in which residuals are calculated. For example, you may want to change the number of simulations, or the REs to condition on. See `?simulateResiduals` and section "simulation options" below for details.
+which calculates randomized quantile residuals according to the algorithm discussed above. The function returns an object of class `DHARMa`, containing the simulations and the scaled residuals, which can later be passed on to all other plots and test functions. When specifying the optional argument `plot = TRUE`, the standard `DHARMa` residual plot is displayed directly. The interpretation of the plot will be discussed below. Using `simulateResiduals()` has the added benefit that you can modify the way in which residuals are calculated. For example, you may want to change the number of simulations, or the REs to condition on. See `?simulateResiduals` and [Simulation options](#simulation-options) for details.
 
 The calculated (scaled) residuals can be plotted and tested via a number of DHARMa functions (see below), or accessed directly via
 
@@ -242,10 +237,9 @@ The calculated (scaled) residuals can be plotted and tested via a number of DHAR
 residuals(simulationOutput)
 ```
 
-To interpret the residuals, remember that a scaled residual value of 0.5 means that half of the simulated data are higher than the observed value, and half of them lower. A value of 0.99 would mean that nearly all simulated data are lower than the observed value. The residuals lie between 0 and 1 (exactly 0 or 1 only for method = "traditional" or refit = TRUE). For a correctly specified model we would expect asymptotically
+To interpret the residuals, remember that a scaled residual value of 0.5 means that half of the simulated data are higher than the observed value, and half of them lower. A value of 0.99 would mean that nearly all simulated data are lower than the observed value. The residuals lie between 0 and 1 (exactly 0 or 1 only for `method = "traditional"` or `refit = TRUE`). For a correctly specified model, we would expect asymptotically
 
 -   a uniform (flat) distribution of the scaled residuals
-
 -   uniformity in y direction if we plot against any predictor.
 
 Note: the uniform distribution is the only difference to "conventional" residuals as calculated for a linear regression. If you cannot get used to this, you can transform the uniform distribution to another distribution, for example normal, via
@@ -254,63 +248,64 @@ Note: the uniform distribution is the only difference to "conventional" residual
 residuals(simulationOutput, quantileFunction = qnorm, outlierValues = c(-7,7))
 ```
 
-These normal residuals will behave exactly like the residuals of a linear regression. However, for reasons of a) numeric stability with low number of simulations (residuals calculated with method = "traditional" or refit = TRUE can be 0 or 1), which makes it necessary to decide on which value outliers are to be transformed and b) my conviction that it is much easier to visually detect deviations from uniformity than normality, `DHARMa` checks all residuals in the uniform space, and I would personally advise against using the transformation.
+These normal residuals will behave exactly like the residuals of a linear regression. However, I would personally advise against using the transformation, and DHARMa checks all residuals in the uniform space, for two reasons: a) residuals calculated with `method = "traditional"` or `refit = TRUE` can be 0 or 1, so you have to decide to which value these outliers are transformed, and b) in my view, it is much easier to visually detect deviations from uniformity than from normality.
 
 ## Plotting the scaled residuals
 
-The main plot function for the calculated `DHARMa` object produced by `simulateResiduals()` is the `plot.DHARMa()` function
+The main plot function for the `DHARMa` object produced by `simulateResiduals()` is `plot.DHARMa()`:
 
 ```{r}
 plot(simulationOutput)
 ```
 
-The function creates two plots, which can also be called separately, and provide extended explanations / examples in the help
+The function creates two plots, which can also be called separately (see their help for explanations and examples):
 
 ```{r, eval = FALSE}
 plotQQunif(simulationOutput) # left plot in plot.DHARMa()
 plotResiduals(simulationOutput) # right plot in plot.DHARMa()
 ```
 
--   `plotQQunif` (left panel) creates a qq-plot to detect overall deviations from the expected distribution, by default with added tests for correct distribution (KS test), dispersion and outliers. Note that outliers in DHARMa are values that are by default defined as values outside the simulation envelope, not in terms of a particular quantile. Thus, which values will appear as outliers will depend on the number of simulations. If you want outliers in terms of a particular quantile, you can use the `outliers()` function.
+-   `plotQQunif()` (left panel) creates a QQ plot to detect overall deviations from the expected distribution, by default with added tests for correct distribution (KS test), dispersion and outliers. Note that outliers in DHARMa are by default defined as values outside the simulation envelope, not in terms of a particular quantile. Thus, which values appear as outliers depends on the number of simulations. If you want outliers in terms of a particular quantile, you can use the `outliers()` function.
 
--   `plotResiduals` (right panel) produces a plot of the residuals against the predicted value (or alternatively, other variable). Simulation outliers (data points that are outside the range of all simulated values, `outliers(strict = TRUE)`) are highlighted as red stars; for discrete responses, the outlier test also counts a random share of the observations tied with the most extreme simulations, see `?testOutliers`. These points should be carefully interpreted, because we actually don't know "how much" these values deviate from the model expectation. Note also that the probability of an outlier depends on the number of simulations, so whether the existence of outliers is a reason for concern depends also on the number of simulations.
+-   `plotResiduals()` (right panel) produces a plot of the residuals against the predicted value (or, alternatively, another variable). Simulation outliers (data points that are outside the range of all simulated values, `outliers(strict = TRUE)`) are highlighted as red stars; for discrete responses, the outlier test also counts a random share of the observations tied with the most extreme simulations, see `?testOutliers`. These points should be carefully interpreted, because we actually don't know "how much" these values deviate from the model expectation. Note also that the probability of an outlier depends on the number of simulations, so whether the existence of outliers is a reason for concern depends also on the number of simulations.
 
-To provide a visual aid in detecting deviations from uniformity in y-direction, the plot function calculates an (optional default) quantile regression of the residuals for the 0.25, 0.5 and 0.75 quantiles (solid lines) and compares it with the theoretical quantiles (dashed lines). The title shows the result of the combined test of `testQuantiles()` for deviations of the quantiles in level or along the predictor; if it is significant, the lines whose own test is also significant are drawn in red. The shaded areas are pointwise confidence bands of the fitted lines; they can exclude the dashed line somewhere also for a correct model, so judge deviations by the title and the red color, not by the bands. For more than 10000 observations, a smooth spline without test is drawn by default. The p-values can be extracted with the testQuantiles function.
+To provide a visual aid in detecting deviations from uniformity in y direction, the plot function by default calculates a quantile regression of the residuals for the 0.25, 0.5 and 0.75 quantiles (solid lines) and compares it with the theoretical quantiles (dashed lines). The title shows the result of the combined test of `testQuantiles()` for deviations of the quantiles in level or along the predictor; if it is significant, the lines whose own test is also significant are drawn in red. The shaded areas are pointwise confidence bands of the fitted lines; they can exclude the dashed line somewhere also for a correct model, so judge deviations by the title and the red color, not by the bands. For more than 10000 observations, a smooth spline without test is drawn by default. The p-values can be extracted with `testQuantiles()`.
 
-By default, `plotResiduals` plots against predicted values. However, you can also use it to plot residuals against a specific other predictors (highly recommended).
-
-```{r, eval = FALSE}
-plotResiduals(simulationOutput, form = ~ predictor)
-```
-
-Additionally, you can plot residuals against a specific predictor for a specific group, e.g. a random effect level.
+By default, `plotResiduals()` plots against predicted values. However, you can also use it to plot residuals against specific predictors (highly recommended):
 
 ```{r, eval = FALSE}
-plotResiduals(simulationOutput, form = ~ predictor | group == "group_level")
-plotResiduals(simulationOutput, form = ~ predictor | group %in% c("level_1", "level_2")) # one plot per selected level
+plotResiduals(simulationOutput, form = ~predictor)
 ```
 
-If the predictor is a factor, or if there is just a small number of observations on the x axis, plotResiduals will plot a box plot with additional tests instead of a scatter plot.
+Additionally, you can plot residuals against a specific predictor for a specific group, e.g. a random effect level:
 
 ```{r, eval = FALSE}
-plotResiduals(simulationOutput, form = ~ factor)
+plotResiduals(simulationOutput, form = ~predictor | group == "group_level")
+# one plot per selected level
+plotResiduals(simulationOutput, form = ~predictor | group %in% c("level_1", "level_2"))
 ```
 
-See `?plotResiduals` for details, but very shortly: under H0 (perfect model), we would expect those boxes to range homogeneously from 0.25-0.75. To see whether there are deviations from this expectation, the plot calculates a test for uniformity per box, and a test for homogeneity of variances between boxes. A positive test will be highlighted in red.\
-\
-**NOTE on plots**: The default color for highlighting outliers and significant tests is **red**. However, it can be changed by setting `options(DHARMaSignalColor = "red")` to a different color. This is convenient for a color-blind friendly display, since red and black are difficult for some people to disentangle.
+If the predictor is a factor, or if there is just a small number of observations on the x axis, `plotResiduals()` draws a box plot with additional tests instead of a scatter plot:
+
+```{r, eval = FALSE}
+plotResiduals(simulationOutput, form = ~factor)
+```
+
+See `?plotResiduals` for details. In short: under H0 (perfect model), we would expect those boxes to range homogeneously from 0.25 to 0.75. To see whether there are deviations from this expectation, the plot calculates a test for uniformity per box, and a test for homogeneity of variances between boxes. Significant tests are highlighted in red.
+
+**Note on plots:** The default color for highlighting outliers and significant tests is **red**. However, it can be changed with the option `DHARMaSignalColor`, e.g. `options(DHARMaSignalColor = "blue")`. This is useful for a color-blind friendly display, since red and black are difficult for some people to disentangle.
 
 ## Goodness-of-fit tests on the scaled residuals
 
-To support the visual inspection of the residuals, the `DHARMa` package provides a number of specialized goodness-of-fit tests on the simulated residuals:
+To support the visual inspection of the residuals, DHARMa provides a number of specialized goodness-of-fit tests:
 
 -   `testUniformity()` - tests if the overall distribution conforms to expectations.
 -   `testOutliers()` - tests if there are more or fewer simulation outliers than expected.
 -   `testDispersion()` - tests if the simulated dispersion is equal to the observed dispersion.
 -   `testQuantiles()` - tests if the quantiles of the residuals deviate from their expected location along a predictor (default predicted value), and fits quantile regressions for the plot.
--   `testCategorical(simulationOutput, catPred = testData$group)` tests residuals against a categorical predictor.
+-   `testCategorical()` - tests if the residuals are uniform within the levels of a categorical predictor, and have equal variances across levels.
 -   `testZeroInflation()` - tests if there are more (or fewer) zeros in the data than expected from the simulations.
--   `testGeneric()` - test if a generic summary statistic (user-defined) deviates from model expectations.
+-   `testGeneric()` - tests if a generic summary statistic (user-defined) deviates from model expectations.
 -   `testTemporalAutocorrelation()` - tests for temporal autocorrelation in the residuals.
 -   `testSpatialAutocorrelation()` - tests for spatial autocorrelation in the residuals. Can also be used with a generic distance function.
 -   `testPhylogeneticAutocorrelation()` - tests for phylogenetic signal in the residuals.
@@ -319,11 +314,7 @@ See the help of the functions and further comments below for a more detailed des
 
 ## Simulation options
 
-There are a few important technical details regarding how the simulations are performed, in particular regarding the treatments of random effects and integer responses. It is strongly recommended to read the help of
-
-```{r, eval = FALSE}
-?simulateResiduals
-```
+There are a few important technical details regarding how the simulations are performed, in particular regarding the treatment of random effects and integer responses. It is strongly recommended to read the help, see `?simulateResiduals`.
 
 ### Refit
 
@@ -331,57 +322,55 @@ There are a few important technical details regarding how the simulations are pe
 simulationOutput <- simulateResiduals(fittedModel = fittedModel, refit = TRUE)
 ```
 
--   if `refit = FALSE` (default), new datasets are simulated from the fitted model, and residuals are calculated by comparing the observed data to the new data
+-   If `refit = FALSE` (default), new datasets are simulated from the fitted model, and residuals are calculated by comparing the observed data to the new data.
+-   If `refit = TRUE`, a parametric bootstrap is performed, meaning that the model is refit to all new datasets, and residuals are created by comparing observed residuals against refitted residuals.
 
--   if `refit = TRUE`, a parametric bootstrap is performed, meaning that the model is refit to all new datasets, and residuals are created by comparing observed residuals against refitted residuals
-
-The second option is much much slower, and also seemed to have lower power in some tests I ran. **It is therefore not recommended for standard residual diagnostics!** I only recommend using it if you know what you are doing, and have particular reasons, for example if you estimate that the tested model is biased. A bias could, for example, arise in small data situations, or when estimating models with shrinkage estimators that include a purposeful bias, such as ridge/lasso, random effects or the splines in GAMs. My idea was then that simulated data would not fit to the observations, but that residuals for model fits on simulated data would have the same patterns/bias than model fits on the observed data.
+The second option is much slower, and also seemed to have lower power in some tests I ran. **It is therefore not recommended for standard residual diagnostics!** I only recommend using it if you know what you are doing, and have particular reasons, for example if you estimate that the tested model is biased. A bias could, for example, arise in small data situations, or when estimating models with shrinkage estimators that include a purposeful bias, such as ridge/lasso, random effects or the splines in GAMs. My idea was then that simulated data would not fit to the observations, but that residuals for model fits on simulated data would have the same patterns/bias as model fits on the observed data.
 
 Note also that `refit = TRUE` can sometimes run into numerical problems, if the fitted model does not converge on the newly simulated data.
 
 ### Conditional vs. unconditional simulations
 
-The second option is the treatment of the stochastic hierarchy. In a hierarchical model, several layers of stochasticity are placed on top of each other. Specifically, in a GLMM, we have a lower level stochastic process (random effect), whose result enters into a higher level (e.g. Poisson distribution). For other hierarchical models, such as state-space models, similar considerations apply, but the hierarchy can be more complex. When simulating, we have to decide if we want to re-simulate all stochastic levels (**unconditional**), or only a subset of those. For example, in a GLMM, it is common to only simulate the last stochastic level (e.g. Poisson) conditional on the fitted random effects, meaning that the random effects are set on the fitted values (**conditional**).
+The second option is the treatment of the stochastic hierarchy. In a hierarchical model, several layers of stochasticity are placed on top of each other. Specifically, in a GLMM, we have a lower-level stochastic process (random effect, RE), whose result enters into a higher level (e.g. Poisson distribution). For other hierarchical models, such as state-space models, similar considerations apply, but the hierarchy can be more complex. When simulating, we have to decide if we want to re-simulate all stochastic levels (**unconditional**), or only a subset of those. For example, in a GLMM, it is common to only simulate the last stochastic level (e.g. Poisson) conditional on the fitted random effects, meaning that the random effects are set to the fitted values (**conditional**).
 
-**Advantages and disadvantages of unconditional / conditional simulations** 
+The following table compares the two options:
 
-|                                                    |                                                         |
-|:---------------------------------------------------|:---------------------------------------------------|
-| **Unconditional**                                  | **Conditional**                                       |
-|✓ re-simulating all levels tests model structure as a whole |✗ residual checks do not check the entire model structure, only the final stochastic level; REs can absorb misfit, which will not be visible in conditional residuals |
-|✓ implicitly test the normal distribution of REs |✗ do not test the normal distribution of REs | 
-|✗ re-simulating lower-level REs creates more variability, which can reduce power for detecting problems in upper-level stochastic processes (especially overdispersion, see below)         |✓ more sensitive for dispersion tests |
-|✓ residuals of correct models do not concentrate around 0.5 with few observations per RE level |✗ with few observations per RE level (e.g. 5), the fitted REs absorb part of the residual variation, so that residuals of correct models concentrate around 0.5; `testUniformity()` and `testQuantiles()` can then be significant for large data sets (see [here](https://github.com/florianhartig/DHARMa/issues/185)) |
-|✗ residuals are correlated within RE levels, because all observations of a level share the same RE; tests on all residuals, e.g. `testUniformity()`, can then be significant for correct models, especially with a large RE variance and many observations per level. To avoid this, aggregate to one residual per RE level with `recalculateResiduals()` (see below) before testing, and check the distribution within levels with conditional residuals |✓ residuals of the same RE level are only weakly (negatively) correlated; however, they nearly cancel within a level, so do not aggregate them per level |
+| Property | Unconditional | Conditional (default) |
+|:------------|:-------------------------|:-------------------------|
+| **Model structure** | ✓ tested as a whole, because all levels are re-simulated | ✗ only the final stochastic level is tested; REs can absorb misfit, which is then not visible in the residuals |
+| **Normal distribution of the REs** | ✓ implicitly tested | ✗ not tested |
+| **Power for problems at the upper level** (especially overdispersion) | ✗ can be lower, because re-simulating the REs creates more variability (see [Formal tests for over/underdispersion](#formal-tests-for-overunderdispersion)) | ✓ higher |
+| **Few observations per RE level** (e.g. 5) | ✓ residuals do not concentrate around 0.5 | ✗ the fitted REs absorb part of the residual variation, so that residuals of correct models concentrate around 0.5; `testUniformity()` and `testQuantiles()` can then be significant for large datasets (see [issue #185](https://github.com/florianhartig/DHARMa/issues/185)) |
+| **Correlation within RE levels** | ✗ residuals are correlated, because all observations of a level share the same RE; tests on all residuals, e.g. `testUniformity()`, can then be significant for correct models, especially with a large RE variance and many observations per level | ✓ only weakly (negatively) correlated |
+| **Aggregating to one residual per RE level** | ✓ recommended before testing, with `recalculateResiduals()`, to avoid the correlation (see [Calculating residuals for groups or subsets](#calculating-residuals-for-groups-or-subsets)); check the distribution within levels with conditional residuals | ✗ do not aggregate, because the residuals nearly cancel within a level |
 
-_For models with covariance structures (temporal, spatial, phylogenetic)_, neither type is suitable as is: unconditional residuals still contain the fitted autocorrelation, and conditional residuals are too narrow and negatively autocorrelated, even if the model is correct. Use unconditional simulations with rotation instead, see section "Residual correlation structures" and the vignette "DHARMa for models with covariance structures".
+For **models with covariance structures** (temporal, spatial, phylogenetic), neither type is suitable as is: unconditional residuals still contain the fitted autocorrelation, and conditional residuals are too narrow and negatively autocorrelated, even if the model is correct. Use unconditional simulations with rotation instead, see [Residual correlation structures](#residual-correlation-structures-temporal-spatial-phylogenetic).
 
-If the model is correctly specified and the fitting procedure is unbiased (disclaimer: GLMM estimators are not always unbiased), each residual is approximately uniformly distributed, regardless of how many hierarchical levels we re-simulate. There are two exceptions (see table): conditional residuals are too narrow with few observations per RE level, and unconditional residuals are correlated within RE levels, so that tests can reject correct models. As the options test different parts of the model, the most thorough procedure is to look at all of them. However, we recommend dispersion tests to be used only for conditional simulations (testDispersion with type = "partialRefit" simulates unconditionally by design).
+If the model is correctly specified and the fitting procedure is unbiased (disclaimer: GLMM estimators are not always unbiased), each residual is approximately uniformly distributed, regardless of how many hierarchical levels we re-simulate. There are two exceptions (see table): conditional residuals are too narrow with few observations per RE level, and unconditional residuals are correlated within RE levels, so that tests can reject correct models. As the options test different parts of the model, the most thorough procedure is to look at all of them. However, we recommend dispersion tests to be used only for conditional simulations (`testDispersion(type = "partialRefit")` simulates unconditionally by design).
 
-*Note:* Although unconditional residuals implicitly also test the normal distribution of the REs, it is probably not a bad idea to additionally check for normality of the RE distribution. As this is not based on quantile residuals, there is no special DHARMa function for this, so you should just extract the REs, and then run e.g. a Shapiro test.
+**Note:** Although unconditional residuals implicitly also test the normal distribution of the REs, it is probably not a bad idea to additionally check for normality of the RE distribution. As this is not based on quantile residuals, there is no special DHARMa function for this, so you should just extract the REs, and then run e.g. a Shapiro test.
 
-
-As of DHARMa 0.5.0, the **default is conditional simulation on all random effects of the fitted model**. Setting `simulateREs = "user-specified"` allows you to return to the previous DHARMa default, which used the respective default setting for the simulate function of your model class. Then, the `simulateResiduals` function allows users to pass on parameters to the simulate function of the fitted model object, using its respective syntax. It further allows specifying only a subset of random effects to be conditioned on, but note that this is currently only possible for lme4 models (see the vignette "Supported packages", section "Conditioning on specific random effects"). Conditional simulations are also currently not available for certain residual covariance structures (see section "Residual correlation structures") and some parts of glmmTMB models (see the vignette "Supported packages").
+As of DHARMa 0.5.0, the **default is conditional simulation on all random effects of the fitted model**. Setting `simulateREs = "user-specified"` allows you to return to the previous DHARMa default, which used the respective default setting for the simulate function of your model class. Then, `simulateResiduals()` allows users to pass on parameters to the simulate function of the fitted model object, using its respective syntax. It further allows specifying only a subset of random effects to be conditioned on, but note that this is currently only possible for lme4 models (see the vignette "Supported packages", section "Conditioning on specific random effects"). Conditional simulations are also currently not available for certain residual covariance structures (see [Residual correlation structures](#residual-correlation-structures-temporal-spatial-phylogenetic)) and some parts of glmmTMB models (see the vignette "Supported packages").
 
 ### Integer treatment / randomization
 
 A third option is the treatment of integer responses. The background of this option is that, for integer-valued variables, some additional steps are necessary to make sure that the residual distribution becomes flat (essentially, we have to smooth away the integer nature of the data). The idea is explained in @dunn1996.
 
-The default `method = "PIT"` draws each residual uniformly from the range of ranks that the observation could take among the simulated values (wider if simulated values are tied with it), so it does not need to know whether the response is integer-valued (see the section "Exact definition and properties of the residuals"). The old procedure, `method = "traditional"`, gives a message and is no longer recommended for `refit = FALSE`; models with `refit = TRUE` always use it. Only in these two cases does `integerResponse` matter. See `?simulateResiduals` and `?getQuantile` for details. Usually, these options should simply be kept at their defaults.
+The default `method = "PIT"` draws each residual uniformly from the range of ranks that the observation could take among the simulated values (wider if simulated values are tied with it), so it does not need to know whether the response is integer-valued (see [Exact definition and properties of the residuals](#exact-definition-and-properties-of-the-residuals)). The old procedure, `method = "traditional"`, gives a message and is no longer recommended for `refit = FALSE`; models with `refit = TRUE` always use it. Only in these two cases does `integerResponse` matter. See `?simulateResiduals` and `?getQuantile` for details. Usually, these options should simply be kept at their defaults.
 
 ### Calculating residuals for groups or subsets
 
-In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use the `recalculateResiduals()` function, together with a grouping variable (group) or a subsetting variable (sel), which can also be used in combination.
+In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over- or underpredicts per plot, year or subject. To do this, use the `recalculateResiduals()` function, together with a grouping variable (`group`) or a subsetting variable (`sel`), which can also be used in combination:
 
 ```{r, eval = FALSE}
-simulationOutput = recalculateResiduals(simulationOutput, group = ~group)
+simulationOutput <- recalculateResiduals(simulationOutput, group = ~group)
 ```
 
 If the groups are a random effect of the model (or consist of several of its levels, e.g. regions if plot is a random effect), simulate the residuals unconditionally before grouping:
 
 ```{r, eval = FALSE}
-simulationOutput = simulateResiduals(fittedModel, simulateREs = "unconditional")
-simulationOutput = recalculateResiduals(simulationOutput, group = ~group)
+simulationOutput <- simulateResiduals(fittedModel, simulateREs = "unconditional")
+simulationOutput <- recalculateResiduals(simulationOutput, group = ~group)
 ```
 
 With the default conditional simulations, such grouped residuals concentrate around 0.5 even if the model is correct. For other groups, e.g. bins of a predictor, use the default (except in models with an observation-level random effect). For mgcv, INLA and inlabru models, unconditional simulations are not available; do not interpret tests on residuals grouped by a random effect for these models. See `?recalculateResiduals` for details.
@@ -390,7 +379,7 @@ Predictors given as formula (e.g. `form = ~x` in `plotResiduals()` or `x = ~x, y
 
 ### Reproducibility notes, random seed and random state
 
-As DHARMa uses simulations to calculate the residuals, a naive implementation of the algorithm would mean that residuals would look slightly different each time a DHARMa calculation is executed. This might both be confusing and bear the danger that a user would run the simulation several times and take the result that looks better (which would amount to multiple testing / p-hacking). By default, DHARMa therefore fixes the random seed to the same value every time a simulation is run, and afterwards restores the random state to the old value. This means that you will get exactly the same residual plot each time. If you want to avoid this behavior, for example for simulation experiments on DHARMa, use `seed = NULL` -\> no seed set, but random state will be restored, or `seed = FALSE` -\> no seed set, and random state will not be restored. Tests and plots of a DHARMa object also give the same result each time and do not change the random state. Whether or not you fix the seed, the setting for the random seed and the random state are stored in
+As DHARMa uses simulations to calculate the residuals, a naive implementation of the algorithm would mean that residuals would look slightly different each time a DHARMa calculation is executed. This might both be confusing and bear the danger that a user would run the simulation several times and take the result that looks better (which would amount to multiple testing / p-hacking). By default, DHARMa therefore fixes the random seed to the same value every time a simulation is run, and afterwards restores the random state to the old value. This means that you will get exactly the same residual plot each time. If you want to avoid this behavior, for example for simulation experiments on DHARMa, use `seed = NULL` (no seed is set, but the random state is restored) or `seed = FALSE` (no seed is set, and the random state is not restored). Tests and plots of a DHARMa object also give the same result each time and do not change the random state. Whether or not you fix the seed, the setting for the random seed and the random state are stored in the DHARMa object:
 
 ```{r, eval = FALSE}
 simulationOutput$randomState
@@ -404,15 +393,15 @@ Moreover (general advice), to ensure reproducibility, it's advisable to add a `s
 
 ## General remarks on interpreting residual patterns and tests
 
-So far, all shown DHARMa results were calculated for a correctly specified model, resulting in "perfect" residual plots and diagnostics. In this section, we discuss how to recognize and interpret diagnostics that indicate a misspecified model. Before going into the details, note, however, that
+So far, all shown DHARMa results were calculated for a correctly specified model, resulting in "perfect" residual plots and diagnostics. In this section, we discuss how to recognize and interpret diagnostics that indicate a misspecified model. Before going into the details, note the following points:
 
-1.  **No residual pattern does not "prove" that the model is correct**: The fact that none of the DHARMa tests indicate a problem does not "prove" that the model is correctly specified. For any model, there are likely a large number of structural problems that do not create a pattern in the DHARMa diagnostics. In good old Popper fashion, you should interpret no residual problems as your working hypothesis not being rejected in that particular test, which increases confidence in the model, but does not constitute a conclusive proof. So, keep your skepticism alive, and if you find the results fishy, keep searching and testing.
+1.  **The absence of a residual pattern does not "prove" that the model is correct**: The fact that none of the DHARMa tests indicate a problem does not "prove" that the model is correctly specified. For any model, there are likely a large number of structural problems that do not create a pattern in the DHARMa diagnostics. In good old Popper fashion, you should interpret the absence of residual problems as your working hypothesis not being rejected in that particular test, which increases confidence in the model, but does not constitute a conclusive proof. So, keep your skepticism alive, and if you find the results fishy, keep searching and testing.
 
-2.  **Once a residual effect is statistically significant, look at the magnitude to decide if there is a problem**: It is crucial to note that significance is NOT a measure of the strength of the residual pattern, it is a measure of the signal/noise ratio, i.e. whether you are sure there is a pattern at all. Significance in hypothesis tests depends on at least 2 ingredients: the strength of the signal and the number of data points. If you have a lot of data points, residual diagnostics will nearly inevitably become significant, because having a perfectly fitting model is very unlikely. That, however, doesn't necessarily mean that you need to change your model. The p-values confirm that there is a deviation from your null hypothesis. It is, however, in your discretion to decide whether this deviation is worth worrying about. For example, if you see a dispersion parameter of 1.01, I would not worry, even if the dispersion test is significant. A significant value of 5, however, is clearly a reason to move to a model that accounts for overdispersion.
+2.  **Once a residual effect is statistically significant, look at the magnitude to decide if there is a problem**: It is crucial to note that significance is NOT a measure of the strength of the residual pattern, it is a measure of the signal/noise ratio, i.e. whether you are sure there is a pattern at all. Significance in hypothesis tests depends on at least 2 ingredients: the strength of the signal and the number of data points. If you have a lot of data points, residual diagnostics will nearly inevitably become significant, because having a perfectly fitting model is very unlikely. That, however, doesn't necessarily mean that you need to change your model. The p-values confirm that there is a deviation from your null hypothesis. It is, however, at your discretion to decide whether this deviation is worth worrying about. For example, if you see a dispersion parameter of 1.01, I would not worry, even if the dispersion test is significant. A significant value of 5, however, is clearly a reason to move to a model that accounts for overdispersion.
 
-3.  **A residual pattern does not indicate that the model is unusable**: While a significant pattern in the residuals indicates with good reliability that the observed data did likely not originate from the fitted model, this doesn't necessarily imply that the inferential results from this wrong model are not usable. There are many situations in statistics where it is common practice to work with "wrong models". For example, many statistical models use shrinkage estimators, which purposefully bias parameter estimates to certain values. Random effects are a special case of this. If DHARMa residuals for these estimators are calculated, they will often show a slight pattern in the residuals even if the model is correctly specified, and tests for this can get significant for large sample sizes. For this reason, DHARMa is excluding RE estimates in the predictions when plotting res \~ pred. Another example is data that is missing at random (MAR). Since it is known that this phenomenon does not create a bias on the fixed effects estimates, it is common practice to fit these data with standard mixed models. Nevertheless, DHARMa recognizes that the observed data looks different from what would be expected from the model assumptions, and flags the model as problematic (see [here](https://github.com/florianhartig/DHARMa/issues/101)).
+3.  **A residual pattern does not indicate that the model is unusable**: While a significant pattern in the residuals indicates with good reliability that the observed data did likely not originate from the fitted model, this doesn't necessarily imply that the inferential results from this wrong model are not usable. There are many situations in statistics where it is common practice to work with "wrong models". For example, many statistical models use shrinkage estimators, which purposefully bias parameter estimates to certain values. Random effects are a special case of this. If DHARMa residuals for these estimators are calculated, they will often show a slight pattern in the residuals even if the model is correctly specified, and tests for this can get significant for large sample sizes. For this reason, DHARMa is excluding RE estimates in the predictions when plotting residuals against predictions. Another example is data that is missing at random (MAR). Since it is known that this phenomenon does not create a bias on the fixed effects estimates, it is common practice to fit these data with standard mixed models. Nevertheless, DHARMa recognizes that the observed data looks different from what would be expected from the model assumptions, and flags the model as problematic (see [issue #101](https://github.com/florianhartig/DHARMa/issues/101)).
 
-**Important conclusion: DHARMa only flags a difference between the observed and expected data - the user has to decide whether this difference is actually a problem for the analysis!**
+**Important conclusion: DHARMa only flags a difference between the observed and expected data; the user has to decide whether this difference is actually a problem for the analysis!**
 
 ## Recognizing over/underdispersion
 
@@ -420,16 +409,16 @@ GL(M)Ms often display over/underdispersion, which means that residual variance i
 
 -   Dispersion is a property of the residuals, i.e. you can detect dispersion problems only AFTER fitting the model. It doesn't make sense to look at the dispersion of your response variable.
 -   Overdispersion is more common than underdispersion.
--   If overdispersion is present, the main effect is that confidence intervals tend to be too narrow, and p-values too small, leading to inflated type I error. The opposite is true for underdispersion, i.e. the main issue of underdispersion is that you loose power.
+-   If overdispersion is present, the main effect is that confidence intervals tend to be too narrow, and p-values too small, leading to inflated type I error. The opposite is true for underdispersion, i.e. the main issue of underdispersion is that you lose power.
 -   A common reason for overdispersion is a misspecified model. When overdispersion is detected, one should therefore first search for problems in the model specification (e.g. by plotting residuals against predictors with DHARMa), and only if this doesn't lead to success, overdispersion corrections such as observation-level random effects or changes in the distribution should be applied.
 
 ### Residual patterns of over/underdispersion
 
-This is how **overdispersion** looks like in the DHARMa residuals. Note that we get more residuals around 0 and 1, which means that more residuals are in the tail of the distribution than would be expected under the fitted model.
+This is what **overdispersion** looks like in the DHARMa residuals. Note that we get more residuals around 0 and 1, which means that more residuals are in the tail of the distribution than would be expected under the fitted model.
 
 ```{r}
-testData = createData(sampleSize = 200, overdispersion = 1.5, family = poisson())
-fittedModel <- glm(observedResponse ~  Environment1 , family = "poisson", 
+testData <- createData(sampleSize = 200, overdispersion = 1.5, family = poisson())
+fittedModel <- glm(observedResponse ~ Environment1, family = "poisson",
                    data = testData)
 
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
@@ -438,77 +427,79 @@ plot(simulationOutput)
 
 If you see this pattern, note that overdispersion is often caused by model misfit. Thus, before moving to a GLM with variable dispersion (for count data this would typically be a negative binomial), you should check your model for misfit, e.g. by plotting residuals against all predictors using `plotResiduals()`.
 
-Next, this is an example of underdispersion. Here, we get too many residuals around 0.5, which means that we are not getting as many residuals as we would expect in the tail of the distribution from the fitted model.
+Next, this is an example of **underdispersion**. Here, we get too many residuals around 0.5, which means that we are not getting as many residuals as we would expect in the tail of the distribution from the fitted model.
 
 ```{r}
-testData = createData(sampleSize = 500, intercept=0, fixedEffects = 2,
+testData <- createData(sampleSize = 500, intercept = 0, fixedEffects = 2,
                       overdispersion = 0, family = poisson(),
                       roundPoissonVariance = 0.001, randomEffectVariance = 0)
-fittedModel <- glmer(observedResponse ~ Environment1 + (1|group) , 
+fittedModel <- glmer(observedResponse ~ Environment1 + (1 | group),
                      family = "poisson", data = testData)
 
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 plot(simulationOutput)
 ```
 
-If you see this pattern, note that a common reason for underdispersion is overfitting, i.e. your model is too complex. Other possible explanations to check for include zero-inflation (best to check by comparing to a ZIP model, but see also `testZeroInflation`), non-independence of the data (e.g. temporal autocorrelation, check via `testTemporalAutocorrelation`) that your predictors can use to overfit, or that your data-generating process is simply not a Poisson process.
+If you see this pattern, note that a common reason for underdispersion is overfitting, i.e. your model is too complex. Other possible explanations to check for include zero-inflation (best to check by comparing to a zero-inflated model, but see also `testZeroInflation()`), non-independence of the data (e.g. temporal autocorrelation, check via `testTemporalAutocorrelation()`) that your predictors can use to overfit, or that your data-generating process is simply not a Poisson process.
 
-From a technical side, underdispersion is not as concerning as overdispersion, as it will usually bias p-values to the conservative side, but if your goal is to get a good power, you may want to consider a simpler model. If that is not helping, you can move to a distribution that takes into account underdispersed count data (e.g. Conway-Maxwell-Poisson, generalized Poisson).
+From a technical side, underdispersion is not as concerning as overdispersion, as it will usually bias p-values to the conservative side, but if your goal is to get good power, you may want to consider a simpler model. If that is not helping, you can move to a distribution that takes into account underdispersed count data (e.g. Conway-Maxwell-Poisson, generalized Poisson).
 
 ### Formal tests for over/underdispersion
 
-Although, as discussed above, over/underdispersion will show up in the residuals, and it's possible to detect it with the `testUniformity` function, simulations show that this test is less powerful than more targeted tests. DHARMa contains several dispersion tests:
+Although, as discussed above, over/underdispersion will show up in the residuals, and it's possible to detect it with `testUniformity()`, simulations show that this test is less powerful than more targeted tests. DHARMa contains several dispersion tests:
 
-1.  *default: the simulation-based residual variance test* is a non-parametric test that compares the variance of the observed raw residuals to the variances of the simulated residuals. Since DHARMa 0.6.0, raw residuals are calculated relative to the average of the fitted values and the mean of the observed and simulated values. Before, they were calculated relative to the fitted values alone, so that correctly specified mixed models with small groups or observation-level random effects were often flagged as overdispersed ([issue #663](https://github.com/florianhartig/DHARMa/issues/663)). The corrected test is often conservative for mixed models, i.e. it rarely flags correctly specified models, but has less power than option 4.
+1.  **Default**: the simulation-based residual variance test is a non-parametric test that compares the variance of the observed raw residuals to the variances of the simulated residuals. Since DHARMa 0.6.0, raw residuals are calculated relative to the average of the fitted values and the mean of the observed and simulated values. Before, they were calculated relative to the fitted values alone, so that correctly specified mixed models with small groups or observation-level random effects were often flagged as overdispersed ([issue #663](https://github.com/florianhartig/DHARMa/issues/663)). The corrected test is often conservative for mixed models, i.e. it rarely flags correctly specified models, but has less power than option 4.
 
-2.  *PearsonChisq:* the Pearson-Chi2 test that is popular in the literature, suggested in the glmm Wiki, and implemented in some other R packages such as `performance::check_overdispersion`.
+2.  **PearsonChisq**: the Pearson chi-squared test that is popular in the literature, suggested in the glmm Wiki, and implemented in some other R packages such as `performance::check_overdispersion()`.
 
-3.  *refit:* if residual simulations are done via refit (`refit = TRUE`) and the test is the default `type = "DHARMa"`, DHARMa will compare the Pearson residuals of the re-fitted simulations to the original Pearson residuals. This is essentially a non-parametric version of test 2.
+3.  **Refit**: if residual simulations are done via refit (`refit = TRUE`) and the test is the default `type = "DHARMa"`, DHARMa will compare the Pearson residuals of the re-fitted simulations to the original Pearson residuals. This is essentially a non-parametric version of test 2.
 
-4.  *partialRefit:* `testDispersion(type = "partialRefit")` simulates new data sets including new random effects, refits the model to each of them with the parameters held at their fitted values (see `?getPartialRefit` for exceptions), and compares the summed squared Pearson residuals of the observed and the simulated data (lme4, glmmTMB and spaMM models fitted with `fitme`). It costs one refit per simulation, but is more powerful than option 1 for mixed models and also more accurate with rare events and many groups (except binary data with very few observations per group).
+4.  **partialRefit**: `testDispersion(type = "partialRefit")` simulates new datasets including new random effects, refits the model to each of them with the parameters held at their fitted values (see `?getPartialRefit` for exceptions), and compares the summed squared Pearson residuals of the observed and the simulated data (lme4, glmmTMB and spaMM models fitted with `fitme()`). It costs one refit per simulation, but is more powerful than option 1 for mixed models and also more accurate with rare events and many groups (except binary data with very few observations per group).
 
-All of these tests are included in the `testDispersion` function, see `?testDispersion` for details.
+All of these tests are included in `testDispersion()`, see `?testDispersion` for details:
 
-```{r overDispersionTest, echo = TRUE, fig.width=4, fig.height=4}
+```{r overDispersionTest, fig.width=6.5, fig.height=4.5, out.width='72%'}
 testDispersion(simulationOutput)
 ```
 
-**IMPORTANT INFO:** we have made extensive simulations [see @leite2025], which have shown that the various tests have certain advantages and disadvantages. The figure below shows the general performance of the dispersion tests for Poisson and binomial models for: GLMs in general, GLMs with small sample size or intercept (“small data”), GLMMs with one random effect with few groups/levels, GLMMs with many groups/levels in a random effect, and computational time for calculating the test (speed). The symbols mean: “-” bad performance, “+” good performance, “++” very good performance.
+**Which test should you use?** Extensive simulations [@leite2025] have shown that the various tests have certain advantages and disadvantages. The figure below shows the general performance of the dispersion tests for Poisson and binomial models for: GLMs in general, GLMs with small sample size or intercept (“small data”), GLMMs with one random effect with few groups/levels, GLMMs with many groups/levels in a random effect, and computational time for calculating the test (speed). The symbols mean: “-” bad performance, “+” good performance, “++” very good performance.
 
-![Table rating the simulation-based, nonparametric Pearson and parametric Pearson dispersion tests for GLMs, small-data GLMs, GLMMs with few or many random-effect groups, and speed.](testDispersion.jpeg){.center width="600"}
+```{r, echo = FALSE, out.width = '86%', fig.alt = "Table rating the simulation-based, nonparametric Pearson and parametric Pearson dispersion tests for GLMs, small-data GLMs, GLMMs with few or many random-effect groups, and speed."}
+knitr::include_graphics("testDispersion.jpeg")
+```
 
 The basic results are that:
 
 -   In @leite2025, the most powerful and reliable test was option 3 (option 4 was not included), but this costs a lot of time and is not available for all regression packages, as it requires that Pearson residuals are available.
--   Option 2, the parametric Pearson-chi2, is fast if Pearson residuals are available, but based on a naive expectation of residual degrees of freedom (df, counts RE as 1 df) and the test statistic is thus biased towards underdispersion for mixed-effects models. Similar to the df approximation, bias increases with the number of RE levels. When testing only for overdispersion (`alternative = "greater"`), this makes the test more conservative, but it also costs power.
--   The DHARMa default option 1 is fast and, PROVIDED that simulations are made conditional on the fitted REs, was only slightly less powerful than test 3 in @leite2025. Power compared to the parametric Pearson-chi2 test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in @leite2025 were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
+-   Option 2, the parametric Pearson chi-squared, is fast if Pearson residuals are available, but based on a naive expectation of residual degrees of freedom (df, counts RE as 1 df) and the test statistic is thus biased towards underdispersion for mixed-effects models. Similar to the df approximation, bias increases with the number of RE levels. When testing only for overdispersion (`alternative = "greater"`), this makes the test more conservative, but it also costs power.
+-   The DHARMa default option 1 is fast and, PROVIDED that simulations are made conditional on the fitted REs, was only slightly less powerful than test 3 in @leite2025. Power compared to the parametric Pearson chi-squared test depends on the number of RE levels, it will be more powerful for a typical number of RE levels. Note that the simulations in @leite2025 were made before the correction of option 1 in DHARMa 0.6.0 (see above). With this correction, option 1 had false positive rates at or below the nominal level in our simulations for typical mixed models. It can still flag correctly specified mixed models as overdispersed in rare-event data (e.g. Poisson means below 1 or binomial probabilities near 0 or 1) with many (e.g. 1000 or more) groups. In such cases, check the result with option 4.
 
-**Note:** Conditional simulations are the default as of DHARMa v0.5.0. The problem with unconditional simulations is that they introduce additional variance in the simulated response by also re-simulating the lower-level stochastic process (random effects). This variability strongly reduces the power of the dispersion test. Re-simulating conditional on the fitted random effects acts only at the higher-level stochastic process, the distribution (e.g. Poisson or binomial proportion). As over/underdispersion is a problem at the distribution-level, conditional simulations are the more adequate basis for dispersion tests, and results in substantially higher test power and sensitivity.
+**Note:** Conditional simulations are the default as of DHARMa 0.5.0. The problem with unconditional simulations is that they introduce additional variance in the simulated response by also re-simulating the lower-level stochastic process (random effects). This variability strongly reduces the power of the dispersion test. Re-simulating conditional on the fitted random effects acts only at the higher-level stochastic process, the distribution (e.g. Poisson or binomial proportion). As over/underdispersion is a problem at the distribution level, conditional simulations are the more adequate basis for dispersion tests, and result in substantially higher test power and sensitivity.
 
 ## Zero-inflation / k-inflation or deficits
 
-A common special case of overdispersion is zero-inflation, which is the situation when more zeros appear in the observation than expected under the fitted model. Zero-inflation requires special correction steps. More generally, we can also have too few zeros, or too much or too few of any other values. We'll discuss that at the end of this section.
+A common special case of overdispersion is zero-inflation, which is the situation when more zeros appear in the observations than expected under the fitted model. Zero-inflation requires special correction steps. More generally, we can also have too few zeros, or too many or too few of any other values. We'll discuss that at the end of this section.
 
 ### Residual patterns
 
-Here an example of a typical zero-inflated count dataset, plotted against the environmental predictor
+Here is an example of a typical zero-inflated count dataset, plotted against the environmental predictor:
 
 ```{r}
-testData = createData(sampleSize = 500, intercept = 2, fixedEffects = c(1),
-                      overdispersion = 0, family = poisson(), 
+testData <- createData(sampleSize = 500, intercept = 2, fixedEffects = c(1),
+                      overdispersion = 0, family = poisson(),
                       quadraticFixedEffects = c(-3), randomEffectVariance = 0,
                       pZeroInflation = 0.6)
 
 par(mfrow = c(1,2))
-plot(testData$Environment1, testData$observedResponse, 
-     xlab = "Environmental Predictor", 
+plot(testData$Environment1, testData$observedResponse,
+     xlab = "Environmental Predictor",
      ylab = "Response")
 hist(testData$observedResponse, xlab = "Response", main = "")
 ```
 
-We see a hump-shaped dependence of the environment, but with too many zeros. In the normal DHARMa residual plots, zero-inflation will look pretty much like overdispersion:
+We see a hump-shaped dependence on the environment, but with too many zeros. In the normal DHARMa residual plots, zero-inflation will look pretty much like overdispersion:
 
-```{r, fig.height=5.5}
+```{r}
 fittedModel <- glm(observedResponse ~ Environment1 + I(Environment1^2),
                    family = "poisson", data = testData)
 
@@ -516,22 +507,22 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 plot(simulationOutput)
 ```
 
-The reason is that the model will usually try to find a compromise between the zeros, and the other values, which will lead to excess variance in the residuals.
+The reason is that the model will usually try to find a compromise between the zeros and the other values, which will lead to excess variance in the residuals.
 
 ### Formal tests for zero-inflation
 
 DHARMa also has a special test for zero-inflation, which compares the distribution of expected zeros in the data against the observed zeros:
 
-```{r, fig.width=4, fig.height=4}
+```{r, fig.width=6.5, fig.height=4.5, out.width='72%'}
 testZeroInflation(simulationOutput)
 ```
 
-This test is likely better suited for detecting zero-inflation than the standard plot, but note that also overdispersion will lead to excess zeros, so only seeing too many zeros is not a reliable diagnostic for moving towards a zero-inflated model. A reliable differentiation between overdispersion and zero-inflation will usually only be possible when directly comparing alternative models, e.g. through residual comparison / model selection of a model with / without zero-inflation, or by simply fitting a model with zero-inflation and looking at the parameter estimate for the zero-inflation. A good option is the R package glmmTMB, which is also supported by DHARMa. We can use this to fit
+This test is likely better suited for detecting zero-inflation than the standard plot, but note that also overdispersion will lead to excess zeros, so only seeing too many zeros is not a reliable diagnostic for moving towards a zero-inflated model. A reliable differentiation between overdispersion and zero-inflation will usually only be possible when directly comparing alternative models, e.g. through residual comparison / model selection of a model with / without zero-inflation, or by simply fitting a model with zero-inflation and looking at the parameter estimate for the zero-inflation. A good option is the R package glmmTMB, which is also supported by DHARMa. We can use this to fit a zero-inflated model:
 
 ```{r, eval = FALSE}
 library(glmmTMB)
 fittedModel <- glmmTMB(observedResponse ~ Environment1 + I(Environment1^2),
-                       ziformula = ~1 , family = "poisson", 
+                       ziformula = ~1, family = "poisson",
                        data = testData)
 summary(fittedModel)
 
@@ -541,28 +532,27 @@ plot(simulationOutput)
 
 ### Testing generic summary statistics, e.g. for k-inflation or deficits
 
-To test for generic excess / deficits of particular values, we have the function `testGeneric`, which compares the values of a generic, user-provided summary statistics.
+To test for generic excess / deficits of particular values, we have the function `testGeneric()`, which compares the values of a generic, user-provided summary statistic. Use the argument `alternative` to test for inflation (`"greater"`), deficits (`"less"`) or both (`"two.sided"`, the default).
 
-Choose one of alternative = c("two.sided", "greater", "less") to test for inflation / deficit or both. Default is "two.sided".
-
-```{r, fig.width=4.5, fig.height=4.5}
+```{r, fig.width=6.5, fig.height=4.5, out.width='72%'}
 countOnes <- function(x) sum(x == 1)  # testing for number of 1s
 # 1-inflation:
-testGeneric(simulationOutput, summary = countOnes, alternative = "greater") 
+testGeneric(simulationOutput, summary = countOnes, alternative = "greater")
 ```
 
 ## Heteroscedasticity
 
 So far, most of the things that we have tested could also have been detected with parametric tests. Here, we come to the first issue that is difficult to detect with current tests, and that is usually neglected.
 
-Heteroscedasticity means that there is a systematic dependency of the dispersion / variance on another variable in the model. It is not sufficiently appreciated that also binomial or Poisson models can show heteroscedasticity. Basically, it means that the level of over/underdispersion depends on another parameter. Here an example where we create such data:
+Heteroscedasticity means that there is a systematic dependency of the dispersion / variance on another variable in the model. It is not sufficiently appreciated that also binomial or Poisson models can show heteroscedasticity. Basically, it means that the level of over/underdispersion depends on another variable. Here is an example where we create such data:
 
 ```{r}
-testData = createData(sampleSize = 500, intercept = -1.5,  
-                      overdispersion = function(x){return(rnorm(length(x), 
-                                                             sd = 1 * abs(x)))}, 
+set.seed(1)
+testData <- createData(sampleSize = 500, intercept = -1.5,
+                      overdispersion = function(x){return(rnorm(length(x),
+                                                             sd = 1 * abs(x)))},
                       family = poisson(), randomEffectVariance = 0)
-fittedModel <- glm(observedResponse ~ Environment1 , family = "poisson", 
+fittedModel <- glm(observedResponse ~ Environment1, family = "poisson",
                    data = testData)
 
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
@@ -581,83 +571,80 @@ As mentioned above, the equivalent test for categorical predictors (plot functio
 testCategorical(simulationOutput, catPred = ~group)
 ```
 
-Another way to visualize potential heteroscedasticity is to plot the residuals against the model predictors, using the `absoluteDeviation = TRUE`: it switches from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as `2 * abs(res - 0.5)`). 
+Another way to visualize potential heteroscedasticity is to plot the residuals against the model predictors, using the argument `absoluteDeviation = TRUE`: it switches from displaying quantile residuals to their absolute deviation from the mean expectation of 0.5 (calculated as `2 * abs(res - 0.5)`):
 
 ```{r}
-plotResiduals(simulationOutput, form= ~Environment1, absoluteDeviation = TRUE)
+plotResiduals(simulationOutput, form = ~Environment1, absoluteDeviation = TRUE)
 ```
 
-To remove this pattern, you would need to apply a transformation to the data or make the dispersion parameter dependent on a predictor, which can be done in `glmmTMB` with the `dispformula`:
+To remove this pattern, you would need to apply a transformation to the data or make the dispersion parameter dependent on a predictor, which can be done in glmmTMB with the `dispformula`:
+
 ```{r, eval = hasGlmmTMB}
 library(glmmTMB)
-fittedModel2 <- glmmTMB(observedResponse ~ Environment1, 
+fittedModel2 <- glmmTMB(observedResponse ~ Environment1,
                         dispformula = ~Environment1,
-                        family = nbinom2(), 
+                        family = nbinom2(),
                    data = testData)
 simulationOutput2 <- simulateResiduals(fittedModel2)
 plot(simulationOutput2)
-plotResiduals(simulationOutput2, form= ~Environment1, absoluteDeviation = TRUE)
+plotResiduals(simulationOutput2, form = ~Environment1, absoluteDeviation = TRUE)
 ```
-
-
-
 
 ## Detecting missing predictors or wrong functional assumptions
 
-A second test that is typically run for LMs, but not for GL(M)Ms is to plot residuals against the predictors in the model (or potentially predictors that were not in the model) to detect possible misspecifications. Doing this is *highly recommended*. For that purpose, you can retrieve the residuals via
+A second test that is typically run for LMs, but not for GL(M)Ms, is to plot residuals against the predictors in the model (or potentially predictors that were not in the model) to detect possible misspecifications. Doing this is *highly recommended*. For that purpose, you can use `plotResiduals()`, or retrieve the residuals via
 
 ```{r, eval = FALSE}
-simulationOutput$scaledResiduals
+residuals(simulationOutput)
 ```
 
-Note again that the residual values are scaled between 0 and 1. If you plot the residuals against predictors, space or time, the resulting plots should not only show no systematic dependency of those residuals on the covariates, but they should also again be flat for each fixed situation. That means that if you have, for example, a categorical predictor: treatment / control, the distribution of residuals for each predictor alone should be flat as well.
+Note again that the residual values are scaled between 0 and 1. If you plot the residuals against predictors, space or time, the resulting plots should not only show no systematic dependency of those residuals on the covariates, but they should also again be flat for each fixed situation. That means that if you have, for example, a categorical predictor (treatment / control), the distribution of residuals for each level alone should be flat as well.
 
-Here an example with a missing quadratic effect in the model and 2 predictors
+Here is an example with two predictors and a missing quadratic effect in the model:
 
 ```{r}
 set.seed(3)
-testData = createData(sampleSize = 200, intercept = 1, fixedEffects = c(1,2),
-                      overdispersion = 0, family = poisson(), 
+testData <- createData(sampleSize = 200, intercept = 1, fixedEffects = c(1,2),
+                      overdispersion = 0, family = poisson(),
                       quadraticFixedEffects = c(-3,0))
-fittedModel <- glmer(observedResponse ~ Environment1 + Environment2 + (1|group),
+fittedModel <- glmer(observedResponse ~ Environment1 + Environment2 + (1 | group),
                      family = "poisson", data = testData)
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 plot(simulationOutput, quantreg = TRUE)
 ```
 
-It is difficult to see that there is a problem at all in the general plot, but it becomes clear if we plot against the environment
+It is difficult to see that there is a problem at all in the general plot, but it becomes clear if we plot against the predictors:
 
 ```{r}
 par(mfrow = c(1,2))
-plotResiduals(simulationOutput, form = ~ Environment1)
-plotResiduals(simulationOutput, form = ~ Environment2)
+plotResiduals(simulationOutput, form = ~Environment1)
+plotResiduals(simulationOutput, form = ~Environment2)
 ```
 
 ## Residual correlation structures (temporal, spatial, phylogenetic)
 
-If a distance between residuals can be defined (temporal, spatial, phylogenetic), you should check if there is a distance-dependence in the residuals, which would suggest to add a covariance structure (e.g. an AR1, spatial or phylogenetic random effect) to the model.
+If a distance between residuals can be defined (temporal, spatial, phylogenetic), you should check if there is a distance-dependence in the residuals, which would suggest adding a covariance structure (e.g. an AR1, spatial or phylogenetic random effect) to the model.
 
 The three functions to test for this in DHARMa are:
 
 -   `testTemporalAutocorrelation()`, based on the Durbin-Watson test.
 -   `testSpatialAutocorrelation()`, based on Moran's I; can also be used for generic distance functions.
--   `testPhylogeneticAutocorrelation()`, based on Moran's I test from the `Moran.I` function in package `ape`.
+-   `testPhylogeneticAutocorrelation()`, based on Moran's I test from the function `Moran.I()` in the package ape.
 
-Here a short example for the spatial case, see the help of the functions for extended examples.
+Here is a short example for the spatial case; see the help of the functions for extended examples.
 
-```{r, fig.width=4, fig.height=4}
-testData = createData(sampleSize = 100, family = poisson(), 
+```{r, fig.width=6.5, fig.height=4.5, out.width='72%'}
+testData <- createData(sampleSize = 100, family = poisson(),
                       spatialAutocorrelation = 3, numGroups = 1,
                        randomEffectVariance = 0)
-fittedModel <- glm(observedResponse ~ Environment1 , data = testData, 
+fittedModel <- glm(observedResponse ~ Environment1, data = testData,
                    family = poisson() )
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 testSpatialAutocorrelation(simulationOutput = simulationOutput, x = ~x,
-                           y= ~y)
-# plot(simulationOutput)
+                           y = ~y)
 ```
 
-Note that all these tests are most sensitive against homogeneous residual structure, and might miss local and heterogeneous (non-stationary) residual structures. Additional visual checks can be useful.
+Note that all these tests are most sensitive to homogeneous residual structures, and might miss local and heterogeneous (non-stationary) residual structures. Additional visual checks can be useful.
 
 **Models with a covariance structure.** If the model already contains a temporal, spatial or phylogenetic covariance structure, the standard DHARMa residuals are misleading, even if the model is correct:
 
@@ -668,9 +655,9 @@ The current recommendation is to use unconditional simulations and to rotate the
 
 # Case studies and examples
 
-**Note:** More real-world examples can be found on the DHARMa GitHub repository.
+**Note:** More real-world examples can be found in the [DHARMa GitHub repository](https://github.com/florianhartig/DHARMa).
 
-## Budworm example (count-proportion n/k binomial)
+## Budworm example (count proportion, k/n binomial)
 
 This example comes from [Jochen Fruend](https://jochenfruend.wordpress.com/). Measured are the number of parasitized observations, with population density as a covariate:
 
@@ -702,15 +689,15 @@ data = structure(list(N_parasitized = c(226, 689, 481, 960, 1177, 266,
 data$logDensity = log10(data$density.attack+1)
 ```
 
-```{r, fig.height=4, fig.width=4}
-plot(N_parasitized / (N_adult + N_parasitized ) ~ logDensity, 
+```{r, fig.width=5, fig.height=4.5, out.width='56%'}
+plot(N_parasitized / (N_adult + N_parasitized ) ~ logDensity,
      xlab = "Density", ylab = "Proportion infected", data = data)
 ```
 
-Let's fit the data with a regular binomial n/k glm:
+Let's fit the data with a regular binomial k/n GLM:
 
 ```{r}
-mod1 <- glm(cbind(N_parasitized, N_adult) ~ logDensity, data = data, 
+mod1 <- glm(cbind(N_parasitized, N_adult) ~ logDensity, data = data,
             family = binomial)
 simulationOutput <- simulateResiduals(fittedModel = mod1)
 plot(simulationOutput)
@@ -718,48 +705,48 @@ plot(simulationOutput)
 
 We see various signals of overdispersion:
 
--   QQ: s-shaped QQ plot, distribution test (KS) significant
--   QQ: Dispersion test is significant
--   QQ: Outlier test significant
--   Res \~ predicted: Quantile fits are spread out too far
+-   QQ plot: S-shaped, distribution test (KS) is significant
+-   QQ plot: Dispersion test is significant
+-   QQ plot: Outlier test is significant
+-   Residuals vs. predicted: Quantile fits are spread out too far
 
-OK, so let's add overdispersion through an beta-binomial distribution from `glmmTMB` package.
+OK, so let's add overdispersion through a beta-binomial distribution from the package glmmTMB:
 
 ```{r, eval = hasGlmmTMB}
 library(glmmTMB)
-mod2 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity + (1|ID), data = data,
-              family=betabinomial)
+mod2 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity + (1 | ID), data = data,
+              family = betabinomial)
 simulationOutput <- simulateResiduals(fittedModel = mod2)
 plot(simulationOutput)
 ```
 
-The overdispersion looks better, but you can see that the residuals still look a bit irregular (although the tests are not significant). The raw data looks a bit hump-shaped, so we might be tempted to add a quadratic effect.
+The overdispersion looks better, but you can see that the residuals still look a bit irregular (although the tests are not significant). The raw data looks a bit hump-shaped, so we might be tempted to add a quadratic effect:
 
 ```{r, eval = hasGlmmTMB}
 mod3 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity + I(logDensity^2) +
-                (1|ID), data = data, family=betabinomial)
+                (1 | ID), data = data, family = betabinomial)
 simulationOutput <- simulateResiduals(fittedModel = mod3)
 plot(simulationOutput)
 ```
 
-The residuals look perfect now! That being said, we don't have a lot of data, and we have to be sure we're not overfitting. A likelihood ratio test tells us that the quadratic effect is not significantly supported.
+The residuals look perfect now! That being said, we don't have a lot of data, and we have to be sure we're not overfitting. A likelihood ratio test tells us that the quadratic effect is not significantly supported:
 
 ```{r, eval = hasGlmmTMB}
 anova(mod2, mod3)
 ```
 
-Also AIC differences are small, although slightly in favor of model 3:
+The AIC differences are also small, although slightly in favor of model 3:
 
 ```{r, eval = hasGlmmTMB}
-AIC(mod2) 
+AIC(mod2)
 AIC(mod3)
 ```
 
-I guess you could use either Model 2 or 3 - the broader point is: increasing model complexity will nearly always improve the residuals, but according to standard statistical arguments (power, bias-variance trade-off) it's not always advisable to get them perfect, just good enough!
+I guess you could use either model 2 or 3. The broader point is: increasing model complexity will nearly always improve the residuals, but according to standard statistical arguments (power, bias-variance trade-off) it's not always advisable to get them perfect, just good enough!
 
 ## Owl example (count data)
 
-The next example uses the fairly well known Owl dataset which is provided in `glmmTMB` (see `?Owls` for more info about the data). The following shows a sequence of models, all checked with DHARMa. The example is discussed in a talk at ISEC 2018, see slides [here](https://www.slideshare.net/slideshow/mon-c5hartig2493/103596145).
+The next example uses the fairly well-known Owl dataset, which is provided in glmmTMB (see `?Owls` for more info about the data). The following shows a sequence of models, all checked with DHARMa. The example is discussed in a talk at ISEC 2018, see the [slides](https://www.slideshare.net/slideshow/mon-c5hartig2493/103596145).
 
 ```{r, error=TRUE, eval = hasGlmmTMB}
 m1 <- glm(SiblingNegotiation ~ FoodTreatment*SexParent + offset(log(BroodSize)),
@@ -771,96 +758,96 @@ plot(res)
 OK, this is highly overdispersed. Let's add a RE on nest:
 
 ```{r, error=TRUE, eval = hasGlmmTMB}
-m2 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent + 
-                offset(log(BroodSize)) + (1|Nest), data=Owls , family = poisson)
+m2 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent +
+                offset(log(BroodSize)) + (1 | Nest), data = Owls, family = poisson)
 res <- simulateResiduals(m2)
 plot(res)
 ```
 
-Somewhat better, but not good. Move to neg binom, to adjust dispersion, and checking dispersion and residuals against FoodTreatment predictor:
+Somewhat better, but not good. Let's move to a negative binomial to adjust the dispersion, and check dispersion and residuals against the predictor `FoodTreatment`:
 
-```{r, error=TRUE, eval = hasGlmmTMB}
-m3 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent + 
-                offset(log(BroodSize)) + (1|Nest), data=Owls , family = nbinom1)
+```{r, error=TRUE, fig.width=11, eval = hasGlmmTMB}
+m3 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent +
+                offset(log(BroodSize)) + (1 | Nest), data = Owls, family = nbinom1)
 
 res <- simulateResiduals(m3, plot = TRUE)
 par(mfrow = c(1,2))
 testDispersion(res)
-plotResiduals(res, form = ~ FoodTreatment)
+plotResiduals(res, form = ~FoodTreatment)
 ```
 
 We see underdispersion now. In a model with variable dispersion, this is often the signal that some other distributional assumptions are violated. Let's check for zero-inflation:
 
-```{r, fig.height=4, fig.width=4, eval = hasGlmmTMB}
+```{r, fig.width=6.5, fig.height=4.5, out.width='72%', eval = hasGlmmTMB}
 testZeroInflation(res)
 ```
 
-The test shows more zeros than expected under the model. Fitting a zero-inflated model:
+The test shows more zeros than expected under the model. Let's fit a zero-inflated model:
 
 ```{r, error=TRUE, eval = hasGlmmTMB}
-m4 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent + 
-                offset(log(BroodSize)) + (1|Nest), 
-              ziformula = ~ FoodTreatment + SexParent,  data=Owls, 
+m4 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent +
+                offset(log(BroodSize)) + (1 | Nest),
+              ziformula = ~ FoodTreatment + SexParent,  data = Owls,
               family = nbinom1)
 
 res <- simulateResiduals(m4, plot = TRUE)
 ```
 
-```{r, error=TRUE, fig.width=7, eval = hasGlmmTMB}
+```{r, error=TRUE, fig.width=11, eval = hasGlmmTMB}
 par(mfrow = c(1,3))
-plotResiduals(res, form = ~ FoodTreatment)
+plotResiduals(res, form = ~FoodTreatment)
 testDispersion(res)
 testZeroInflation(res)
 ```
 
-This looks a lot better. Trying a slightly different model specification, adding a dispersion model as well:
+This looks a lot better. Let's try a slightly different model specification, adding a dispersion model as well:
 
 ```{r, error=TRUE, eval = hasGlmmTMB}
-m5 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent + 
-                offset(log(BroodSize)) + (1|Nest), 
-              dispformula = ~ FoodTreatment + SexParent , 
-              ziformula = ~ FoodTreatment + SexParent,  data = Owls, 
+m5 <- glmmTMB(SiblingNegotiation ~ FoodTreatment*SexParent +
+                offset(log(BroodSize)) + (1 | Nest),
+              dispformula = ~ FoodTreatment + SexParent,
+              ziformula = ~ FoodTreatment + SexParent,  data = Owls,
               family = nbinom1)
 
 res <- simulateResiduals(m5, plot = TRUE)
 ```
 
-```{r, error=TRUE, fig.width=7, eval = hasGlmmTMB}
+```{r, error=TRUE, fig.width=11, eval = hasGlmmTMB}
 par(mfrow = c(1,3))
-plotResiduals(res, form = ~ FoodTreatment)
+plotResiduals(res, form = ~FoodTreatment)
 testDispersion(res)
 testZeroInflation(res)
 ```
 
-but that does not seem to make things better.
+This does not seem to make things better.
 
-Both models would be acceptable in terms of their fit to the data. Which one should you prefer? This is not a question for residual checks. Residual checks tell you which models can be rejected with the data. Which of the typically many acceptable models you should fit must be decided by your scientific question, and/or possibly by model selection methods. In doubt, I would tend towards the simpler model though.
+Both models would be acceptable in terms of their fit to the data. Which one should you prefer? This is not a question for residual checks. Residual checks tell you which models can be rejected with the data. Which of the typically many acceptable models you should fit must be decided by your scientific question, and/or possibly by model selection methods. When in doubt, I would tend towards the simpler model though.
 
 # Notes on particular data types
 
 ## Poisson data
 
-The main concern in Poisson data is dispersion. See comments in the section on the dispersion test, in particular regarding the advantage of conditional simulations in this case. To address overdispersion, I would recommend to prefer the negative binomial model over observation-level random effects, because this model will be easier to test in DHARMa and its dispersion can be easier modeled, e.g. with glmmTMB. The third option would be quasi models, which have shorter runtime but otherwise offer few advantages. Note also that quasi models cannot be tested with DHARMa.
+The main concern in Poisson data is dispersion. See [Recognizing over/underdispersion](#recognizing-overunderdispersion), in particular regarding the advantage of conditional simulations in this case. To address overdispersion, I would recommend preferring the negative binomial model over observation-level random effects, because this model will be easier to test in DHARMa and its dispersion can be modeled more easily, e.g. with glmmTMB. The third option would be quasi models, which have shorter runtime but otherwise offer few advantages. Note also that quasi models cannot be tested with DHARMa.
 
-Once dispersion is adjusted, you should check for heteroscedasticity (via standard plot, also against all predictors), and for zero-inflation. As noted, zero-inflation tests are often negative, and rather show up as underdispersion. Work through the owl example above.
+Once dispersion is adjusted, you should check for heteroscedasticity (via standard plot, also against all predictors), and for zero-inflation. As noted, zero-inflation tests are often negative, and rather show up as underdispersion. Work through the [owl example](#owl-example-count-data).
 
 ## Proportional data
 
-Proportional data expressed as percentage or fractions of a whole, i.e. non-count-based proportions, is often modeled with beta regressions. Those can be tested with DHARMa. Note that beta regressions are often 0 or 1 inflated. Both should be tested with testZeroInflation or testGeneric.
+Proportional data expressed as percentages or fractions of a whole, i.e. non-count-based proportions, are often modeled with beta regressions. Those can be tested with DHARMa. Note that beta regressions are often 0 or 1 inflated. Both should be tested with `testZeroInflation()` or `testGeneric()`.
 
-Note: discrete proportions, i.e. count-based proportions, of the type k/n should NOT be modeled with the beta regression. Use the binomial (see below).
+Note: discrete proportions, i.e. count-based proportions, of the type k/n should NOT be modeled with the beta regression. Use the binomial (see [Binomial data](#binomial-data)).
 
 ## Binomial data
 
-Binomial data behave slightly different depending on whether we have a 0/1 response (Bernoulli) or a k/n response (true binomial).
+Binomial data behave slightly differently depending on whether we have a 0/1 response (Bernoulli) or a k/n response (true binomial).
 
-A k/n response, in particular when n is large, will behave similar to the Poisson, in that it approaches a normal distribution with fixed dispersion for large n and becomes more asymmetric at its borders (for k = 0 or n). You should check for dispersion and consider a beta-binomial in cases of overdispersion.
+A k/n response, in particular when n is large, will behave similarly to the Poisson, in that it approaches a normal distribution with fixed dispersion for large n and becomes more asymmetric at its borders (for k = 0 or n). You should check for dispersion and consider a beta-binomial in cases of overdispersion.
 
 Things are a bit different for the 0/1 response. Let's look at the residuals of a clearly misspecified binomial model (missing predictor) with 0/1 response data.
 
 ```{r}
-testData = createData(sampleSize = 500, overdispersion = 0, fixedEffects = 5, 
-                      family = binomial(), randomEffectVariance = 3, 
+testData <- createData(sampleSize = 500, overdispersion = 0, fixedEffects = 5,
+                      family = binomial(), randomEffectVariance = 3,
                       numGroups = 25)
 
 fittedModel <- glm(observedResponse ~ 1, family = "binomial", data = testData)
@@ -868,39 +855,39 @@ fittedModel <- glm(observedResponse ~ 1, family = "binomial", data = testData)
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 ```
 
-If you would do the same with a binomial k/n response or count data, such a misspecification would produce overdispersion (try it out). For the 0/1 response we see neither dispersion problems nor a misfit in the general res \~ predicted plot.
+If you did the same with a binomial k/n response or count data, such a misspecification would produce overdispersion (try it out). For the 0/1 response we see neither dispersion problems nor a misfit in the general plot of residuals vs. predicted values:
 
 ```{r}
 plot(simulationOutput, asFactor = TRUE)
 ```
 
-Even though the misfit is clearly visible if we plot the residuals against the missing predictor.
+The misfit is, however, clearly visible if we plot the residuals against the missing predictor:
 
-```{r, fig.width=4, fig.height=4}
-plotResiduals(simulationOutput, form = ~ Environment1, quantreg = TRUE)
+```{r, fig.width=6.5, fig.height=4.5, out.width='72%'}
+plotResiduals(simulationOutput, form = ~Environment1, quantreg = TRUE)
 ```
 
-However, we can see the overdispersion arising from the misfit if we group our residuals, which basically transforms the 0/1 response to a k/n response.
+We can also see the overdispersion arising from the misfit if we group our residuals, which basically transforms the 0/1 response to a k/n response.
 
-To show this, let's look at the dispersion test for the same model, once ungrouped (left), and grouped according to the variable group which was in the data (right).
+To show this, let's look at the dispersion test for the same model, once ungrouped (left), and grouped according to the variable `group`, which was in the data (right):
 
-```{r}
+```{r, fig.width=11}
 par(mfrow = c(1,2))
 testDispersion(simulationOutput)
 
-simulationOutput2 = recalculateResiduals(simulationOutput, group = ~group)
+simulationOutput2 <- recalculateResiduals(simulationOutput, group = ~group)
 testDispersion(simulationOutput2)
 ```
 
 In general, you can group according to any variable that you like, including continuous variables or space. However, some variables make more sense than others. To understand this, consider a simulation where we create binomial data with true probabilities p, drawn from a uniform distribution:
 
 ```{r}
-n = 1000
-p = runif(n, 0.1, 0.9) # true probabilities
-obs = rbinom(n, 1, p)
+n <- 1000
+p <- runif(n, 0.1, 0.9) # true probabilities
+obs <- rbinom(n, 1, p)
 ```
 
-The important thing to note here is that `rbinom(n, 1, p)` will generate an identical overall distribution as `rbinom(n, 1, mean(p))`. What that means: a misfit of the prediction will not show up unless they are wrong in the overall mean. Consequently, if we fit:
+The important thing to note here is that `rbinom(n, 1, p)` will generate the same overall distribution as `rbinom(n, 1, mean(p))`. This means that a misfit of the predictions will not show up unless they are wrong in the overall mean. Consequently, if we fit:
 
 ```{r}
 fit <- glm(obs ~ 1, family = "binomial") # wrong model, assumes equal probabilities
@@ -908,85 +895,83 @@ library(DHARMa)
 res <- simulateResiduals(fit, plot = TRUE) # nothing to see
 ```
 
-We see no misfit, and neither do we see a misfit when we group the data points randomly, as the mean of a random group is still fit well by the overall mean.
+We see no misfit, and neither do we see a misfit when we group the data points randomly, as the mean of a random group is still fit well by the overall mean:
 
 ```{r}
-grouping = rep(1:100, each = 10)
+grouping <- rep(1:100, each = 10)
 res2 <- recalculateResiduals(res, group = grouping)
-plot(res2) 
+plot(res2)
 ```
 
-However, we see the misfit / overdispersion if we aggregate according to something that is correlated to the misfit. For our example, let's just group according to the true means:
+However, we see the misfit / overdispersion if we aggregate according to something that is correlated with the misfit. For our example, let's just group according to the true means:
 
 ```{r}
-grouping = cut(p, breaks = quantile(p, seq(0,1,0.02)))
+grouping <- cut(p, breaks = quantile(p, seq(0,1,0.02)))
 res3 <- recalculateResiduals(res, group = grouping)
 plot(res3)
 ```
 
 In this case, the groups have a different mean than the fitted grand mean, and the misfit shows up in the residuals. Thus, what we are looking for in the grouping is variables that may correlate with the misfit.
 
-If you don't have a natural grouping variable, you can introduce arbitrary grouping variables, e.g. via discretizing a predictor or the predicted response (usually preferable), and grouping according to that, or via discretizing space (e.g. group observation in spatial blocks). The pattern appears only, however, if the grouping variable correlates with the model error. Consider the following example:
-
-We create data and fit a model with a missing predictor (Environment2):
+If you don't have a natural grouping variable, you can introduce arbitrary grouping variables, e.g. via discretizing a predictor or the predicted response (usually preferable), and grouping according to that, or via discretizing space (e.g. grouping observations in spatial blocks). The pattern appears only, however, if the grouping variable correlates with the model error. As an example, we create data and fit a model with a missing predictor (Environment2):
 
 ```{r}
 set.seed(123)
 
-testData = createData(sampleSize = 500, overdispersion = 0, 
-                      fixedEffects = c(0,3), family = binomial(), 
+testData <- createData(sampleSize = 500, overdispersion = 0,
+                      fixedEffects = c(0,3), family = binomial(),
                       randomEffectVariance = 3, numGroups = 50)
 ```
 
-Apparently, no problem with the residuals for the misfitted model:
+Apparently, there is no problem with the residuals of the misspecified model:
 
 ```{r}
-fittedModel <- glm(observedResponse ~ Environment1, family = "binomial", 
+fittedModel <- glm(observedResponse ~ Environment1, family = "binomial",
                    data = testData)
 res <- simulateResiduals(fittedModel = fittedModel)
 plot(res)
 ```
 
-1.  Grouping according to the RE produces overdispersion because RE is missing in the first model:
+1.  Grouping according to the RE produces overdispersion because the RE is missing in the model:
 
 ```{r}
-res2 = recalculateResiduals(res , group = ~group)
+res2 <- recalculateResiduals(res, group = ~group)
 plot(res2)
 ```
 
 2.  Grouping according to a random factor does not produce an effect. In this respect, the model has correct dispersion:
 
 ```{r}
-grouping = as.factor(sample.int(50, 500, replace = TRUE))
+grouping <- as.factor(sample.int(50, 500, replace = TRUE))
 
-res2 = recalculateResiduals(res , group = grouping)
+res2 <- recalculateResiduals(res, group = grouping)
 plot(res2)
 ```
 
 3.  Grouping according to the predicted values doesn't create a pattern:
 
 ```{r}
-x = predict(fittedModel)
-grouping = cut(x, breaks = quantile(x, seq(0,1,0.02)))
-res2 = recalculateResiduals(res , group = grouping)
+x <- predict(fittedModel)
+grouping <- cut(x, breaks = quantile(x, seq(0,1,0.02)))
+res2 <- recalculateResiduals(res, group = grouping)
 plot(res2)
 ```
 
-4.  Grouping according to the missing variable creates pattern, because in relation to this variable, the model is overdispersed:
+4.  Grouping according to the missing variable creates a pattern, because in relation to this variable, the model is overdispersed:
 
 ```{r}
-x = testData$Environment2
-grouping = cut(x, breaks = quantile(x, seq(0,1,0.02)))
-res2 = recalculateResiduals(res , group = grouping)
+x <- testData$Environment2
+grouping <- cut(x, breaks = quantile(x, seq(0,1,0.02)))
+res2 <- recalculateResiduals(res, group = grouping)
 plot(res2)
 ```
 
 5.  Grouping according to space does not create a pattern, because there is no missing spatial predictor:
 
 ```{r}
-x = testData$x
-grouping = cut(x, breaks = quantile(x, seq(0,1,0.02)))
-res3 = recalculateResiduals(res , group = grouping)
+x <- testData$x
+grouping <- cut(x, breaks = quantile(x, seq(0,1,0.02)))
+res3 <- recalculateResiduals(res, group = grouping)
 plot(res3)
 ```
 
