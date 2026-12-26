@@ -70,14 +70,14 @@ DHARMa.ecdf <- function (x)
 #'
 #' For these models, residuals calculated from unconditional simulations will include the specified covariance structure, which will trigger e.g. temporal autocorrelation tests and can inflate type I errors of other tests. The idea of the rotation is to rotate the residual space according to the covariance structure of the fitted model, such that the rotated residuals are uncorrelated, and for linear Gaussian models independent (provided the fitted model is correct).
 #'
-#' The rotation must use the covariance of the simulations, i.e. residuals should be simulated unconditionally (`simulateREs = "unconditional"` in [simulateResiduals]). Observed and simulated data are both multiplied by \eqn{L^{-1}}, where \eqn{L} is the lower Cholesky factor of the covariance matrix, before the quantile residuals are calculated. There are two options for the covariance matrix:
+#' The rotation must use the covariance of the simulations, i.e. residuals should be simulated unconditionally (`simulateREs = "unconditional"` in [simulateResiduals]; not needed for `mgcv::bam` models with AR1 errors and `mmrm` models, whose simulations always contain the correlated errors). Observed and simulated data are both multiplied by \eqn{L^{-1}}, where \eqn{L} is the lower Cholesky factor of the covariance matrix, before the quantile residuals are calculated. There are two options for the covariance matrix:
 #'
-#' * The covariance of the response implied by the fitted model. For `glmmTMB` models, it is calculated by [getResponseCovariance] (`rotation = "fitted"` in [simulateResiduals]). Note that for non-Gaussian models, the covariance of the random effects on the link scale (e.g. from `VarCorr()`) is not the covariance of the response and over-corrects.
+#' * The covariance of the response implied by the fitted model. For `glmmTMB` models, `mgcv::bam` models with AR1 errors and `mmrm` models, it is calculated by [getResponseCovariance] (`rotation = "fitted"` in [simulateResiduals]). Note that for non-Gaussian models, the covariance of the random effects on the link scale (e.g. from `VarCorr()`) is not the covariance of the response and over-corrects.
 #' * `"estimated"`: the covariance is estimated from the observed data together with the simulations. Because observed and simulated data enter the estimate symmetrically, the rotated observation is exchangeable with the rotated simulations if the model is correct, so the residuals are uniform for any number of simulations (in earlier DHARMa versions, the estimate used only the simulations, which made the residuals too wide unless the number of simulations was much larger than the number of observations). The precision of the estimated covariance, and thus how well the rotation removes the correlation, still depends on the number of simulations relative to the number of observations; with fewer than 5 simulations per observation, DHARMa shows a message. Estimating the covariance may be slow for many observations.
 #'
 #' The rows and columns of a covariance matrix must be in the order of the residuals. Because \eqn{L} is triangular, a rotated residual is a combination of its observation and the observations before it in the data. For spatial and phylogenetic data, which have no natural order, the individual rotated residuals therefore depend on the row order of the data (they are uncorrelated for any order). [testDispersion] uses the unrotated simulations and observations and is therefore not affected by the rotation.
 #'
-#' For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance (fitted, or estimated from simulations with the fitted parameters) was estimated from the same data: the fitted correlation parameters absorb the correlation at short lags (e.g. lag 1 for an AR1 model), and the fitted variances and fixed effects fix the spread and mean of the rotated residuals. For correct Gaussian AR1 models, temporal autocorrelation and uniformity tests rejected rarely in simulations (0-2 % at the 5 % level), so a non-significant result says little. For non-Gaussian responses, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated; for correct Poisson AR1 models, the temporal autocorrelation test rejected in 5-9 % of the data sets with fitted parameters and in 16 % with known parameters, instead of 5 % in simulations (see [Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). Tests are therefore only approximately valid. See [testTemporalAutocorrelation] for a practical example and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance (fitted, or estimated from simulations with the fitted parameters) was estimated from the same data: the fitted correlation parameters absorb the correlation at short lags (e.g. lag 1 for an AR1 model), and the fitted variances and fixed effects fix the spread and mean of the rotated residuals. For correct Gaussian AR1 models, temporal autocorrelation and uniformity tests rejected rarely in simulations (0-2 % at the 5 % level), so a non-significant result says little. For non-Gaussian responses, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated; for correct Poisson AR1 models, the temporal autocorrelation test with rotation = "fitted" rejected in up to 26 % of the data sets in simulations with small counts, instead of 5 % (see [getResponseCovariance]). Tests are therefore only approximately valid; for phylogenetic Poisson models with small counts, [testUniformity] on rotated residuals rejected correct models much more often than nominal in simulations (see [getResponseCovariance]). See [testTemporalAutocorrelation] for a practical example and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' The rotation corresponds to the "normalized" residuals of `nlme::gls()` models (`residuals(fit, type = "normalized")`; see also `nlme::Variogram()` and `nlme::ACF()` with `resType = "normalized"`).
 #'
@@ -112,6 +112,14 @@ getQuantile <- function(simulations, observed, integerResponse,
 
   n = length(observed)
   if(nrow(simulations) != n) stop("DHARMa::getquantile: wrong dimension of simulations")
+  # the rotation mixes observations: NA observations are left out, with their rows of the covariance
+  if(!is.null(rotation) && anyNA(observed)){
+    ok = !is.na(observed)
+    if(length(dim(rotation)) == 2 && all(dim(rotation) == n)) rotation = rotation[ok, ok]
+    res = rep(NA_real_, n)
+    res[ok] = getQuantile(simulations[ok, , drop = FALSE], observed[ok], integerResponse, method, rotation)
+    return(res)
+  }
   nSim = ncol(simulations)
 
 
@@ -294,7 +302,9 @@ ensurePredictor <- function(simulationOutput,
 #'
 #' Evaluates a predictor for plotResiduals, recalculateResiduals, testCategorical, testQuantiles, testTemporalAutocorrelation and testSpatialAutocorrelation, and checks that it matches the residuals.
 #'
-#' A formula (e.g. ~x or ~log(x)) is evaluated in the data used to fit the model; other objects in the formula are taken from the environment of the formula. The data rows are taken in the order of the residuals, and rows that the model removed because of NAs are dropped. For models fitted without data argument, variables that are not in the model frame are taken from the environment of the formula, and an error is given if the model removed rows because of NAs.
+#' A formula (e.g. ~x or ~log(x)) is evaluated in the data used to fit the model; other objects in the formula are taken from the environment of the formula. The data rows are taken in the order of the residuals, and rows that the model removed because of NAs are dropped. For models fitted without data argument, variables that are not in the model frame are taken from the environment of the formula, and an error is given if the model removed rows because of NAs. For mmrm models, which sort the rows, a formula with vectors from outside the data of the model (one value per observation or more) causes an error.
+#'
+#' A vector with one value per row of the data used to fit the model is reduced to the rows used in the fit (matched by row names, with a message). If tests or plots omitted observations with NA residuals, their values are dropped.
 #'
 #' For residuals grouped by [recalculateResiduals], a formula or a vector with one value per observation is aggregated per group, in the order of the grouped residuals. Values that are constant within groups are kept; numeric values that vary within groups are averaged (with a message); other values that vary within groups cause an error. Observations without group (NA) are dropped. A vector with one value per group is used as given, in the order of groupLevels, also if there is only one observation per group.
 #'
@@ -306,6 +316,11 @@ ensurePredictor <- function(simulationOutput,
 getPredictor <- function(simulationOutput, predictor, name = "predictor"){
 
   if(is.null(predictor)) return(NULL)
+  # observations with NA residuals were omitted, see omitNA(); vectors without them are used as given
+  if(!is.null(simulationOutput$full)){
+    if(!inherits(predictor, "formula") && length(predictor) == length(simulationOutput$scaledResiduals)) return(predictor)
+    return(getPredictor(simulationOutput$full, predictor, name)[!is.na(simulationOutput$full$scaledResiduals)])
+  }
   original = if(is.null(simulationOutput$original)) simulationOutput else simulationOutput$original
   isFormula = inherits(predictor, "formula")
 
@@ -313,15 +328,19 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
     expr = predictor[[2]]
     if(is.call(expr) && deparse(expr[[1]]) %in% c("+", "*", ":", if(name != "sel") "|")) stop("DHARMa: a formula ", name, " must contain exactly one variable or expression, e.g. ~x, ~log(x) or ~I(a + b).",
       if(name == "group") " To group by combinations of several variables, use e.g. ~interaction(a, b)." else " To plot residuals against several predictors (~a + b) or within groups (~x | g), use plotResiduals().", call. = FALSE)
-    advice = paste0(" Please provide ", name, " as a vector in the order of the residuals, e.g. data$x instead of ~x.")
+    advice = paste0(" Please provide ", name, " as a vector in the order of the residuals", if(inherits(original$fittedModel, "mmrm")) " (as in model.frame() of the model)." else ", e.g. data$x instead of ~x.")
     if(is.null(original$fittedModel)) stop("DHARMa: a formula ", name, " needs the fitted model, which objects created with createDHARMa() do not contain.", advice, call. = FALSE) # #612
     data = tryCatch(getModelData(original$fittedModel, all.vars(expr)), error = function(e) stop("DHARMa: unable to get the data used to fit the model (", conditionMessage(e), ").", advice, call. = FALSE))
     env = environment(predictor)
     predictor = tryCatch(eval(expr, data, env), error = function(e) stop("DHARMa: unable to evaluate the formula predictor (", conditionMessage(e), ").", advice, call. = FALSE))
+    # #358: mmrm sorts the rows, so vectors that are not in the data of the model cannot be matched
+    if(inherits(original$fittedModel, "mmrm") && any(rapply(mget(setdiff(all.vars(expr), names(data)), envir = env, ifnotfound = list(NULL), inherits = TRUE), length) >= original$nObs)) stop("DHARMa: ", name, " given as formula contains variables that are not in the data of the model. mmrm sorts the rows, so they cannot be matched. Add them to the data of the model.", advice, call. = FALSE)
     if(!inherits(original$fittedModel, c("brmsfit", "inla")) && is.null(getCall(original$fittedModel)$data) && NROW(predictor) > original$nObs) stop("DHARMa: the model has no stored data, so ", name, " given as formula is taken from the environment of the formula, and rows removed in the fit (e.g. because of NAs) cannot be dropped. Fit the model with the data argument, or provide ", name, " as a vector without these rows.", call. = FALSE)
     # matrix-valued terms: one column (e.g. scale(x)) as vector, several columns (e.g. poly(x, 2)) as the untransformed variable
     if(is.matrix(predictor)) predictor = if(ncol(predictor) == 1) as.vector(predictor) else eval(as.name(all.vars(expr)[1]), data, env)
     # fixes #640 (formula results of the wrong length gave NA predictors after grouping)
+    # other values, e.g. 0/1 or a factor, would be used as row indices
+    if(name == "sel" && !is.logical(predictor)) stop("DHARMa: the formula sel returned ", class(predictor)[1], " values. A formula for sel must return TRUE or FALSE for each observation, e.g. ~x > 0.", call. = FALSE)
     if(NROW(predictor) != original$nObs) stop("DHARMa: the formula ", name, " returned ", NROW(predictor), " values, but the model has ", original$nObs, " observations.",
       if(name == "sel") " A formula for sel must return TRUE or FALSE for each observation, e.g. ~x > 0." else " Objects in the formula that are not in the data of the model must have one value per observation.", call. = FALSE)
   }
@@ -329,6 +348,28 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
   # fixes #359 (aggregate predictors of grouped residuals)
   nRes = length(simulationOutput$scaledResiduals)
   if(is.character(predictor) && length(predictor) == 1 && nRes > 1) stop("DHARMa: ", name, " given as a character string (e.g. \"x\") is not supported. Use a formula (e.g. ~x) or a vector (e.g. data$x).", call. = FALSE) # #612
+  # vectors with one value per row of the data used to fit the model: only the rows of the fit, as for formulas
+  if(!isFormula && !is.null(original$fittedModel) && !length(predictor) %in% c(nRes, original$nObs)){
+    data = tryCatch(getModelData(original$fittedModel, allRows = TRUE), error = function(e) NULL)
+    if(!is.null(data) && nrow(data) == length(predictor)){
+      frame = getModelFrame(original$fittedModel)
+      rows = match(rownames(frame), rownames(data))
+      # not if the data were sorted after the fit (the order of the vector is unknown), also if only the rows with NAs moved
+      removed = attr(frame, "na.action")
+      allRows = rows
+      if(!is.null(names(removed))){
+        allRows = integer(length(rows) + length(removed))
+        allRows[removed] = match(names(removed), rownames(data))
+        allRows[-removed] = rows
+      }
+      # rows with NA in subset are called "NA", "NA.1", ... in the model frame; their order, as that of rows removed by subset, cannot be checked
+      noMatch = setdiff(names(removed), rownames(data))
+      if(!anyNA(rows) && all(grepl("^NA(\\.[0-9]+)?$", noMatch)) && !is.unsorted(allRows, na.rm = TRUE)){
+        message("DHARMa: ", name, " has one value per row of the data; the rows not used in the fit (", length(predictor) - length(rows), " of ", length(predictor), ") are omitted.")
+        predictor = predictor[rows]
+      }
+    }
+  }
   # vectors with one value per grouped residual are kept (getPredictor() is also applied to its own output, e.g. in testQuantiles)
   if(!is.null(simulationOutput$original) && (isFormula || (length(predictor) == original$nObs && length(predictor) != nRes))){
     group = factor(simulationOutput$group)[simulationOutput$sel]
@@ -344,6 +385,31 @@ getPredictor <- function(simulationOutput, predictor, name = "predictor"){
 
   if(length(predictor) != nRes) stop("DHARMa: residuals and ", name, " do not have the same length. The issue is possibly that you have NAs in your ", name, " that were removed during the model fit. Remove the NA values from your ", name, ", or use formula syntax (e.g. ~x) to handle NAs automatically. After recalculateResiduals(), vectors need one value per observation or per group (in the order of simulationOutput$groupLevels).")
   return(predictor)
+}
+
+# rows and columns of a distance matrix that belong to the residuals, see getPredictor()
+getPredictorMatrix <- function(simulationOutput, x, name){
+  if(length(dim(x)) != 2 || nrow(x) != ncol(x)) stop("DHARMa: ", name, " must be a square matrix.")
+  i = tryCatch(getPredictor(simulationOutput, factor(seq_len(nrow(x))), name),
+               error = function(e) stop("DHARMa: ", name, " needs one row and column per residual (for grouped residuals: per group) or per row of the data.", call. = FALSE))
+  i = as.integer(as.character(i))
+  x[i, i, drop = FALSE]
+}
+
+# fixes #88: with na.action = na.exclude, fitted values, residuals and simulations are padded with NA to the rows of the data.
+# Marking the removed rows as "omit" gives the same model fitted with na.omit; the fit itself is identical.
+unpadModel <- function(fittedModel){
+  unpad = function(x){
+    if(inherits(attr(x, "na.action"), "exclude")) class(attr(x, "na.action")) = "omit"
+    x
+  }
+  if(isS4(fittedModel)){
+    if(!is.null(attr(fittedModel, "frame"))) fittedModel@frame = unpad(fittedModel@frame)
+  } else if(is.list(fittedModel)) {
+    if(inherits(fittedModel[["na.action"]], "exclude")) class(fittedModel[["na.action"]]) = "omit"
+    for(i in c("model", "frame")) if(is.data.frame(fittedModel[[i]])) fittedModel[[i]] = unpad(fittedModel[[i]])
+  }
+  fittedModel
 }
 
 # model frame of a fitted model; phyloglm has none: response and columns of the design matrix, with the terms of the formula
@@ -387,6 +453,18 @@ checkBinomialMatrixWeights <- function(fittedModel){
   if(isBinomialFamily(fittedModel) && is.matrix(model.frame(fittedModel)[[1]]) && hasWeights(fittedModel)){
     stop("DHARMa: binomial models with a cbind(successes, failures) response and additional prior weights are not supported, because observed and simulated responses would be on different scales. Use a proportion response with the number of trials as weights, or a cbind() response without weights.")
   }
+}
+
+
+#' Stop for observations with 0 trials or prior weight 0
+#'
+#' These observations contain no information, and their residuals would be random (#325). nobs() of glm and gam does not count them; other model classes keep them, except for spaMM, which removes rows with 0 trials. In these other classes, prior weights of 0 are only detected in binomial lme4, glmmTMB and spaMM models.
+#'
+#' @param fittedModel a fitted model
+#' @keywords internal
+checkZeroTrials <- function(fittedModel){
+  trials = if(inherits(fittedModel, "brmsfit")) brms::standata(fittedModel)$trials else getTrials(fittedModel)
+  if(nobs(fittedModel) < length(getObservedResponse(fittedModel)) || 0 %in% trials) stop("DHARMa: observations with prior weight 0 (in binomial models: 0 trials) are not supported, because they contain no information about the model. Please remove them from your data and refit your model. If your data contain no such observations, please file an issue under https://github.com/florianhartig/DHARMa/issues")
 }
 
 

@@ -18,6 +18,8 @@
 #'
 getRandomState <- function(seed = NULL){
 
+  force(seed) # before the state is recorded, because seed can be drawn from it, e.g. sample.int()
+
   # better to explicitly access the global RS?
   # current = get(".Random.seed", .GlobalEnv, ifnotfound = NULL)
 

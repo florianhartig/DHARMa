@@ -93,12 +93,107 @@ test_that("gam/bam with offsets supplied via the offset argument (#572)", {
 })
 
 
-test_that("bam with AR1 errors (rho) gives a message (#664)", {
+test_that("bam with AR1 errors (rho) (#664, #671)", {
   set.seed(1)
-  testData = data.frame(x = runif(100))
-  testData$y = testData$x + as.numeric(arima.sim(list(ar = 0.5), 100))
-  expect_message(getSimulations(mgcv::bam(y ~ s(x), rho = 0.5, data = testData), nsim = 2), "AR1 errors")
-  expect_no_message(getSimulations(mgcv::bam(y ~ s(x), data = testData), nsim = 2, mgcViz = FALSE))
+  testData = data.frame(x = runif(100), start = rep(1:50, 2) == 1, w = runif(100, 0.5, 2))
+  testData$y = testData$x + as.numeric(replicate(2, arima.sim(list(ar = 0.7), 50))) / sqrt(testData$w)
+  r = 0.7
+  fit = mgcv::bam(y ~ s(x), rho = r, AR.start = start, weights = w, data = testData)
+
+  # covariance: rotating with it gives the standardized AR1 residuals of mgcv; simulations have this covariance
+  V = getResponseCovariance(fit)
+  expect_equal(forwardsolve(t(chol(V)), testData$y - fitted(fit)) * sqrt(fit$sig2), fit$std.rsd, ignore_attr = TRUE)
+  expect_equal(V[50, 51], 0)
+  sims = getSimulations(fit, nsim = 20000)
+  expect_lt(max(abs(cov(t(sims)) - V)) / max(V), 0.05)
+  expect_equal(rowMeans(sims), as.vector(fitted(fit)), tolerance = 0.05)
+
+  # the refit uses the rho and AR.start of the fit, also if the variable was changed
+  r = 0.1
+  refit = getRefit(fit, testData$y)
+  expect_equal(refit$AR1.rho, 0.7)
+  expect_equal(refit$std.rsd, fit$std.rsd)
+
+  # message without rotation; with rotation, no message or warning and no autocorrelation
+  expect_message(res <- simulateResiduals(fit), "rotation = \"fitted\"")
+  expect_lt(testTemporalAutocorrelation(res, time = 1:100, plot = FALSE)$p.value, 0.001)
+  expect_silent(res <- simulateResiduals(fit, rotation = "fitted"))
+  expect_gt(testTemporalAutocorrelation(res, time = 1:100, plot = FALSE)$p.value, 0.01)
+  expect_silent(recalculateResiduals(res, group = rep(1:50, each = 2), rotation = "fitted"))
+
+  # other models
+  noAR = mgcv::bam(y ~ s(x), data = testData)
+  expect_no_message(getSimulations(noAR, nsim = 2, mgcViz = FALSE))
+  expect_error(getResponseCovariance(noAR), "AR1 errors")
+  testData$count = rpois(100, 2)
+  r = 0.5
+  fitPoisson = mgcv::bam(count ~ s(x), family = poisson, rho = r, discrete = TRUE, data = testData)
+  expect_message(getSimulations(fitPoisson, nsim = 2, mgcViz = FALSE), "only simulated for Gaussian")
+  r = 0.1
+  expect_equal(getRefit(fitPoisson, testData$count)$AR1.rho, 0.5)
+})
+
+
+test_that("mmrm models (#358)", {
+  skip_if_not_installed("mmrm")
+  set.seed(1)
+  testData = expand.grid(visit = factor(1:4), id = factor(1:40))
+  testData$time = as.numeric(testData$visit)
+  testData$group = factor(ifelse(as.integer(testData$id) > 20, "A", "B"))
+  testData$x = rnorm(160)
+  testData$w = runif(160, 0.5, 2)
+  testData$y = testData$x + rep(rnorm(40), each = 4) + rnorm(160)
+  testData$y[testData$time > 1 & runif(160) < 0.15] = NA # missing visits
+  testData = testData[sample(160), ] # mmrm sorts the rows
+
+  fits = list(us = mmrm::mmrm(y ~ x + visit + us(visit | id), data = testData),
+              groups = mmrm::mmrm(y ~ x + visit + ar1h(visit | group / id), data = testData, weights = testData$w),
+              sp_exp = mmrm::mmrm(y ~ x + sp_exp(time | id), data = testData, weights = testData$w),
+              sp_gau = mmrm::mmrm(y ~ x + sp_gau(time, w | id), data = testData),
+              inFunction = (function(d, ct) mmrm::mmrm(y ~ x + visit + us(visit | id), data = d, control = ct))(testData, mmrm::mmrm_control(method = "Kenward-Roger")))
+  for(fit in fits){
+    # covariance: rotating with it gives the normalized residuals of mmrm; simulations have this covariance
+    V = getResponseCovariance(fit)
+    expect_equal(forwardsolve(t(chol(V)), residuals(fit)), residuals(fit, type = "normalized"), ignore_attr = TRUE)
+    sims = getSimulations(fit, nsim = 20000)
+    expect_lt(max(abs(cov(t(sims)) - V)) / max(V), 0.06)
+    expect_equal(rowMeans(sims), as.vector(fitted(fit)), tolerance = 0.05)
+    # refit to the observed response, with the same weights
+    refit = getRefit(fit, getObservedResponse(fit))
+    expect_equal(coef(refit), coef(fit), tolerance = 1e-4)
+    expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(fit)))
+  }
+
+  # message without rotation; with rotation, no message or warning
+  expect_message(res <- simulateResiduals(fits$us), "rotation = \"fitted\"")
+  expect_equal(res$nObs, sum(!is.na(testData$y)))
+  expect_lt(testTemporalAutocorrelation(res, time = seq_len(res$nObs), plot = FALSE)$p.value, 0.001)
+  expect_silent(res <- simulateResiduals(fits$us, rotation = "fitted"))
+  expect_gt(testTemporalAutocorrelation(res, time = seq_len(res$nObs), plot = FALSE)$p.value, 0.01)
+  expect_silent(recalculateResiduals(res, group = ~id, rotation = "fitted"))
+
+  # formula predictors are in the order of the residuals
+  sorted = testData[order(testData$id, testData$visit), ]
+  expect_equal(getPredictor(res, ~x), sorted$x[!is.na(sorted$y)], ignore_attr = TRUE)
+  expect_equal(do.call(nlme::getData, list(fits$us), envir = baseenv()), getData(fits$us)) # #676
+  # vectors with one value per row of the data: only if the data are in the order of the residuals (#134)
+  expect_error(getPredictor(res, testData$x), "do not have the same length")
+  resSorted = simulateResiduals(mmrm::mmrm(y ~ x + visit + us(visit | id), data = sorted), n = 5, rotation = "fitted")
+  expect_message(expect_equal(getPredictor(resSorted, sorted$x), sorted$x[!is.na(sorted$y)]), "one value per row")
+  noData = with(testData, mmrm::mmrm(y ~ x + visit + us(visit | id)))
+  res = simulateResiduals(noData, n = 5, rotation = "fitted")
+  expect_equal(getPredictor(res, ~x), sorted$x[!is.na(sorted$y)], ignore_attr = TRUE)
+  expect_error(getPredictor(res, ~testData$w), "mmrm sorts the rows")
+  subjects = data.frame(id = factor(1:40), age = 1:40, a = 0, b = 0, c = 0) # not one value per observation
+  expect_equal(getPredictor(res, ~subjects$age[match(id, subjects$id)]), as.integer(sorted$id)[!is.na(sorted$y)])
+  complete = testData[!is.na(testData$y), ]
+  res = simulateResiduals(mmrm::mmrm(y ~ x + visit + cs(visit | id), data = complete), n = 5, rotation = "fitted")
+  expect_error(getPredictor(res, ~complete$x), "mmrm sorts the rows")
+  expect_error(testDispersion(res, type = "PearsonChisq", plot = FALSE), "degrees of freedom")
+  expect_s3_class(simulateResiduals(fits$us, n = 5, refit = TRUE), "DHARMa")
+  # refits do not repeat the message on dropped visit levels
+  threeVisits = suppressMessages(mmrm::mmrm(y ~ x + us(visit | id), data = testData[testData$time < 4, ]))
+  expect_silent(getRefit(threeVisits, getObservedResponse(threeVisits)))
 })
 
 
@@ -407,6 +502,7 @@ test_that("getData works for brms models with a data expression (#621)", {
   testData = createData(sampleSize = 100, family = poisson())
   m = brms::brm(observedResponse ~ Environment1, data = testData[testData$Environment1 > 0, ], family = poisson, empty = TRUE)
   expect_equal(getData(m), testData[testData$Environment1 > 0, ])
+  expect_equal(do.call(nlme::getData, list(m), envir = baseenv()), getData(m)) # #676
   fitBrms = function(formula, data) brms::brm(formula, data = data, family = poisson, empty = TRUE)
   m = fitBrms(observedResponse ~ Environment1, testData)
   expect_error(getData(m), "cannot locate the original data")
@@ -426,10 +522,62 @@ test_that("brms: unsupported models, weights and draws give clear messages (#612
   expect_error(checkModel(brms::brm(brms::bf(brms::mvbind(y1, y2) ~ x) + brms::set_rescor(TRUE), data = d, empty = TRUE)), "multivariate")
   # empty models: the checks run before posterior_predict(), which then fails
   m = brms::brm(y | weights(w) ~ x, family = poisson, data = d, empty = TRUE)
-  expect_error(expect_warning(getSimulations(m, nsim = 2), "prior weights"))
+  expect_warning(expect_error(getSimulations(m, nsim = 2)), "prior weights")
   m = brms::brm(y ~ x, family = poisson, data = d, empty = TRUE)
   expect_error(getSimulations(m, nsim = 2, draw_ids = 1:2), "draw_ids and ndraws cannot be passed")
   expect_error(getSimulations(m, nsim = 2, ndraws = 2), "draw_ids and ndraws cannot be passed")
+})
+
+test_that("brms: censored observations are imputed from the model (#687)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  set.seed(1)
+  n = 400
+  # all censoring types in one data set, with random limits
+  createCensored = function(y, limit, width) {
+    d = data.frame(y = y, y2 = y, c = "none")
+    type = rep(c("right", "left", "interval", "none"), length.out = n)
+    right = type == "right" & y > limit
+    left = type == "left" & y <= limit
+    d$c[right] = "right"; d$c[left] = "left"
+    d$y[right | left] = limit[right | left]
+    interval = type == "interval" & y > 0
+    d$c[interval] = "interval"
+    d$y2[interval] = ceiling(y[interval] / width) * width
+    d$y[interval] = d$y2[interval] - width
+    d
+  }
+  # empty models with the true model instead of posterior draws
+  check = function(d, family, rTrue) {
+    m = brms::brm(y | cens(c, y2) ~ 1, data = d, family = family, empty = TRUE)
+    local_mocked_bindings(ndraws = function(...) 1000, .package = "brms",
+                          posterior_predict = function(object, draw_ids, ...) matrix(rTrue(n * length(draw_ids)), ncol = n))
+    sim = getSimulations(m, nsim = 250)
+    expect_error(getSimulations(m, nsim = 250, type = "refit"), "censored responses")
+    expect_message(obs <- imputeCensored(m, d$y), paste(sum(d$c != "none"), "of", n, "observations are censored"))
+    expect_equal(obs[d$c == "none"], d$y[d$c == "none"])
+    expect_true(all(obs[d$c == "right"] > d$y[d$c == "right"]))
+    expect_true(all(obs[d$c == "left"] <= d$y[d$c == "left"]))
+    interval = d$c == "interval"
+    expect_true(all(obs[interval] > d$y[interval] & obs[interval] <= d$y2[interval]))
+    pValues = function(obs) {
+      res = createDHARMa(sim, obs, rep(mean(sim), n))
+      c(testUniformity(res, plot = FALSE)$p.value, testDispersion(res, plot = FALSE)$p.value)
+    }
+    expect_lt(min(pValues(d$y)), 0.01)
+    expect_gt(min(pValues(obs)), 0.05)
+  }
+  check(createCensored(rnorm(n), rnorm(n), 2), gaussian(), rnorm)
+  check(createCensored(rpois(n, 3), rpois(n, 3), 4), poisson(), function(k) rpois(k, 3))
+
+  # no simulation in the censoring region: bound of the region
+  sim = matrix(c(1:9, NA), 10, 3)
+  expect_equal(imputeFromRegion(c(20, 0, 5), sim, c(20, -Inf, 5), c(Inf, 0, 5.5), 1:2), c(21, 0, 5))
+
+  d = data.frame(y = rnorm(20), c = rep(c("none", "right"), 10), t = 1:20)
+  expect_error(checkModel(brms::brm(y | cens(c) ~ 1 + ar(t), data = d, empty = TRUE)), "autocorrelation terms")
+  m = brms::brm(y ~ 1, data = d, empty = TRUE)
+  expect_error(simulateLRT(m, m), "brms models are not supported")
 })
 
 test_that("gam: prior weights warning only if the simulations ignore them (#672)", {

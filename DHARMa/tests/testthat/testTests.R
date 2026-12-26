@@ -308,13 +308,26 @@ test_that("testOutliers", {
   tiesNA = suppressMessages(createDHARMa(simsNA, obs / 2, fittedPredictedResponse = rep(1.5, 200), method = "traditional"))
   expect_false(is.na(testOutliers(tiesNA, plot = F, nBoot = 10)$p.value))
 
-  # bootstrap expectation without resampling bias: for continuous responses and
-  # nBoot = nSim, each row has exactly 2 outliers among the nSim simulations; rescaled
-  # to nSim + 1 values, the expectation is exactly 2 / (nSim + 1) (#653)
+  # bootstrap expectation without resampling bias: for continuous responses, each row has exactly
+  # 2 outliers among the nSim + 1 observed and simulated values (#653)
   cont = createDHARMa(matrix(rnorm(200 * 50), 200), rnorm(200), fittedPredictedResponse = rep(0, 200))
   x = testOutliers(cont, type = "bootstrap", nBoot = 50, plot = F)
-  expect_equal(as.numeric(sub(".*expected: ([^ ]+) .*", "\\1", names(x$estimate))), 2 / 51)
+  expect_equal(as.numeric(sub(".*expected: ([^ ]+) .*", "\\1", names(x$estimate))), (2 - unname(x$estimate)) / 50)
 
+  # one outlier is not significant if many simulations also have one (ties were lost)
+  sims = matrix(rnorm(20 * 100), 20)
+  one = suppressMessages(createDHARMa(sims, c(10, rowMeans(sims)[-1])))
+  x = testOutliers(one, type = "bootstrap", alternative = "greater", plot = F)
+  expect_equal(unname(x$statistic), 1)
+  expect_gt(x$p.value, 0.1)
+})
+
+test_that("testDispersion is not significant if observed and many simulated data contain no events", {
+  set.seed(123)
+  sims = matrix(rbinom(100 * 250, 1, 0.01), 100)
+  noEvents = createDHARMa(sims, rep(0, 100), fittedPredictedResponse = rep(0.01, 100), integerResponse = TRUE)
+  expect_gt(mean(colSums(sims) == 0), 0.2)
+  expect_gt(testDispersion(noEvents, plot = FALSE)$p.value, 0.4)
 })
 
 
@@ -447,6 +460,9 @@ test_that("formula predictors: transformations, grouped residuals, model order (
   gv = rnorm(10)
   expect_error(testQuantiles(resGroup, predictor = ~gv, plot = FALSE), "returned 10 values")
   expect_error(recalculateResiduals(simulationOutput, sel = ~which(Environment1 > 0)), "TRUE or FALSE")
+  # one value per observation, but not logical: must not be used as row indices
+  expect_error(recalculateResiduals(simulationOutput, sel = ~as.numeric(Environment1 > 0)), "numeric values.*TRUE or FALSE")
+  expect_error(recalculateResiduals(simulationOutput, sel = ~f), "factor values.*TRUE or FALSE")
   expect_error(testQuantiles(simulationOutput, predictor = ~Environment1 | group, plot = FALSE), "within groups")
   expect_error(recalculateResiduals(simulationOutput, group = ~group + f), "interaction")
   expect_error(recalculateResiduals(simulationOutput, sel = rep(FALSE, 100)), "number of residuals < 2")
@@ -563,6 +579,15 @@ test_that("input checks and clear errors (#612)", {
   expect_error(testTemporalAutocorrelation(res, time = NULL), "please provide time")
   expect_error(testTemporalAutocorrelation(res, time = as.character(1:100), plot = FALSE), "alphabetical")
   expect_error(testTemporalAutocorrelation(res, time = replace(1:100, 50, NA), plot = FALSE), "NA values")
+  expect_error(testTemporalAutocorrelation(res, time = factor(as.character(1:100)), plot = FALSE), "levels are numbers in alphabetical order")
+  for(lev in list(1:100, 100:1)) expect_equal(testTemporalAutocorrelation(res, time = factor(1:100, levels = lev), plot = FALSE)$p.value,
+                                              testTemporalAutocorrelation(res, time = 1:100, plot = FALSE)$p.value)
+  expect_error(testSpatialAutocorrelation(res, x = testData$x, y = factor(testData$y), plot = FALSE), "y is a factor")
+  for(first in c(1, 1.1, 2001)) expect_equal(testSpatialAutocorrelation(res, x = factor(rep(first + 0:9, 10)), y = rep(1:10, each = 10), plot = FALSE)$p.value,
+                                             testSpatialAutocorrelation(res, x = rep(1:10, 10), y = rep(1:10, each = 10), plot = FALSE)$p.value)
+  expect_error(testGeneric(res, summary = "mean", plot = FALSE), "must be a function")
+  expect_error(testGeneric(res, summary = range, plot = FALSE), "must return one number")
+  expect_error(testGeneric(res, summary = function(x) if(identical(x, res$observedResponse)) 1 else range(x), plot = FALSE), "must return one number")
   expect_error(testSpatialAutocorrelation(res, x = replace(testData$x, 50, NA), y = testData$y, plot = FALSE), "NA values")
   expect_equal(testSpatialAutocorrelation(res, distMat = dist(cbind(testData$x, testData$y)), plot = FALSE)$p.value,
                testSpatialAutocorrelation(res, distMat = as.matrix(dist(cbind(testData$x, testData$y))), plot = FALSE)$p.value)
@@ -607,7 +632,7 @@ test_that("simulateLRT: failed refits are removed with a warning, all failed sto
   })
   expect_warning(res <- simulateLRT(m0, m1, n = 12, plot = FALSE), "4 of 12 refits failed.*refit failed")
   expect_equal(sum(is.na(res$simulatedLR)), 4)
-  expect_equal(res$p.value, mean(res$simulatedLR[!is.na(res$simulatedLR)] >= res$observedLRT))
+  expect_equal(res$p.value, (sum(res$simulatedLR[!is.na(res$simulatedLR)] >= res$observedLRT) + 1) / 9) # 8 successful refits
   expect_false(is.na(res$p.value))
 
   local_mocked_bindings(getRefit = function(object, newresp, ...) stop("refit failed"))
@@ -656,4 +681,93 @@ test_that("testQuantiles with rank = TRUE and a predictor with few distinct valu
   msg = capture.output(out <- testQuantiles(res, predictor = z, plot = FALSE), type = "message")
   expect_false(any(grepl("qgam", msg)))
   expect_false(is.na(out$p.value))
+})
+
+test_that("getP gives the exact Monte Carlo p-value (b + 1) / (nSim + 1)", {
+  simulated = 1:9
+  expect_equal(DHARMa:::getP(simulated, 10, "greater"), 1/10)
+  expect_equal(DHARMa:::getP(simulated, 10, "less"), 1)
+  expect_equal(DHARMa:::getP(simulated, 10, "two.sided"), 2/10)
+  expect_equal(DHARMa:::getP(simulated, 5, "greater"), 6/10) # ties count as at least as extreme
+  expect_equal(DHARMa:::getP(simulated, 5, "two.sided"), 1)
+  expect_true(is.na(DHARMa:::getP(numeric(0), 5, "two.sided")))
+  # under H0 (continuous statistic), the rejection rate at alpha = 0.05 is at most 0.05 (b / nSim gave 2/30)
+  set.seed(123)
+  p = replicate(4000, {x = rnorm(30); DHARMa:::getP(x[-1], x[1], "greater")})
+  expect_lte(mean(p <= 0.05), 0.05 + 2 * sqrt(0.05 * 0.95 / 4000))
+  expect_true(all(p > 0))
+})
+
+test_that("tests and plots omit observations with NA residuals, with a message (#134)", {
+  set.seed(1)
+  n = 60
+  mu = exp(1 + rnorm(n) / 3)
+  sims = replicate(50, rpois(n, mu))
+  y = rpois(n, mu)
+  y[c(2, 10, 30)] = NA
+  ok = !is.na(y)
+  d = data.frame(x = runif(n), y = runif(n), time = sample(n), cat = factor(rep(1:3, 20)))
+  res = createDHARMa(sims, y, mu)
+  expect_message(testDispersion(res, plot = FALSE), "3 of 60 observations have no residual")
+  complete = res # the same residuals without the NA observations
+  complete$nObs = sum(ok)
+  complete$simulatedResponse = sims[ok, ]
+  for(i in c("scaledResiduals", "observedResponse", "fittedPredictedResponse")) complete[[i]] = res[[i]][ok]
+  dist = as.matrix(dist(d[, c("x", "y")]))
+  tree = ape::rcoal(n)
+
+  tests = function(res, d, dist, tree) list(
+    testUniformity(res, plot = FALSE)$p.value, testDispersion(res, plot = FALSE)$p.value, testZeroInflation(res, plot = FALSE)$p.value,
+    testOutliers(res, plot = FALSE)$p.value, {set.seed(1); testOutliers(res, type = "bootstrap", nBoot = 20, plot = FALSE)$p.value},
+    testQuantiles(res, plot = FALSE)$p.value, testQuantiles(res, d$x, plot = FALSE)$p.value,
+    testCategorical(res, d$cat, plot = FALSE)$uniformity$p.value, testTemporalAutocorrelation(res, d$time, plot = FALSE)$p.value,
+    testSpatialAutocorrelation(res, d$x, d$y, plot = FALSE)$p.value, testSpatialAutocorrelation(res, distMat = dist, plot = FALSE)$p.value,
+    testPhylogeneticAutocorrelation(res, tree)$p.value)
+  expected = tests(complete, d[ok, ], dist[ok, ok], ape::drop.tip(tree, which(!ok)))
+  expect_false(anyNA(unlist(expected)))
+  expect_equal(tests(res, d, dist, tree), expected)
+  expect_equal(tests(res, d[ok, ], dist[ok, ok], ape::drop.tip(tree, which(!ok))), expected) # predictors without the omitted observations
+
+  # one message, also for plots with several tests
+  for(f in list(plot, testResiduals, function(x) plotResiduals(x, d$x), function(x) testSpatialAutocorrelation(x, d$x, d$y)))
+    expect_equal(sum(grepl("have no residual", capture_messages(f(res)))), 1)
+
+  # NA in the group variable of plotResiduals() is not reported as missing residual
+  d$h = rep(c("a", "b", NA), 20)
+  d$resp = rpois(n, 5)
+  expect_no_message(plotResiduals(simulateResiduals(glm(resp ~ x, family = poisson, data = d), n = 50), ~ x | h == "a", quantreg = FALSE), message = "have no residual")
+})
+
+test_that("predictors can have one value per row of the data (#134)", {
+  set.seed(1)
+  d = createData(sampleSize = 100, family = poisson())
+  d$z = runif(100)
+  d$Environment1[c(5, 20)] = NA
+  d = d[sample(100), ] # row names differ from positions
+  res = simulateResiduals(glm(observedResponse ~ Environment1, family = poisson, data = d, subset = x > 0.1), n = 50)
+  expect_message(testQuantiles(res, d$z, plot = FALSE), "one value per row of the data")
+  expect_identical(getPredictor(res, d$z), getPredictor(res, ~z))
+  expect_identical(getPredictor(res, d$group), getPredictor(res, ~group))
+  expect_equal(residuals(recalculateResiduals(res, group = d$group)), residuals(recalculateResiduals(res, group = ~group)))
+  dist = as.matrix(dist(d[, c("x", "y")]))
+  expect_equal(testSpatialAutocorrelation(res, distMat = dist, plot = FALSE)$p.value, testSpatialAutocorrelation(res, ~x, ~y, plot = FALSE)$p.value)
+  expect_error(testSpatialAutocorrelation(res, distMat = cbind(dist, dist), plot = FALSE), "must be a square matrix")
+  expect_error(testSpatialAutocorrelation(res, distMat = dist[1:50, 1:50], plot = FALSE), "one row and column per residual")
+
+  # NA in the subset variable
+  res = simulateResiduals(glm(observedResponse ~ x, family = poisson, data = d, subset = Environment1 > -0.5), n = 50)
+  expect_identical(getPredictor(res, d$z), getPredictor(res, ~z))
+
+  # data sorted after the fit: the order of the vector is unknown
+  dSorted = d
+  res = simulateResiduals(lm(log(observedResponse + 1) ~ Environment1, data = dSorted), n = 50)
+  dSorted = dSorted[order(dSorted$z), ]
+  expect_error(testQuantiles(res, d$z, plot = FALSE), "do not have the same length")
+  d = d[order(d$Environment1), ]
+  d = dSorted = d[order(is.na(d$Environment1), decreasing = TRUE), ]
+  res = simulateResiduals(lm(log(observedResponse + 1) ~ Environment1, data = dSorted), n = 50)
+  dSorted = dSorted[order(dSorted$Environment1), ] # only the rows with NAs move
+  expect_error(testQuantiles(res, d$z, plot = FALSE), "do not have the same length")
+  dSorted = rbind(d[-1, ], new = d[2, ]) # a row with NA replaced by another row
+  expect_error(testQuantiles(res, d$z, plot = FALSE), "do not have the same length")
 })

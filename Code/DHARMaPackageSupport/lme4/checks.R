@@ -108,11 +108,9 @@ datNA = dat
 datNA$Environment1[1:10] = NA
 mNA = glmer(observedResponse ~ Environment1 + (1|group), family = poisson, data = datNA)
 stopifnot(interfaceOk(checkInterface(mNA)), length(simulateResiduals(mNA)$scaledResiduals) == 190)
-# with na.exclude, simulate.merMod fails (#88, #134)
+# na.exclude gives the same residuals as na.omit
 mNA2 = update(mNA, na.action = na.exclude)
-o = outcome(simulateResiduals(mNA2))
-print(o)
-stopifnot(is_outcome(o, "error", "TRUE/FALSE"))
+stopifnot(all.equal(residuals(simulateResiduals(mNA2)), residuals(simulateResiduals(mNA))))
 
 # Order of residuals ----
 

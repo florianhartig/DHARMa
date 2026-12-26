@@ -31,13 +31,15 @@
 #' @export
 testResiduals <- function(simulationOutput, plot = TRUE){
 
+  data.name = deparse(substitute(simulationOutput))
+  if(inherits(simulationOutput, "DHARMa")) simulationOutput = omitNA(simulationOutput)
   opar = par(mfrow = c(1,3))
   on.exit(par(opar))
   out = list()
   out$uniformity = testUniformity(simulationOutput, plot = plot)
   out$dispersion = testDispersion(simulationOutput, plot = plot)
   out$outliers = testOutliers(simulationOutput, plot = plot)
-  for(i in names(out)) out[[i]]$data.name = deparse(substitute(simulationOutput))
+  for(i in names(out)) out[[i]]$data.name = data.name
 
   #print(out) # do we need it?
   return(out)
@@ -113,7 +115,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' ## Predictor and missing values
 #'
-#' Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), but then you need to remove rows that were excluded by the model due to NAs by hand. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument `form` in [plotResiduals]. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use [testCategorical].
+#' Predictor can be a formula (e.g. predictor = ~predictor), in which case NAs are handled automatically (recommended). Predictor can also be a variable in your environment (e.g. predictor = data$predictor), with one value per residual or, for models whose data DHARMa can access, one value per row of the data, in the order of the data at the time of the fit (rows not used in the fit are then omitted, with a message). For mmrm and GLMMadaptive models, use a formula: these packages can sort the rows, so that a vector in the order of the data is matched to the wrong observations. A formula must contain exactly one variable or expression, e.g. ~x or ~log(x); transformations such as log() are applied, and objects that are not in the data used to fit the model (e.g. k in ~log(x + k)) are taken from the environment of the formula. To plot residuals against several predictors or by group, see the argument `form` in [plotResiduals]. Predictor must be numeric or an ordered factor (used in the order of its levels); for categorical predictors, use [testCategorical].
 #'
 #' NA or non-finite residuals and NA predictor values are omitted from the test; infinite predictor values are omitted if rank = FALSE and get the lowest or highest rank if rank = TRUE.
 #'
@@ -136,7 +138,10 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
   data.name = deparse(substitute(simulationOutput))
   if(!is.numeric(quantiles) || anyNA(quantiles) || any(quantiles <= 0 | quantiles >= 1) || anyDuplicated(quantiles)) stop("DHARMa::testQuantiles: quantiles must be distinct values between 0 and 1.")
 
-  if(inherits(predictor, "formula")) predictor = getPredictor(ensureDHARMa(simulationOutput, convert = TRUE), predictor)
+  if(inherits(predictor, "formula")){
+    simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
+    predictor = getPredictor(simulationOutput, predictor)
+  }
 
   if(is.ordered(predictor)) predictor = as.numeric(predictor)
   else if(is.factor(predictor) || is.character(predictor) || is.logical(predictor)) stop("DHARMa::testQuantiles: quantile regressions require a numeric predictor or an ordered factor. For categorical predictors, use testCategorical().")
@@ -157,6 +162,9 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
     # p-values from a calibrated test instead of the qgam summaries, fixes #185 (too many rejections under H0)
     pval = quantileScoreTest(dat$res, dat$pred, quantiles)
 
+    # fixes #619 (qgam draws random numbers; user's random state restored)
+    randomState = getRandomState(123)
+    on.exit(randomState$restoreCurrent())
     quantileFits <- list()
     predictions = data.frame(pred = sort(dat$pred))
     predictions = cbind(predictions, matrix(ncol = 2 * length(quantiles),
@@ -298,7 +306,9 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 #'
 #' The binomial test considers that under the null hypothesis that the model is correct (i.e. observations and simulations come from the same distribution), the probability that a given observation is higher (lower) than all simulations is 1/(nSim + 1), so that the number of outliers is binomially distributed. This expectation is exact for continuous responses, for PIT residuals (also of discrete responses, because ties are broken at random, see [getQuantile]), and for integer-valued responses with method = "traditional" (because of the randomization of integer values). It does not hold for method = "traditional" with discrete non-integer responses (duplicate non-integer values in the simulations), because observations tied with the smallest or largest simulations are not counted as outliers, so that the binomial test finds too few outliers. For fitted models (and refit = TRUE), the expectation is approximate, and the test is usually slightly conservative. If only few outliers are expected (nObs * 2/(nSim + 1) below about 2, e.g. nObs = 200 with nSim = 250), the two-sided binomial test is conservative and has little power, also for a correct model with known parameters.
 #'
-#' For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations. Because the null distribution is estimated from the simulations, the bootstrap test rejects slightly too often for small nSim (e.g. in up to 10% instead of 5% of the cases under H0 with nSim = 50 and nBoot = 50), so it should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). Because of the high runtime, type = "default" does not use it when nObs > 500.
+#' For this reason, the testOutliers function implements an alternative procedure that uses the bootstrap to generate a simulation-based expectation for the outliers: each of nBoot simulations is treated as observed data and compared with the remaining nSim - 1 simulations and the observed data, so that observed and simulated data are treated alike. It should be used with reasonably high values of nSim and nBoot (I recommend at least 1000 for both). If only few outliers are expected (see above), it is conservative and can have much less power than the binomial test. Because of the high runtime, type = "default" does not use it when nObs > 500.
+#'
+#' The bootstrap uses a fixed random seed and restores the random state of the session, so repeated calls give the same result. To see the Monte Carlo error, repeat [simulateResiduals] with different seeds.
 #'
 #' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 #'
@@ -325,6 +335,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
   simulationOutput = ensureDHARMa(simulationOutput, convert = "Model")
 
   simResp = if(isTRUE(simulationOutput$refit)) simulationOutput$refittedResiduals else simulationOutput$simulatedResponse
+  obsResp = if(isTRUE(simulationOutput$refit)) simulationOutput$fittedResiduals else simulationOutput$observedResponse
 
   # the binomial expectation is exact except for traditional residuals with duplicated
   # non-integer simulated values, which getQuantile() does not randomize (#653)
@@ -385,18 +396,21 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 
     frequBoot <- rep(NA, nBoot)
 
+    # randomization of discrete responses with a fixed seed, user's random state restored (#619)
+    # not 123, which would repeat the random numbers of simulations created after set.seed(123)
+    randomState = getRandomState(619)
+    on.exit(randomState$restoreCurrent())
     for (i in 1:nBoot){
 
-      # simulation i against the other nSim - 1 simulations; resampling nSim of them
-      # with replacement overestimated the outlier frequency under H0 (#653)
+      # simulation i against the other nSim - 1 simulations and the observed data, i.e. against
+      # nSim values, as for the observed data; resampling the simulations with replacement
+      # overestimated the outlier frequency under H0 (#653)
       # messages about duplicated values were already shown when the residuals were created
-      residuals <- suppressMessages(getQuantile(simulations = simResp[, -i, drop = FALSE],
+      residuals <- suppressMessages(getQuantile(simulations = cbind(simResp[, -i], obsResp),
                                                 observed = simResp[,i],
                                                 integerResponse = resInteger,
                                                 method = resMethod))
-
-      # rescaled from the expectation with nSim - 1 simulations to nSim simulations (#653)
-      frequBoot[i] = mean(isOutlier(residuals, nSim - 1, margin)) * nSim / (nSim + 1)
+      frequBoot[i] = mean(isOutlier(residuals, nSim, margin))
     }
     # simulations with NA values (e.g. failed refits) give no bootstrap value
     frequBoot = frequBoot[!is.na(frequBoot)]
@@ -446,7 +460,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 #' This function tests if there are problems in a res ~ group structure. It performs two tests: test for within-group uniformity, and test for between-group homogeneity of variances.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param catPred a categorical predictor, one value per residual (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. catPred = ~group, NAs are handled automatically (recommended).
+#' @param catPred a categorical predictor, one value per residual (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. catPred = ~group, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles].
 #' @param quantiles the quantiles at which horizontal reference lines are drawn in the plot.
 #' @param plot if TRUE, the function will create an additional plot.
 #' @param smoothScatter if TRUE, individual residuals are not plotted, only the boxplot and the outliers. This makes sense when the number of residuals is very large. Default NULL chooses TRUE for nObs > 10000, and FALSE otherwise.
@@ -565,9 +579,9 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' **Important:** for either refit = TRUE or FALSE, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). Conditional simulations are the default; compared with unconditional simulations, they substantially increase the power and sensitivity of the dispersion test (for details see [simulateResiduals] and the DHARMa vignette). For mixed models, type = "partialRefit" usually has more power than either (see below).
 #'
-#' If refit = FALSE, the function uses [testGeneric] to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see [getFittedResponse]), i.e. for binomial models with more than one trial, the expected number of successes; and the mean simulated value of each observation (for the simulated residuals, the mean of the other simulations). The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
+#' If refit = FALSE, the function uses [testGeneric] to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see [getFittedResponse]), i.e. for binomial models with more than one trial, the expected number of successes; and the mean of the observed and all simulated values of each observation. The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 #'
-#' For mixed models, fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, the observed residuals would contain more random-effect variance than the simulated ones, and correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations with lme4, glmmTMB, spaMM and mgcv models (for lme4 with up to 1000 groups), false positive rates were at or below the nominal level. The test is, however, often conservative for mixed models (p-values of correctly specified models tend to be too large, e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups; an exception were negative binomial GLMMs) and therefore has less power than type = "partialRefit" (recommended for a more powerful test), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. With rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1) and many groups (e.g. 1000 or more), correctly specified models can still be flagged as overdispersed; in this case, use type = "partialRefit", except for binary data with very few observations per group (see below). For models without random effects, the mean of the simulations is approximately equal to the fitted values, and results change only slightly.
+#' For mixed models, fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, the observed residuals would contain more random-effect variance than the simulated ones, and correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations with lme4, glmmTMB, spaMM and mgcv models (without zero-inflation; for lme4 with up to 1000 groups), false positive rates were at or below the nominal level. The test is, however, often conservative for mixed models (p-values of correctly specified models tend to be too large, e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups; an exception were negative binomial GLMMs) and therefore has less power than type = "partialRefit" (recommended for a more powerful test), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. glmmTMB models with random effects in `ziformula` and many groups, in particular small ones, are often flagged as underdispersed even if they are correct; use `alternative = "greater"` to test them for overdispersion. With rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1) and many groups (e.g. 1000 or more), correctly specified models can still be flagged as overdispersed; in this case, use type = "partialRefit", except for binary data with very few observations per group (see below). For models without random effects, the mean of the simulations is approximately equal to the fitted values, and results change only slightly.
 #'
 #' **Simulation-based dispersion test with partial refits (type == "partialRefit")**
 #'
@@ -587,7 +601,7 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' @note With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see [simulateResiduals]). This changes the results of the dispersion tests for mixed models.
 #'
-#' With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
+#' With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the average of fittedPredictedResponse and the mean of the observed and simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
 #'
 #' @author Florian Hartig
 #' @references Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalized linear mixed-effects models: a methods comparison and practical guide for ecologists. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.
@@ -609,12 +623,11 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
 
     if(type == "DHARMa" && simulationOutput$refit == FALSE){
 
-      # fixes #663 (centre between fitted values and the mean of the simulations, which are conditional on the shrunk REs of mixed models)
+      # fixes #663 (centre between fitted values and the mean of the data, because the simulations are conditional on the shrunk REs of mixed models)
+      # the mean is taken over observed and simulated data, so that observed and simulated data are treated alike and ties are kept (otherwise false positives for rare events or many observations)
       sim = simulationOutput$simulatedResponse
-      fitted = (simulationOutput$fittedPredictedResponse + rowMeans(sim)) / 2
+      fitted = (simulationOutput$fittedPredictedResponse + rowMeans(cbind(simulationOutput$observedResponse, sim), na.rm = TRUE)) / 2
       expectedVar = sd(sim)^2
-      # centres each simulation at (fitted + mean of the other simulations) / 2; a simulation included in the mean would deflate its residual and inflate the statistic by about 1/nSim
-      simulationOutput$simulatedResponse = sim + (sim - rowMeans(sim)) / (2 * (ncol(sim) - 1))
       spread <- function(x) var(x - fitted) / expectedVar
       out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via variance of residuals fitted vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
       out$data.name = data.name
@@ -652,7 +665,7 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
       class(out) = "htest"
 
       if(plot == TRUE) {
-        xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", out$p.value, sep ="")
+        xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", signif(out$p.value, 3), sep ="")
 
         hist(expected, xlim = range(expected, observed, na.rm=TRUE ), col = "lightgrey", main = "", xlab = xLabel, breaks = 20, cex.main = 1)
         abline(v = observed, lwd= 2, col = "red")
@@ -673,9 +686,12 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
     if(!alternative == "greater" & class(model)[1] %in% c("lmerMod", "lmerModLmerTest", "glmerMod", "bam", "glmmTMB", "HLfit", "MixMod")) {
       message("Note that the Chi2 test on Pearson residuals is biased for MIXED models towards underdispersion. Tests with alternative = two.sided or less are therefore not reliable. If you have random effects in your model, we recommend to test only with alternative = 'greater', i.e. test for overdispersion, or else use the DHARMa default tests. See help for details.")}
 
-    rp <- getPearsonResiduals(model)
+    rp <- getPearsonResiduals(unpadModel(model))
+    # df.residual() of these models counts rows with 0 trials; gamm()$gam is no glm
+    if(inherits(model, c("merMod", "glmmTMB")) || all(c("gam", "glm") %in% class(model))) checkZeroTrials(model)
 
     rdf <- df.residual(model)
+    if(is.null(rdf)) stop("DHARMa::testDispersion: type = 'PearsonChisq' needs the residual degrees of freedom, which models of class ", class(model)[1], " do not provide. Use type = 'DHARMa' instead.")
     Pearson.chisq <- sum(rp^2)
     prat <- Pearson.chisq/rdf
     if(alternative == "greater") pval <- pchisq(Pearson.chisq, df=rdf, lower.tail=FALSE)
@@ -763,13 +779,15 @@ testZeroInflation <- function(simulationOutput, ...){
 #' This function tests if a user-defined summary differs when applied to simulated / observed data.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param summary a function that can be applied to simulated / observed data. See examples below.
+#' @param summary a function that can be applied to simulated / observed data and returns one number. Observations with missing residuals are removed before summary is applied. See examples below.
 #' @param alternative a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" compared to the simulated null hypothesis.
 #' @param plot whether to plot the simulated summary.
 #' @param methodName name of the test (will be used in plot).
 #' @param interpretation optional character vector shown in the plot title: interpretation of a significant result (p < 0.05) with the observed summary larger / smaller than the simulated mean, and of a non-significant result (length 3), or of a significant and a non-significant result (length 2). Default: "Observed larger than simulated", "Observed smaller than simulated", "No deviation from simulations".
 #'
 #' @details This function applies a user-defined summary to the simulated / observed data of a DHARMa object and compares the observed summary with the distribution of the simulated summaries; the reported statistic is the ratio of the observed summary to the mean simulated summary.
+#'
+#' The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries that are >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). The observed summary is thus counted as one of the nSim + 1 values, so that the p-value is never 0. If observed and simulated data are exchangeable (correct model with known parameters), the type I error rate is at most the nominal level; for fitted models, this holds only approximately. With few simulations, p < 0.05 cannot be reached: this needs at least 20 simulations for one-sided and 40 for two-sided tests.
 #'
 #' The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary (x - predictions), as done in [testDispersion].
 #'
@@ -792,9 +810,14 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 
   alternative <- match.arg(alternative)
 
+  # otherwise, e.g. summary = "mean" would call base::summary() for the observed data
+  if(!is.function(summary)) stop("DHARMa::testGeneric: summary must be a function, e.g. summary = mean.")
   observed = summary(simulationOutput$observedResponse)
 
   simulated = apply(simulationOutput$simulatedResponse, 2, summary)
+
+  values = c(observed, simulated)
+  if(length(observed) != 1 || length(values) != ncol(simulationOutput$simulatedResponse) + 1 || !(is.numeric(values) || is.logical(values))) stop("DHARMa::testGeneric: summary must return one number, e.g. summary = function(x) sum(x == 0).")
 
   p = getP(simulated = simulated, observed = observed, alternative = alternative)
 
@@ -808,7 +831,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 
   if(plot == TRUE) {
     plotTitle = gsub('(.{1,50})(\\s|$)', '\\1\n', methodName)
-    xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", out$p.value, sep ="")
+    xLabel = paste("Simulated values, red line = fitted model. p-value (",out$alternative, ") = ", signif(out$p.value, 3), sep ="")
    if(!is.null(interpretation) && !length(interpretation) %in% 2:3) stop("DHARMa::testGeneric: interpretation must be a character vector of length 2 or 3.")
    testResult = interpretTest(p, if(is.null(interpretation)) testTexts$generic else interpretation, observed > mean(simulated))
    hist(simulated, xlim = range(simulated, observed, na.rm=TRUE ), col = "lightgrey", main = paste0(plotTitle, testResult$text), xlab = xLabel, breaks = max(round(simulationOutput$nSim / 5), 20), cex.main = 0.8, col.main = testResult$col)
@@ -823,7 +846,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' This function performs a standard test for temporal autocorrelation on the simulated residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param time time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended).
+#' @param time time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles]. A factor is used in the order of its levels; numbers that are sorted as text (1, 10, 2, ...) cause an error.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see [lmtest::dwtest]).
 #' @param plot whether to plot output.
 #' @details The function performs a Durbin-Watson test on the uniformly scaled residuals, and plots the residuals against time. The DW test was originally designed for normal residuals. In simulations, I didn't see a problem with this setting though. The alternative is to transform the uniform residuals to normal residuals and perform the DW test on those.
@@ -834,9 +857,9 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #'
 #' 1. Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model.
 #'
-#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
+#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. The same applies to the default residuals of Gaussian `mgcv::bam(rho = )` and `mmrm` models.
 #'
-#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal (5-9 % with fitted and 16 % with known parameters instead of 5 % for Poisson AR1 models in simulations, see [Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, or Gaussian `mgcv::bam(rho = )` and `mmrm`, whose simulations always contain the correlated errors, so that simulateREs is not needed; see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. (For `bam(rho = )`, this test is conservative only if `rho` was estimated from the same data.) A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal (in simulations of Poisson AR1 models with a mean count of 1 in 13-26 % of the data sets with rotation = "fitted", but in 3-6 % with rotation = "estimated", instead of 5 %, see [getResponseCovariance]). Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @return an object of class htest, as returned by [lmtest::dwtest], with the Durbin-Watson statistic DW (statistic), p.value, alternative, method and data.name.
 #'
@@ -856,6 +879,11 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 
   time = getPredictor(simulationOutput, time, "time")
   if(is.character(time)) stop("DHARMa::testTemporalAutocorrelation: time is a character vector, whose order is alphabetical. Please convert it, e.g. with as.numeric() or as.Date().")
+  if(is.factor(time)){ # e.g. factor(as.character(1:100)) has the levels 1, 10, 100, 11, ...
+    lev = levels(droplevels(time))
+    num = suppressWarnings(as.numeric(lev))
+    if(!anyNA(num) && is.unsorted(num) && !is.unsorted(lev)) stop("DHARMa::testTemporalAutocorrelation: time is a factor whose levels are numbers in alphabetical order (e.g. 1, 10, 2). Please convert it, e.g. with as.numeric(as.character(time)).")
+  }
   if(anyNA(time)) stop("DHARMa::testTemporalAutocorrelation: time contains NA values.")
 
   # actually not sure if this is neccessary for dwtest, but seems better to aggregate
@@ -893,9 +921,9 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #' This function performs a Moran's I test for distance-based spatial (or similar type) autocorrelation on the calculated quantile residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or via [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended).
-#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended).
-#' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()). If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
+#' @param x the x coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. x = ~x, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles]. Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
+#' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles]. Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
+#' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()), with one row and column per residual or per row of the data, as for x and y. If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative spatial autocorrelation (see [ape::Moran.I]).
 #' @param plot if TRUE, and if x and y is provided, plot the output (see details).
 #'
@@ -911,7 +939,7 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #'
 #' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 #'
-#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate. See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB or `mmrm`, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate (Moran's I with phylogenetic distances rejected 9-16 % of correct phylogenetic Poisson models in simulations, see [Code/DHARMaIssues/664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R)). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @return an object of class htest with the observed and expected Moran's I and its standard deviation (statistic, a vector with elements observed, expected and sd, see [ape::Moran.I]), p.value, alternative, method and data.name.
 #'
@@ -944,9 +972,15 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
   y = getPredictor(simulationOutput, y, "y")
   if(anyNA(x) || anyNA(y)) stop("DHARMa::testSpatialAutocorrelation: x or y contain NA values.") # #612
   if(inherits(distMat, "dist")) distMat = as.matrix(distMat) # #612
+  if(!is.null(distMat)) distMat = getPredictorMatrix(simulationOutput, distMat, "distMat")
 
   # if not provided, create distance matrix based on x and y
-  if(is.null(distMat)) distMat <- as.matrix(dist(cbind(x, y)))
+  if(is.null(distMat)){
+    # distances between factors are calculated from the level numbers, which is only correct if the levels increase in steps of 1
+    wrongLevels = function(z) is.factor(z) && !all(round(diff(suppressWarnings(as.numeric(levels(z)))), 8) %in% 1)
+    if(wrongLevels(x) || wrongLevels(y)) stop("DHARMa::testSpatialAutocorrelation: x or y is a factor whose levels are not numbers that increase in steps of 1. Please convert it, e.g. with as.numeric(as.character(x)).")
+    distMat <- as.matrix(dist(cbind(x, y)))
+  }
 
   # check for duplicates in x,y and distMat (off-diagonal zero values) (#73)
   testDistMat = distMat
@@ -1015,7 +1049,7 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 #' @param tree a phylogenetic tree object.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative phylogenetic autocorrelation (see [ape::Moran.I]).
 #'
-#' @details The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. For custom distance matrices, you can use [testSpatialAutocorrelation].
+#' @details The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. If rows were removed in the fit because of missing values, remove their tips from the tree, e.g. with [ape::drop.tip]. For custom distance matrices, you can use [testSpatialAutocorrelation].
 #'
 #' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. a phylogenetic random effect, or models from phylolm), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
@@ -1023,7 +1057,7 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 #'
 #' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. For phylolm models, simulateREs has no effect; their simulations contain the phylogenetic covariance, as unconditional simulations do.
 #'
-#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals (here the order of tree$tip.label). For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate. See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals (here the order of tree$tip.label). For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate, and the test can reject correct models more often than nominal (see [getResponseCovariance]). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @return an object of class htest with the observed and expected Moran's I and its standard deviation (statistic, a vector with elements observed, expected and sd, see [ape::Moran.I]), p.value, alternative, method and data.name.
 #'
@@ -1041,6 +1075,8 @@ testPhylogeneticAutocorrelation <- function(simulationOutput,
 
   # calculate distance matrix
   distMat <- cophenetic(tree)
+  ok = !is.na(simulationOutput$full$scaledResiduals) # without the tips of omitted NA residuals
+  if(length(ok) == nrow(distMat)) distMat = distMat[ok, ok]
   invDistMat <- 1/distMat
   diag(invDistMat) <- 0
 
@@ -1061,9 +1097,15 @@ testPhylogeneticAutocorrelation <- function(simulationOutput,
 
 getP <- function(simulated, observed, alternative, plot = FALSE, ...){
 
-  if(alternative == "greater") p = mean(simulated >= observed)
-  if(alternative == "less") p = mean(simulated <= observed)
-  if(alternative == "two.sided") p = min(min(mean(simulated <= observed), mean(simulated >= observed) ) * 2,1)
+  # exact Monte Carlo p-value: the observed statistic is one of the nSim + 1 values,
+  # so that P(p <= alpha) <= alpha under H0 and p is never 0
+  nSim = length(simulated)
+  if(nSim == 0) return(NA_real_)
+  pGreater = (sum(simulated >= observed) + 1) / (nSim + 1)
+  pLess = (sum(simulated <= observed) + 1) / (nSim + 1)
+  if(alternative == "greater") p = pGreater
+  if(alternative == "less") p = pLess
+  if(alternative == "two.sided") p = min(min(pLess, pGreater) * 2, 1)
 
   if(plot == TRUE){
     hist(simulated, xlim = range(simulated, observed), col = "lightgrey", main = "Distribution of test statistic \n grey = simulated, red = observed, black = simulation mean", cex.main = 0.8, ...)

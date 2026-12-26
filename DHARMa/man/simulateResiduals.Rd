@@ -26,12 +26,12 @@ simulateResiduals(fittedModel, n = 250, simulateREs = c("conditional",
 
 \item{method}{the quantile randomization method used for refit = FALSE. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0, which is no longer recommended for refit = FALSE (it gives a message, see details). refit = TRUE will always use "traditional", regardless of the value of method, and rotation is then not available. For details, see \link{getQuantile}.}
 
-\item{rotation}{optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. Options are "fitted" (covariance of the response implied by the fitted model, see \link{getResponseCovariance}; use with \code{simulateREs = "unconditional"}), "estimated" (covariance estimated from observed and simulated data), or a covariance matrix. For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance was estimated from the same data (see \link{getQuantile}). See details below, section \emph{Residual autocorrelation} as well as the help of \link{getQuantile} and, for a practical example, \link{testTemporalAutocorrelation}.}
+\item{rotation}{optional rotation of the residual space prior to calculating the quantile residuals. The main purpose of this is to account for residual covariance as created by temporal, spatial or phylogenetic autocorrelation. Options are "fitted" (covariance of the response implied by the fitted model, see \link{getResponseCovariance}; for glmmTMB models, use with \code{simulateREs = "unconditional"}), "estimated" (covariance estimated from observed and simulated data), or a covariance matrix. For Gaussian models, tests on rotated residuals are typically strongly conservative, because the covariance was estimated from the same data (see \link{getQuantile}). See details below, section \emph{Residual autocorrelation} as well as the help of \link{getQuantile} and, for a practical example, \link{testTemporalAutocorrelation}.}
 
 \item{...}{further parameters to pass on to the simulate and update function of the model object (via DHARMa::getSimulations and DHARMa::getRefit). If simulateREs = "user-specified", an important use of this is to specify whether simulations should be conditional on all, some or none of the current random effect estimates, e.g. via re.form. Note that not all models support syntax to specify conditional or unconditional simulations. See details and \link{getSimulations}.}
 }
 \value{
-an S3 class of type "DHARMa". Among others, it contains observedResponse, simulatedResponse, fittedPredictedResponse and fittedResiduals (response residuals of the model, see \link{getResiduals}), and with refit = TRUE refittedResiduals, all on the scale of the observed response, i.e. for binomial models with more than one trial, the number of successes. Implemented S3 functions include \link{plot.DHARMa}, \link{print.DHARMa} and \link{residuals.DHARMa}. For other functions that can be used on a DHARMa object, see section "See Also" below.
+an S3 class of type "DHARMa". Among others, it contains observedResponse, simulatedResponse, fittedPredictedResponse and fittedResiduals (response residuals of the model, see \link{getResiduals}), and with refit = TRUE refittedResiduals, all on the scale of the observed response, i.e. for binomial models with more than one trial, the number of successes. For brms models with censored responses, observedResponse contains simulated values for the censored observations (see section \emph{Supported model classes}), while fittedResiduals are calculated from the censoring limits. Implemented S3 functions include \link{plot.DHARMa}, \link{print.DHARMa} and \link{residuals.DHARMa}. For other functions that can be used on a DHARMa object, see section "See Also" below.
 }
 \description{
 The function creates scaled residuals by simulating from the fitted model. Residuals can be extracted with \link{residuals.DHARMa}. See \link{testResiduals} for an overview of residual tests, \link{plot.DHARMa} for an overview of available plots.
@@ -57,7 +57,7 @@ Unconditional simulations test, e.g., whether REs are correlated with a predicto
 \item if refit = TRUE, a parametric bootstrap is performed, meaning that the model is refit on the new data, and residuals are created by comparing observed residuals against refitted residuals. As for refit = FALSE, the simulated responses are stored on the scale of the observed response; the simulations in the format used for the refits are returned by \link{getSimulations} (type = "refit"). I advise against using this method per default (see more comments in the vignette), unless you are really sure that you need it.
 }
 
-\strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use \link{recalculateResiduals}, together with a grouping variable (see also help).
+\strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use \link{recalculateResiduals}, together with a grouping variable (see also help). If the groups are a random effect of the model, use \code{simulateREs = "unconditional"}, see \link{recalculateResiduals}.
 
 \strong{Transformation to other distributions}: DHARMa calculates residuals for which the theoretical expectation (assuming a correctly specified model) is uniform. To transform these residuals to another distribution (e.g. so that a correctly specified model will have normal residuals) see \link{residuals.DHARMa}.
 
@@ -65,11 +65,13 @@ Unconditional simulations test, e.g., whether REs are correlated with a predicto
 
 \strong{Integer responses}: this is only relevant if method = "traditional", in which case it activates the randomization of the residuals. Usually, this does not need to be changed, as DHARMa sets integerResponse = TRUE if all simulated values are whole numbers. In addition, if integerResponse = FALSE but the simulations contain duplicated whole numbers, DHARMa switches to integer randomization (with a message); duplicated non-integer values only give a message (see \link{testOutliers} for their effect).
 
-\strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with \link{testSpatialAutocorrelation}, \link{testTemporalAutocorrelation} and \link{testPhylogeneticAutocorrelation}. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both can make a correct model look misspecified, in the autocorrelation tests and in other tests such as \link{testUniformity}. Instead, simulate unconditionally and rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see \link{getResponseCovariance}), with a covariance matrix, or with an estimated covariance (rotation = "estimated"). See \link{getQuantile} for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+\strong{Residual autocorrelation}: spatial, temporal and phylogenetic autocorrelation can be tested with \link{testSpatialAutocorrelation}, \link{testTemporalAutocorrelation} and \link{testPhylogeneticAutocorrelation}. For models with a covariance structure that accounts for such autocorrelation (e.g. an AR1, spatial or phylogenetic random effect), neither conditional nor unconditional residuals are suitable as they are: unconditional residuals keep the autocorrelation described by the model, and conditional residuals are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. Both types can make a correct model look misspecified, in the autocorrelation tests and in other tests such as \link{testUniformity}. The default residuals of models with correlated errors (Gaussian \code{mgcv::bam(rho = )} models, \code{mmrm}) behave like unconditional residuals. To check any of these models, rotate the residuals with the covariance of the response implied by the fitted model (rotation = "fitted", see \link{getResponseCovariance}), with a covariance matrix, or with an estimated covariance (rotation = "estimated"), and simulate unconditionally, except for models with correlated errors, where this is not needed. See \link{getQuantile} for details on the rotation and vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+
+\strong{Missing values}: rows that the model removed because of missing values have no residual, also for models fitted with na.action = na.exclude, so residuals have one value per observation used in the fit. For models fitted with na.exclude, \code{naresid(na.action(model.frame(model)), residuals(res))} returns the residuals of a DHARMa object \code{res} with NA for the rows removed because of missing values (not for spaMM, GLMMadaptive, phylolm and gamm4). If observations in the DHARMa object have a missing response (e.g. in \link{createDHARMa}), their residual is NA; tests and plots omit them, with a message.
 
 \strong{Supported model classes}
 
-The table shows which simulation options each supported model class offers. Other model classes give a warning and may or may not work; the configurations listed below the table stop with an error.\tabular{lllll}{
+The table shows which simulation options each supported model class offers. Other model classes give a warning and may or may not work.\tabular{lllll}{
    Package \tab Model classes \tab Unconditional \tab \code{refit = TRUE} \tab Prior weights (1) \cr
    stats \tab lm, glm \tab no REs \tab yes \tab used, except Poisson \cr
    MASS \tab negbin \tab no REs \tab yes \tab ignored \cr
@@ -79,14 +81,23 @@ The table shows which simulation options each supported model class offers. Othe
    GLMMadaptive \tab MixMod \tab yes \tab yes \tab ignored \cr
    mgcv \tab gam, bam \tab no \tab yes (2) \tab Gaussian: used \cr
    phylolm \tab phylolm, phyloglm \tab always (3) \tab yes \tab none \cr
+   mmrm \tab mmrm \tab always (3) \tab yes \tab used \cr
    brms (4) \tab brmsfit \tab yes (5) \tab yes, slow \tab ignored \cr
    INLA, inlabru (6) \tab inla, bru \tab no \tab no \tab stop \cr
 }
 
+\itemize{
+\item (1) Weights other than the numbers of trials of binomial models, which are used as such for glm, lme4, glmmTMB and mgcv. Ignored weights give a warning, except for spaMM (e.g. Poisson); for glm, the warning comes from \code{simulate()}.
+\item (2) Not for models with several linear predictors.
+\item (3) No REs; the phylogenetic correlation (phylolm) or the correlation of the errors (mmrm) is always simulated.
+\item (4) Only simple models; no Pearson residuals, so that e.g. \code{testDispersion()} does not work after \code{refit = TRUE}.
+\item (5) Not with \code{mm()}, \code{gr(cov = )}, \code{gr(by = )}, non-Gaussian REs, or a grouping variable that is also used outside the REs.
+\item (6) Models with one likelihood (\code{poisson}, \code{binomial}, \code{nbinomial}, \code{gaussian}, \code{zeroinflatedpoisson1}, \code{gamma} or \code{beta}), fitted with \code{control.compute = list(config = TRUE)}, with restrictions on links, likelihood settings and latent models (see the section on INLA in the vignette "Supported packages"); other INLA models stop with an error. No Pearson residuals.
+}
 
-Simulations are conditional on the fitted random effects (REs) by default, and unconditional with \code{simulateREs = "unconditional"}. lmerTest models are supported as lme4 models; for gamm4(), use the \verb{$mer} part (an lme4 model). glmmTMB models with \code{propto()} or some other covariance structures are simulated unconditionally also by default, with a message. Not supported are the \verb{$gam} part of \code{gamm()} and \code{gamm4()} models, \code{phyloglm(method = "poisson_GEE")}, multivariate, categorical and ordinal brms models, binomial models with a \code{cbind()} response and prior weights, and the mgcv families \code{mvn()}, \code{multinom()}, \code{cox.ph()}, \code{twlss()}, \code{cnorm()}, \code{clog()}, \code{cpois()} and \code{gfam()}; without the package mgcViz, only mgcv models with stats families can be simulated (e.g. not nb(), tw() or betar()). brms models with censored responses (\code{cens()}) run, but give wrong residuals (see issue #687).
+Simulations are conditional on the fitted random effects (REs) by default, and unconditional with \code{simulateREs = "unconditional"}. lmerTest models are supported as lme4 models; for gamm4(), use the \verb{$mer} part (an lme4 model). glmmTMB models with \code{propto()}, \code{rr()} or some other (e.g. spatial) covariance structures in the conditional or zero-inflation model are simulated unconditionally also by default, with a message; smooth terms such as \code{s(x)} are always re-simulated, so that residuals and tests usually indicate problems also for correct models (with a warning that names alternatives, e.g. \code{mgcv::gam()}); random effects in \code{dispformula} and \code{equalto()} terms (usually a known sampling error) are always re-simulated. Not supported are the \verb{$gam} part of \code{gamm()} and \code{gamm4()} models, \code{phyloglm(method = "poisson_GEE")}, multivariate, categorical and ordinal brms models, brms models that combine censored responses (\code{cens()}) with autocorrelation terms, binomial models with a \code{cbind()} response and prior weights (for spaMM and GLMMadaptive, these models work, but the simulations ignore the prior weights), binomial models with observations with 0 trials (spaMM removes these itself), observations with prior weight 0 (DHARMa stops for \code{lm}, \code{glm}, \code{negbin}, \code{gam} and binomial lme4, glmmTMB and spaMM models, but does not detect them in other models; remove these rows and refit the model), and the mgcv families \code{mvn()}, \code{multinom()}, \code{cox.ph()}, \code{twlss()}, \code{cnorm()}, \code{clog()}, \code{cpois()} and \code{gfam()}; without the package mgcViz, only mgcv models with stats families can be simulated (e.g. not nb(), tw() or betar()).
 
-(1) weights other than the numbers of trials of binomial models, which are used as such for glm, lme4, glmmTMB and mgcv. Ignored weights give a warning, except for spaMM (e.g. Poisson); for glm, the warning comes from \code{simulate()}. (2) not for models with several linear predictors. (3) the phylogenetic correlation is always re-simulated. (4) only simple models; no Pearson residuals, so that e.g. \code{testDispersion()} does not work after \code{refit = TRUE}. (5) not with \code{mm()}, \code{gr(cov = )}, \code{gr(by = )}, non-Gaussian REs, or a grouping variable that is also used outside the REs. (6) models with one likelihood (\code{poisson}, \code{binomial}, \code{nbinomial}, \code{gaussian}, \code{zeroinflatedpoisson1}, \code{gamma} or \code{beta}), fitted with \code{control.compute = list(config = TRUE)}; no Pearson residuals. Other INLA models stop with an error.
+Censored responses of brms models (\code{cens()}): the simulations are not censored, so each censored observation is replaced by a random value that is simulated from the fitted model in its censoring region (e.g. above the bound for right censoring), with a message. The simulated value is conditional on the fitted REs, also with \code{simulateREs = "unconditional"}. With conditional simulations, tests of correct models with non-informative censoring are at most slightly too often significant. However, the simulated values always agree with the fitted model, so a misfit in the censored range of the response is not visible: for example, tests for overdispersion lose much of their power if large values are censored. \code{refit = TRUE} is not available for these models.
 
 For conditioning on specific random effects with \code{simulateREs = "user-specified"}, and for limitations and workarounds for each package, see vignette("DHARMaSupportedPackages", package = "DHARMa").
 }
@@ -106,7 +117,7 @@ simulationOutput2 <- simulateResiduals(fittedModel = fittedModel,
                                        simulateREs = "unconditional")
 plot(simulationOutput2, quantreg = FALSE)
 
-# simulate residuals user-specified using lme4 syntax (e.g. conditional only on a specific RE)
+# simulate residuals user-specified using lme4 syntax (here conditional on the RE group)
 simulationOutput3 <- simulateResiduals(fittedModel = fittedModel,
                                        simulateREs = "user-specified",
                                        re.form = ~(1|group))
@@ -127,13 +138,14 @@ outliers(simulationOutput1)
 # calculating aggregated residuals per group
 # group here specified as formula (recommended)
 # but you can also use a variable from your environment, e.g. testData$group
-simulationOutput4 = recalculateResiduals(simulationOutput1, group = ~group)
+# group is a random effect of the model, so we use the unconditional simulations
+simulationOutput4 = recalculateResiduals(simulationOutput2, group = ~group)
 plot(simulationOutput4, quantreg = FALSE)
 # we see one residual point per RE
 
 # with group as variable in your environment
-# but then you need to exclude NAs by hand
-simulationOutput5 = recalculateResiduals(simulationOutput1, group = testData$group)
+# (one value per residual or per row of the data)
+simulationOutput5 = recalculateResiduals(simulationOutput2, group = testData$group)
 
 # calculating residuals only for subset of the data
 simulationOutput6 = recalculateResiduals(simulationOutput1, sel = testData$group == 1)
@@ -146,7 +158,7 @@ simulationOutput7 = recalculateResiduals(simulationOutput1, sel = ~Environment1<
 simulationOutput8 = recalculateResiduals(simulationOutput1, sel = testData$Environment1<0.5)
 
 # or combine group and sel
-simulationOutput9 = recalculateResiduals(simulationOutput1, group = ~group, sel = ~Environment1<0.5)
+simulationOutput9 = recalculateResiduals(simulationOutput2, group = ~group, sel = ~Environment1<0.5)
 
 # or as subset of rows
 # (note: order of rows is based on residuals, not on original dataframe)

@@ -43,9 +43,9 @@ If type = "DHARMa" (default), simulation-based dispersion tests are performed. T
 
 \strong{Important:} for either refit = TRUE or FALSE, the results of type = "DHARMa" dispersion test will differ depending on whether simulations are done conditional (= conditional on fitted random effects) or unconditional (= REs are re-simulated). Conditional simulations are the default; compared with unconditional simulations, they substantially increase the power and sensitivity of the dispersion test (for details see \link{simulateResiduals} and the DHARMa vignette). For mixed models, type = "partialRefit" usually has more power than either (see below).
 
-If refit = FALSE, the function uses \link{testGeneric} to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see \link{getFittedResponse}), i.e. for binomial models with more than one trial, the expected number of successes; and the mean simulated value of each observation (for the simulated residuals, the mean of the other simulations). The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
+If refit = FALSE, the function uses \link{testGeneric} to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see \link{getFittedResponse}), i.e. for binomial models with more than one trial, the expected number of successes; and the mean of the observed and all simulated values of each observation. The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 
-For mixed models, fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, the observed residuals would contain more random-effect variance than the simulated ones, and correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations with lme4, glmmTMB, spaMM and mgcv models (for lme4 with up to 1000 groups), false positive rates were at or below the nominal level. The test is, however, often conservative for mixed models (p-values of correctly specified models tend to be too large, e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups; an exception were negative binomial GLMMs) and therefore has less power than type = "partialRefit" (recommended for a more powerful test), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. With rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1) and many groups (e.g. 1000 or more), correctly specified models can still be flagged as overdispersed; in this case, use type = "partialRefit", except for binary data with very few observations per group (see below). For models without random effects, the mean of the simulations is approximately equal to the fitted values, and results change only slightly.
+For mixed models, fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, the observed residuals would contain more random-effect variance than the simulated ones, and correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations with lme4, glmmTMB, spaMM and mgcv models (without zero-inflation; for lme4 with up to 1000 groups), false positive rates were at or below the nominal level. The test is, however, often conservative for mixed models (p-values of correctly specified models tend to be too large, e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups; an exception were negative binomial GLMMs) and therefore has less power than type = "partialRefit" (recommended for a more powerful test), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. glmmTMB models with random effects in \code{ziformula} and many groups, in particular small ones, are often flagged as underdispersed even if they are correct; use \code{alternative = "greater"} to test them for overdispersion. With rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1) and many groups (e.g. 1000 or more), correctly specified models can still be flagged as overdispersed; in this case, use type = "partialRefit", except for binary data with very few observations per group (see below). For models without random effects, the mean of the simulations is approximately equal to the fitted values, and results change only slightly.
 
 \strong{Simulation-based dispersion test with partial refits (type == "partialRefit")}
 
@@ -64,7 +64,7 @@ For mixed models, the test statistic is biased to lower values because of the na
 \note{
 With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see \link{simulateResiduals}). This changes the results of the dispersion tests for mixed models.
 
-With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the mean of fittedPredictedResponse and the simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
+With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the average of fittedPredictedResponse and the mean of the observed and simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
 }
 \examples{
 library(lme4)
@@ -88,6 +88,7 @@ testDispersion(simulationOutput, alternative = "greater", plot = FALSE) # only o
 testDispersion(simulationOutput, type = "PearsonChisq", alternative = "greater")
 
 # if refit = TRUE, a different test on simulated Pearson residuals will calculated (see help)
+# (n = 20 here and below only to save run time, use at least the default of 250 in practice)
 simulationOutput2 <- simulateResiduals(fittedModel = fittedModel, refit = TRUE, seed = 12, n = 20)
 testDispersion(simulationOutput2)
 
@@ -95,8 +96,10 @@ testDispersion(simulationOutput2)
 # random effects fixed, slower but more powerful, and more accurate for rare events and many groups
 testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit")
 
-# often useful to test dispersion per group (in particular for binomial data, see vignette)
-simulationOutputAggregated = recalculateResiduals(simulationOutput, group = testData$group)
+# dispersion per group (needed e.g. for binomial 0/1 data, see vignette); do not group by a
+# random effect of the model, which takes up the variation between groups
+blocks = cut(testData$Environment1, 10)
+simulationOutputAggregated = recalculateResiduals(simulationOutput, group = blocks)
 testDispersion(simulationOutputAggregated)
 
 

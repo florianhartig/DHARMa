@@ -8,6 +8,7 @@ Description: Uses a simulation-based approach to create readily
   models. Currently supported are linear and generalized linear (mixed) models from
   'lme4' (classes 'lmerMod', 'glmerMod'), 'glmmTMB', 'GLMMadaptive', 'spaMM', and 'brms'
   (simple models); models with one likelihood from 'INLA' and 'inlabru'; phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm');
+  mixed models for repeated measures from 'mmrm';
   generalized additive models ('gam' from 'mgcv'); 'glm' (including 'negbin' from 'MASS', but excluding
   quasi-distributions) and 'lm' model classes. Moreover, externally created simulations,
   e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'STAN',
@@ -17,7 +18,7 @@ Description: Uses a simulation-based approach to create readily
   for typical model misspecification problems, such as over/underdispersion, zero-inflation,
   and residual spatial, temporal and phylogenetic autocorrelation.
 Depends:
-    R (>= 3.5.0)
+    R (>= 3.6.0)
 Imports:
     stats,
     graphics,
@@ -37,11 +38,13 @@ Suggests:
     KernSmooth,
     MASS,
     mgcv,
+    nlme,
     mgcViz (>= 0.1.9),
     spaMM (>= 3.2.0),
     GLMMadaptive (>= 0.9-9),
-    glmmTMB (>= 1.1.2.3),
+    glmmTMB (>= 1.1.10),
     phylolm (>= 2.6.5),
+    mmrm,
     brms,
     INLA,
     inlabru (>= 2.13.0)

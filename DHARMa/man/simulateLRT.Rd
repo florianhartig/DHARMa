@@ -38,7 +38,7 @@ The function performs a simulated LRT, which works as follows:
 \item H0: Model 0 is correct.
 \item Our test statistic is the log LR of M1/M0, i.e. logLik(M1) - logLik(M0). Empirical value will always be >= 0 because in a nested setting, the more complex model cannot have a worse likelihood.
 \item To generate an expected distribution of the test statistic under H0, we simulate new response data under M0, refit M0 and M1 on this data, and calculate the LRs.
-\item Based on this, calculate p-values etc. in the usual way.
+\item The p-value is (b + 1) / (n + 1), with b the number of simulated LRs that are at least as large as the observed one and n the number of successful refits. At least 20 are needed to reach p < 0.05.
 }
 
 About warnings: warnings such as "boundary (singular) fit: see ?isSingular" will likely occur in this function and are not necessarily the sign of a problem. lme4 warns if RE variances are fit to zero. This is expected here: when testing a random effect, the data are simulated from M0 without it, so its variance is often estimated as zero when M1 is refitted. Therefore, warnings are turned off per default. For diagnostic reasons, you can turn warnings on, and possibly also inspect fitted models via the parameter saveModels to see if there are any other problems in the re-fitted models.
@@ -48,7 +48,7 @@ Data simulations are performed by \link{getSimulations}, which is a wrapper for 
 \note{
 The logic of an LRT assumes that M0 is nested in M1, which guarantees that L(M1) >= L(M0). The function does not explicitly check if models are nested and will work as long as data can be simulated from M0 that can be refit with M0 and M1; however, I would strongly advise against using this for non-nested models unless you have a good statistical reason for doing so.
 
-Also, note that LRTs may be unreliable when fit with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function.
+Also, note that LRTs may be unreliable when fit with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function. Bayesian models (brms) are not supported.
 }
 \examples{
 

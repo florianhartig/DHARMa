@@ -11,6 +11,7 @@
 \alias{getSimulations.MixMod}
 \alias{getSimulations.phylolm}
 \alias{getSimulations.phyloglm}
+\alias{getSimulations.mmrm}
 \alias{getSimulations.brmsfit}
 \alias{getSimulations.inla}
 \title{Get model simulations}
@@ -54,6 +55,10 @@ getSimulations(object, nsim = 1, simulateREs = c("conditional",
   simulateREs = c("conditional", "unconditional", "user-specified"),
   type = c("normal", "refit"), ...)
 
+\method{getSimulations}{mmrm}(object, nsim = 1,
+  simulateREs = c("conditional", "unconditional", "user-specified"),
+  type = c("normal", "refit"), ...)
+
 \method{getSimulations}{brmsfit}(object, nsim = 1,
   simulateREs = c("conditional", "unconditional", "user-specified"),
   type = c("normal", "refit"), ...)
@@ -73,7 +78,7 @@ getSimulations(object, nsim = 1, simulateREs = c("conditional",
 
 \item{...}{additional parameters to be passed on, usually to the simulate function of the respective model class.}
 
-\item{mgcViz}{whether simulations should be created with mgcViz (if mgcViz is available). Without mgcViz, only families that can be simulated by the stats package (e.g. gaussian, poisson, binomial, Gamma) are supported.}
+\item{mgcViz}{whether simulations should be created with mgcViz (if mgcViz is available). Not used for Gaussian \code{bam(rho = )} models with identity link, whose AR1 errors are simulated by DHARMa. Without mgcViz, only families that can be simulated by the stats package (e.g. gaussian, poisson, binomial, Gamma) are supported.}
 }
 \value{
 a matrix with simulations (type = "normal"), or a data.frame with one simulation per column in the format needed to refit the model (type = "refit").
@@ -84,13 +89,15 @@ Wrapper to simulate from a fitted model.
 \details{
 The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way. The supported model classes and their simulation options (incl. prior weights) are listed in \link{simulateResiduals}.
 
-One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects. The setting "unconditional" re-simulates all REs.
+One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects (for exceptions, e.g. in glmmTMB models, see \link{simulateResiduals}). The setting "unconditional" re-simulates all REs.
 
 With simulateREs = "user-specified", users can supply additional parameters to the simulate function of the respective model class and thus condition on specific REs or structures. The exact behavior will depend on the regression package. For details, please see vignette("DHARMaSupportedPackages", package = "DHARMa"), or consult the help of the different packages. If choosing simulateREs = "user-specified" with no additional parameters, the default simulation function of the respective regression package is used. This corresponds to the DHARMa behavior prior to 0.5.0.
 
-If the model was fit with weights and the respective model class does not include the weights in the simulations, getSimulations will throw a warning. The background is if weights are used on the likelihood directly, then what is fitted is effectively a pseudo likelihood, and there is no way to directly simulate from the specified likelihood. Whether or not residuals can be used in this case depends very much on what is tested and how weights are used. I'm sorry to say that it is hard to give a general recommendation, you have to consult someone that understands how weights are processed in the respective model class.
+If the model was fit with weights and the respective model class does not include the weights in the simulations, getSimulations will throw a warning (except for spaMM). The background is if weights are used on the likelihood directly, then what is fitted is effectively a pseudo likelihood, and there is no way to directly simulate from the specified likelihood. Whether or not residuals can be used in this case depends very much on what is tested and how weights are used. I'm sorry to say that it is hard to give a general recommendation, you have to consult someone that understands how weights are processed in the respective model class.
 
-Binomial models with a cbind(successes, failures) response and prior weights are not supported; getSimulations stops for them.
+Binomial models with a cbind(successes, failures) response and prior weights are not supported for glm, lme4, glmmTMB and mgcv; getSimulations stops for them. For spaMM and GLMMadaptive, the simulations ignore the prior weights (for spaMM without a warning).
+
+For brms models with censored responses (cens()), the simulations are not censored. \link{simulateResiduals} therefore replaces the censored observations, see section \emph{Supported model classes} there.
 }
 \examples{
 testData = createData(sampleSize = 400, family = gaussian())

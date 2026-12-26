@@ -20,7 +20,7 @@ Checked on 2026-12-23 with DHARMa 0.6.0 (before release), GLMMadaptive 0.9-9 and
 | `refit = TRUE` | supported for the families above; refit reproduces the fit (checked for poisson and 0/1 binomial) | checks.R, *Families*, *Refit* |
 | Prior weights | weights are per group in GLMMadaptive; DHARMa warns that they are ignored in the simulations | checks.R, *Prior weights*; testModelTypes.R, *GLMMadaptive* |
 | Offsets | `offset()` in the formula supported | checks.R, *Offsets* |
-| Missing values | residuals for the complete rows | checks.R, *Missing values* |
+| Missing values | residuals for the complete rows; `na.exclude`: same results as `na.omit` (#88) | checks.R, *Missing values*; Code/DHARMaIssues/88.R |
 | Order of residuals | sorted by the grouping factor, not in data order (see Known problems) | checks.R, *Order of residuals* |
 | Pearson residuals | not available: `testDispersion(type = "PearsonChisq")` and `testDispersion()` after `refit = TRUE` stop; the default `testDispersion()` is supported | checks.R, *Pearson residuals and dispersion tests* |
 
@@ -32,7 +32,7 @@ Checked on 2026-12-23 with DHARMa 0.6.0 (before release), GLMMadaptive 0.9-9 and
 
 ## Not checked
 
-- `zi.negative.binomial()`, hurdle families, `beta.fam()`, `censored.normal()`, random slopes, `nAGQ` settings, `na.exclude`.
+- `zi.negative.binomial()`, hurdle families, `beta.fam()`, `censored.normal()`, random slopes, `nAGQ` settings.
 
 ## Former scripts
 

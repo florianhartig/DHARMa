@@ -134,13 +134,8 @@ datNA$Environment1[1:10] = NA
 mNA = glmmTMB(observedResponse ~ Environment1 + (1|group), family = poisson, data = datNA)
 mNA2 = update(mNA, na.action = na.exclude)
 stopifnot(interfaceOk(checkInterface(mNA)), length(simulateResiduals(mNA)$scaledResiduals) == 190)
-# na.exclude: residuals for the complete rows, but getFitted() is padded with NA
-# and refit fails (#88, #134)
-interface = checkInterface(mNA2, nRefit = 5)
-print(interface)
-stopifnot(interface[c("observedResponse", "simulations", "simulateResiduals")] == "ok",
-          length(simulateResiduals(mNA2)$scaledResiduals) == 190, length(getFitted(mNA2)) == 200,
-          is_outcome(interface["simulateResidualsRefit"], "error", "wrong dimension"))
+# na.exclude gives the same residuals as na.omit
+stopifnot(all.equal(residuals(simulateResiduals(mNA2)), residuals(simulateResiduals(mNA))))
 
 # Order of residuals ----
 
