@@ -24,7 +24,7 @@ recalculateResiduals(simulationOutput, group = NULL, aggregateBy = sum,
 \item{rotation}{optional rotation of the residual space to remove residual autocorrelation. See details in \link{simulateResiduals}, section \emph{Residual autocorrelation} for an extended explanation, and \link{getQuantile} for syntax. With "fitted", the covariance of the group sums is calculated from \link{getResponseCovariance} (only for aggregateBy = sum). The rotation used in simulationOutput is not taken over; if simulationOutput was rotated and rotation is not given, a message is shown. A covariance matrix must match the grouped or selected residuals (observations without a residual are not part of the group sums).}
 }
 \value{
-an object of class DHARMa, similar to what is returned by \link{simulateResiduals}, but with additional outputs for the new grouped calculations. Note that the relevant outputs are 2x in the object, the first is the grouped calculations (which is returned by $name access), and later another time, under identical name, the original output. Moreover, there is a function 'aggregateByGroup', which aggregates a variable in the same way as the response (with aggregateBy), and 'groupLevels' gives the group of each grouped residual (residuals are in the order of levels(factor(group))). Predictors provided to plots and tests as formula or as vector with one value per observation are aggregated per group automatically (mean for numeric predictors that vary within groups); vectors with one value per group (also if there is only one observation per group) must be in the order of groupLevels.
+an object of class DHARMa, similar to what is returned by \link{simulateResiduals}, but with additional outputs for the new grouped calculations. Its elements (e.g. $scaledResiduals) contain the results of the recalculation. The object before the recalculation is kept in $original, and calling recalculateResiduals again starts from it. Moreover, there is a function 'aggregateByGroup', which aggregates a variable in the same way as the response (with aggregateBy), and 'groupLevels' gives the group of each grouped residual (residuals are in the order of levels(factor(group))). Predictors provided to plots and tests as formula or as vector with one value per observation are aggregated per group automatically (mean for numeric predictors that vary within groups); vectors with one value per group (also if there is only one observation per group) must be in the order of groupLevels.
 }
 \description{
 The purpose of this function is to recalculate scaled residuals per group, based on the simulations done by \link{simulateResiduals}.
@@ -56,13 +56,13 @@ simulationOutput3 <- simulateResiduals(fittedModel = fittedModel,
                                        re.form = ~(1|group))
 plot(simulationOutput3, quantreg = FALSE)
 
-# one of the possible test, for other options see ?testResiduals / vignette
+# one of the possible tests, for other options see ?testResiduals / vignette
 testDispersion(simulationOutput1)
 
 # the calculated residuals can be accessed via
 residuals(simulationOutput1)
 
-# transform residuals to other pdf, see ?residuals.DHARMa for details
+# transform residuals to another distribution, see ?residuals.DHARMa for details
 residuals(simulationOutput1, quantileFunction = qnorm, outlierValues = c(-7,7))
 
 # get residuals that are outside the simulation envelope
@@ -74,7 +74,7 @@ outliers(simulationOutput1)
 # group is a random effect of the model, so we use the unconditional simulations
 simulationOutput4 = recalculateResiduals(simulationOutput2, group = ~group)
 plot(simulationOutput4, quantreg = FALSE)
-# we see one residual point per RE
+# we see one residual point per group (RE level)
 
 # with group as variable in your environment
 # (one value per residual or per row of the data)

@@ -19,7 +19,7 @@ testSpatialAutocorrelation(simulationOutput, x = NULL, y = NULL,
 
 \item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative spatial autocorrelation (see \link[ape:Moran.I]{ape::Moran.I}).}
 
-\item{plot}{if TRUE, and if x and y is provided, plot the output (see details).}
+\item{plot}{if TRUE, and if x and y are provided, plot the output (see details).}
 }
 \value{
 an object of class htest with the observed and expected Moran's I and its standard deviation (statistic, a vector with elements observed, expected and sd, see \link[ape:Moran.I]{ape::Moran.I}), p.value, alternative, method and data.name.
@@ -28,17 +28,17 @@ an object of class htest with the observed and expected Moran's I and its standa
 This function performs a Moran's I test for distance-based spatial (or similar type) autocorrelation on the calculated quantile residuals.
 }
 \details{
-The function performs Moran.I test from the package ape on the DHARMa residuals. If a distance matrix (distMat) is provided, calculations will be based on this distance matrix, and x,y coordinates will only be used for the plotting (if provided). If distMat is not provided, the function will calculate the euclidean distances between x,y coordinates, and test Moran.I based on these distances.
+The function performs a Moran's I test (\link[ape:Moran.I]{ape::Moran.I}) on the DHARMa residuals. If a distance matrix (distMat) is provided, calculations will be based on this distance matrix, and x,y coordinates will only be used for the plotting (if provided). If distMat is not provided, the function will calculate the euclidean distances between x,y coordinates, and test Moran's I based on these distances.
 
-If plot = TRUE, a plot will be produced showing each residual at its x,y position, colored according to the residual value. Residuals with 0.5 are colored white, everything below 0.5 is colored increasingly red, everything above 0.5 is colored increasingly blue.
+If plot = TRUE, a plot will be produced showing each residual at its x,y position, colored according to the residual value. Residuals of 0.5 are colored white, everything below 0.5 is colored increasingly red, everything above 0.5 is colored increasingly blue.
 
-Testing for spatial autocorrelation requires unique x,y values - if you have several observations per location, either use the \link{recalculateResiduals} function to aggregate residuals per location (x and y given as formula, e.g. x = ~x, or as vectors with one value per observation are then aggregated automatically), or extract the residuals from the fitted object, and plot / test each of them independently for spatially repeated subgroups (a typical scenario would be repeated spatial observation, in which case one could plot / test each time step separately for temporal autocorrelation). Note that the latter must be done by hand, outside \link{testSpatialAutocorrelation}.
+Testing for spatial autocorrelation requires unique x,y values - if you have several observations per location, either use the \link{recalculateResiduals} function to aggregate residuals per location (x and y given as formula, e.g. x = ~x, or as vectors with one value per observation are then aggregated automatically), or extract the residuals from the fitted object, and plot / test each of them independently for spatially repeated subgroups (a typical scenario would be repeated spatial observation, in which case one could plot / test each time step separately for spatial autocorrelation). Note that the latter must be done by hand, outside \link{testSpatialAutocorrelation}.
 }
 \note{
 For models with a temporal, spatial or phylogenetic covariance structure (e.g. an AR1, spatial or phylogenetic random effect), the standard DHARMa residuals are misleading, even if the model is correct:
 \enumerate{
 \item Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model. Note that for some covariance structures (e.g. the spatial structures in glmmTMB), conditional simulations are not available, and DHARMa falls back to unconditional simulations.
-\item Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
+\item Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model that lacks the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 }
 
 To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in \link{simulateResiduals} and \link{recalculateResiduals}, see \link{getQuantile}): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB or \code{mmrm}, see \link{getResponseCovariance}); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate (Moran's I with phylogenetic distances rejected 9-16 \% of correct phylogenetic Poisson models in simulations, see \href{https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R}{Code/DHARMaIssues/664_rotationPoisson.R}). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
@@ -66,10 +66,8 @@ testSpatialAutocorrelation(res, distMat = dM)
 # vario = variogram(res~1, data = dat, alpha=c(0,45,90,135))
 # plot(vario, ylim = c(-1,1))
 
-# if there are multiple observations with the same x values,
-# create first ar group with unique values for each location
-# then aggregate the residuals per location, and calculate
-# spatial autocorrelation on the new group
+# if there are several observations at the same location, create a group with one level
+# per location, aggregate the residuals per location, and test the aggregated residuals
 
 # modifying x, y, so that we have the same location per group
 # just for completeness
@@ -109,15 +107,15 @@ fittedModel <- lmer(observedResponse ~ Environment1 + (1|group), data = testData
 res = simulateResiduals(fittedModel, simulateREs = "unconditional")
 testSpatialAutocorrelation(res, x = ~x, y = ~y)
 
-# However, it should disappear if you just calculate an aggregate residuals per cluster
-# Because at least how the data are simulated, cluster are spatially independent
+# However, it should disappear if you aggregate the residuals per cluster, because
+# in these simulated data, the clusters are spatially independent
 
 res2 = recalculateResiduals(res, group = ~group)
 testSpatialAutocorrelation(res2, x = ~x, y = ~y) # x, y are averaged per group
 
 # For lme4 models, it's also possible to simulate residuals conditional on fitted
 # REs (DHARMa default). Conditional on the fitted REs (i.e. accounting for the clusters)
-# the residuals should now be independent. The remaining RSA we see here is
+# the residuals should now be independent. The remaining (negative) spatial autocorrelation is
 # probably due to the RE shrinkage
 
 res = simulateResiduals(fittedModel, simulateREs = "conditional")

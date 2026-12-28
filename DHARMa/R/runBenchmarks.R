@@ -2,12 +2,12 @@
 #'
 #' This function runs statistical benchmarks, including Power / Type I error simulations for an arbitrary test with a control parameter
 #'
-#' @param controlValues optionally, a vector with a control parameter (e.g. to vary the strength of a problem the test should be specific to). See help for an example.
+#' @param controlValues optionally, a vector with a control parameter (e.g. to vary the strength of a problem the test should be specific to). See the examples.
 #' @param calculateStatistics the statistics to be benchmarked. Should return one value, or a vector of values. If controlValues are given, must accept a parameter control.
 #' @param nRep number of replicates per level of the controlValues.
 #' @param alpha significance level.
 #' @param parallel whether to use parallel computations. Possible values are FALSE, TRUE (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.
-#' @param exportGlobal whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.
+#' @param exportGlobal whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculateStatistics depends on other functions or global variables.
 #' @param ... additional parameters to calculateStatistics.
 #' @note The benchmark functions in DHARMa are intended for development purposes, and for users that want to test / confirm the properties of functions in DHARMa. If you are running an applied data analysis, they are probably of little use.
 #' @return an object with list structure of class DHARMaBenchmark. Contains entry simulations with a data.frame of the calculated statistics (one row per replicate and value of controlValues, with one column per statistic and the columns replicate and controlValues, which is "N" if no controlValues are given), and entry summaries with a list of data.frames with summaries per value of the control parameter (propSignificant: proportion of values < alpha; meanP: mean; isUnifP: p-value of a KS test for uniformity). Can be plotted with [plot.DHARMaBenchmark].

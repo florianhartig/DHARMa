@@ -10,7 +10,7 @@ testPhylogeneticAutocorrelation(simulationOutput, tree,
 \arguments{
 \item{simulationOutput}{an object of class DHARMa, either created via \link{simulateResiduals} for supported models or via \link{createDHARMa} for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.}
 
-\item{tree}{a phylogenetic tree object.}
+\item{tree}{a phylogenetic tree of class phylo (see package ape).}
 
 \item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative phylogenetic autocorrelation (see \link[ape:Moran.I]{ape::Moran.I}).}
 }
@@ -21,13 +21,13 @@ an object of class htest with the observed and expected Moran's I and its standa
 This function performs a Moran's I test for phylogenetic autocorrelation on the calculated quantile residuals.
 }
 \details{
-The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. If rows were removed in the fit because of missing values, remove their tips from the tree, e.g. with \link[ape:drop.tip]{ape::drop.tip}. For custom distance matrices, you can use \link{testSpatialAutocorrelation}.
+The function performs a Moran's I test (\link[ape:Moran.I]{ape::Moran.I}) on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. If rows were removed in the fit because of missing values, remove their tips from the tree, e.g. with \link[ape:drop.tip]{ape::drop.tip}. For custom distance matrices, you can use \link{testSpatialAutocorrelation}.
 }
 \note{
 For models with a temporal, spatial or phylogenetic covariance structure (e.g. a phylogenetic random effect, or models from phylolm), the standard DHARMa residuals are misleading, even if the model is correct:
 \enumerate{
 \item Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model. For glmmTMB models with propto() terms, conditional simulations are not available, and DHARMa falls back to unconditional simulations; for phylolm models, the simulations always contain the phylogenetic covariance.
-\item Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. For phylolm models, simulateREs has no effect; their simulations contain the phylogenetic covariance, as unconditional simulations do.
+\item Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model that lacks the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. For phylolm models, simulateREs has no effect; their simulations contain the phylogenetic covariance, as unconditional simulations do.
 }
 
 To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in \link{simulateResiduals} and \link{recalculateResiduals}, see \link{getQuantile}): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see \link{getResponseCovariance}); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals (here the order of tree$tip.label). For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate, and the test can reject correct models more often than nominal (see \link{getResponseCovariance}). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.

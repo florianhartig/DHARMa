@@ -1,8 +1,8 @@
 #' DHARMa general residual test
 #'
-#' Calls uniformity, dispersion and outliers tests.
+#' Calls uniformity, dispersion and outlier tests.
 #'
-#' This function is a wrapper for the various test functions implemented in DHARMa. Currently, this function calls the functions [testUniformity], [testDispersion], and [testOutliers]. All other tests (see the table below) have to be called by hand.
+#' This function is a wrapper for [testUniformity], [testDispersion] and [testOutliers]. All other tests (see the table below) have to be called separately.
 #'
 #' @details
 #' ## Overview of the tests
@@ -66,7 +66,7 @@ testSimulatedResiduals <- function(simulationOutput){
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param alternative the alternative hypothesis of [stats::ks.test]: "two.sided" (default), "less" = the residuals tend to be larger than expected (observations larger than simulated), "greater" = smaller than expected.
-#' @param plot if TRUE, plots calls [plotQQunif] as well.
+#' @param plot if TRUE, also calls [plotQQunif].
 #' @details The function applies a [stats::ks.test] for uniformity on the simulated residuals.
 #' @return an object of class htest, as returned by [stats::ks.test], with the KS statistic D (statistic), p.value, alternative, method and data.name.
 #' @author Florian Hartig
@@ -288,15 +288,15 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 
 #' Test for outliers
 #'
-#' This function tests if the number of observations outside the simulation envelope (for discrete responses, also a random share of those tied with the most extreme simulations, see details) are larger or smaller than expected
+#' This function tests if the number of observations outside the simulation envelope (for discrete responses, also a random share of those tied with the most extreme simulations, see details) is larger or smaller than expected.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param alternative a character string specifying whether the test should test if observations are "greater", "less" or "two.sided" (default) compared to the simulated null hypothesis.
 #' @param margin whether to test for outliers only at the lower, only at the upper, or both sides (default) of the simulated data distribution.
 #' @param type either default, bootstrap or binomial. See details.
-#' @param nBoot number of bootstrap replicates. Only used at type = "bootstrap".
+#' @param nBoot number of bootstrap replicates. Only used with type = "bootstrap".
 #' @param plot if TRUE, the function will create an additional plot.
-#' @param plotBootstrap if plot should be produced of outlier frequencies calculated under the bootstrap. Only used at type = "bootstrap".
+#' @param plotBootstrap if TRUE, plot the outlier frequencies calculated under the bootstrap. Only used with type = "bootstrap".
 #' @param plotBoostrap deprecated, use plotBootstrap instead.
 #' @details DHARMa residuals are created by simulating from the fitted model, and comparing the simulated values to the observed data. It can occur that all simulated values are higher or smaller than the observed data, in which case they get a residual < 1/(nSim + 1) or > nSim/(nSim + 1) (exactly 0 or 1 for method = "traditional" or refit = TRUE, see [getQuantile]). I refer to these values as simulation outliers, or simply outliers. For discrete responses, observations that are equal to the smallest or largest simulated values can also fall into these outer cells (with probability 1/(t + 1), with t the number of tied simulations), so that the outlier frequency under H0 is the same as for continuous responses. Which of several tied observations is flagged is random; to identify individual observations, use those strictly outside the simulation range ([outliers] with strict = TRUE).
 #'
@@ -310,7 +310,7 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 #'
 #' The bootstrap uses a fixed random seed and restores the random state of the session, so repeated calls give the same result. To see the Monte Carlo error, repeat [simulateResiduals] with different seeds.
 #'
-#' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
+#' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. By default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 #'
 #' Note that for type = "bootstrap", the reported confidence interval is the 2.5% - 97.5% quantile range of the outlier frequencies simulated under H0, not a confidence interval for the observed outlier frequency.
 #'
@@ -757,7 +757,7 @@ testOverdispersionParametric <- function(...){
 
 
 
-#' Tests for zero-inflation
+#' Test for zero-inflation
 #'
 #' This function compares the observed number of zeros with the zeros expected from simulations.
 #'
@@ -803,7 +803,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #'
 #' The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries that are >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). The observed summary is thus counted as one of the nSim + 1 values, so that the p-value is never 0. If observed and simulated data are exchangeable (correct model with known parameters), the type I error rate is at most the nominal level; for fitted models, this holds only approximately. With few simulations, p < 0.05 cannot be reached: this needs at least 20 simulations for one-sided and 40 for two-sided tests.
 #'
-#' The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary (x - predictions), as done in [testDispersion].
+#' The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary(x - predictions), as done in [testDispersion].
 #'
 #' @note The summary function is applied to the response on the scale of [getObservedResponse], which may not always be what you want.
 #'
@@ -865,15 +865,15 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' @param plot whether to plot output.
 #' @details The function performs a Durbin-Watson test on the uniformly scaled residuals, and plots the residuals against time. The DW test was originally designed for normal residuals. In simulations, I didn't see a problem with this setting though. The alternative is to transform the uniform residuals to normal residuals and perform the DW test on those.
 #'
-#' Testing for temporal autocorrelation requires unique time values - if you have several observations per time value, either use [recalculateResiduals] function to aggregate residuals per time step (time given as formula, e.g. time = ~time, or as vector with one value per observation is then aggregated automatically; a vector with one value per time step must be in the order of the grouped residuals, see groupLevels in the output of [recalculateResiduals]), or extract the residuals from the fitted object, and plot / test each of them independently for temporally repeated subgroups (typical choices would be location / subject etc.). Note that the latter must be done by hand, outside testTemporalAutocorrelation.
+#' Testing for temporal autocorrelation requires unique time values. If you have several observations per time value, there are two options. The first is to aggregate the residuals per time step with [recalculateResiduals]. In this case, time can be given as formula (e.g. time = ~time) or as vector with one value per observation, which are aggregated automatically; a vector with one value per time step must be in the order of the grouped residuals (see groupLevels in the output of [recalculateResiduals]). The second is to extract the residuals and test them separately for temporally repeated subgroups (e.g. locations or subjects). This must be done by hand, outside testTemporalAutocorrelation.
 #'
 #' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. an AR1, spatial or phylogenetic random effect), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
 #' 1. Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model.
 #'
-#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. The same applies to the default residuals of Gaussian `mgcv::bam(rho = )` and `mmrm` models.
+#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model that lacks the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. The same applies to the default residuals of Gaussian `mgcv::bam(rho = )` and `mmrm` models.
 #'
-#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, or Gaussian `mgcv::bam(rho = )` and `mmrm`, whose simulations always contain the correlated errors, so that simulateREs is not needed; see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. (For `bam(rho = )`, this test is conservative only if `rho` was estimated from the same data.) A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal (in simulations of Poisson AR1 models with a mean count of 1 in 13-26 % of the data sets with rotation = "fitted", but in 3-6 % with rotation = "estimated", instead of 5 %, see [getResponseCovariance]). Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+#' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, or Gaussian `mgcv::bam(rho = )` and `mmrm`, whose simulations always contain the correlated errors, so that simulateREs is not needed; see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. (For `bam(rho = )`, this test is conservative only if `rho` was estimated from the same data.) A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal (e.g. in simulations of Poisson AR1 models with a mean count of 1, correct models were rejected in 13-26 % of the data sets with rotation = "fitted" and in 3-6 % with rotation = "estimated", instead of 5 %, see [getResponseCovariance]). Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
 #' @return an object of class htest, as returned by [lmtest::dwtest], with the Durbin-Watson statistic DW (statistic), p.value, alternative, method and data.name.
 #'
@@ -939,19 +939,19 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
 #' @param y the y coordinate, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). Must be specified unless distMat is provided. If specified as formula, e.g. y = ~y, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see [testQuantiles]. Factors cause an error, unless their levels increase in steps of 1 (e.g. 1, 2, 3).
 #' @param distMat optional distance matrix, as class "matrix/array" or "dist" (converted with as.matrix()), with one row and column per residual or per row of the data, as for x and y. If distMat is not provided, euclidean distances based on x and y will be calculated. See details for explanation.
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative spatial autocorrelation (see [ape::Moran.I]).
-#' @param plot if TRUE, and if x and y is provided, plot the output (see details).
+#' @param plot if TRUE, and if x and y are provided, plot the output (see details).
 #'
-#' @details The function performs Moran.I test from the package ape on the DHARMa residuals. If a distance matrix (distMat) is provided, calculations will be based on this distance matrix, and x,y coordinates will only be used for the plotting (if provided). If distMat is not provided, the function will calculate the euclidean distances between x,y coordinates, and test Moran.I based on these distances.
+#' @details The function performs a Moran's I test ([ape::Moran.I]) on the DHARMa residuals. If a distance matrix (distMat) is provided, calculations will be based on this distance matrix, and x,y coordinates will only be used for the plotting (if provided). If distMat is not provided, the function will calculate the euclidean distances between x,y coordinates, and test Moran's I based on these distances.
 #'
-#' If plot = TRUE, a plot will be produced showing each residual at its x,y position, colored according to the residual value. Residuals with 0.5 are colored white, everything below 0.5 is colored increasingly red, everything above 0.5 is colored increasingly blue.
+#' If plot = TRUE, a plot will be produced showing each residual at its x,y position, colored according to the residual value. Residuals of 0.5 are colored white, everything below 0.5 is colored increasingly red, everything above 0.5 is colored increasingly blue.
 #'
-#' Testing for spatial autocorrelation requires unique x,y values - if you have several observations per location, either use the [recalculateResiduals] function to aggregate residuals per location (x and y given as formula, e.g. x = ~x, or as vectors with one value per observation are then aggregated automatically), or extract the residuals from the fitted object, and plot / test each of them independently for spatially repeated subgroups (a typical scenario would be repeated spatial observation, in which case one could plot / test each time step separately for temporal autocorrelation). Note that the latter must be done by hand, outside [testSpatialAutocorrelation].
+#' Testing for spatial autocorrelation requires unique x,y values - if you have several observations per location, either use the [recalculateResiduals] function to aggregate residuals per location (x and y given as formula, e.g. x = ~x, or as vectors with one value per observation are then aggregated automatically), or extract the residuals from the fitted object, and plot / test each of them independently for spatially repeated subgroups (a typical scenario would be repeated spatial observation, in which case one could plot / test each time step separately for spatial autocorrelation). Note that the latter must be done by hand, outside [testSpatialAutocorrelation].
 #'
 #' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. an AR1, spatial or phylogenetic random effect), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
 #' 1. Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model. Note that for some covariance structures (e.g. the spatial structures in glmmTMB), conditional simulations are not available, and DHARMa falls back to unconditional simulations.
 #'
-#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
+#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model that lacks the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error.
 #'
 #' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB or `mmrm`, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate (Moran's I with phylogenetic distances rejected 9-16 % of correct phylogenetic Poisson models in simulations, see [Code/DHARMaIssues/664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R)). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'
@@ -1060,16 +1060,16 @@ testSpatialAutocorrelation <- function(simulationOutput, x = NULL, y  = NULL, di
 #' This function performs a Moran's I test for phylogenetic autocorrelation on the calculated quantile residuals.
 #'
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or via [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
-#' @param tree a phylogenetic tree object.
+#' @param tree a phylogenetic tree of class phylo (see package ape).
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative phylogenetic autocorrelation (see [ape::Moran.I]).
 #'
-#' @details The function performs Moran.I test from the package ape on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. If rows were removed in the fit because of missing values, remove their tips from the tree, e.g. with [ape::drop.tip]. For custom distance matrices, you can use [testSpatialAutocorrelation].
+#' @details The function performs a Moran's I test ([ape::Moran.I]) on the DHARMa residuals, based on the phylogenetic distance matrix internally created from the provided tree. The residuals are matched to the tree by position, so the observations (rows of the data used to fit the model) must be in the same order as tree$tip.label. If rows were removed in the fit because of missing values, remove their tips from the tree, e.g. with [ape::drop.tip]. For custom distance matrices, you can use [testSpatialAutocorrelation].
 #'
 #' @note For models with a temporal, spatial or phylogenetic covariance structure (e.g. a phylogenetic random effect, or models from phylolm), the standard DHARMa residuals are misleading, even if the model is correct:
 #'
 #' 1. Conditional residuals (simulateREs = "conditional", the default) are too narrow and negatively autocorrelated, because the fitted random effects absorb part of the observation noise. The test may therefore reject a correct model. For glmmTMB models with propto() terms, conditional simulations are not available, and DHARMa falls back to unconditional simulations; for phylolm models, the simulations always contain the phylogenetic covariance.
 #'
-#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. For phylolm models, simulateREs has no effect; their simulations contain the phylogenetic covariance, as unconditional simulations do.
+#' 2. Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model that lacks the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. For phylolm models, simulateREs has no effect; their simulations contain the phylogenetic covariance, as unconditional simulations do.
 #'
 #' To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in [simulateResiduals] and [recalculateResiduals], see [getQuantile]): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, see [getResponseCovariance]); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. The rows and columns of the covariance matrix must be in the order of the residuals (here the order of tree$tip.label). For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the short-distance correlation of the residuals and fix the scale of the rotated residuals (shown in simulations for the temporal and spatial tests and Gaussian models). A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, results are approximate, and the test can reject correct models more often than nominal (see [getResponseCovariance]). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 #'

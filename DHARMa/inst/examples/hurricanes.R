@@ -9,19 +9,19 @@ str(hurricanes)
 # this is the model fit by Jung et al.
 if(requireNamespace("glmmTMB", quietly = TRUE)){
 library(glmmTMB)
-originalModelGAM = glmmTMB(alldeaths ~ scale(MasFem) *
+originalModel = glmmTMB(alldeaths ~ scale(MasFem) *
                              (scale(Minpressure_Updated_2014) + scale(NDAM)),
                            data = hurricanes, family = nbinom2)
 
 # no significant deviation in the general DHARMa plot
-res <- simulateResiduals(originalModelGAM)
+res <- simulateResiduals(originalModel)
 plot(res)
 
-# but residuals ~ NDAM looks funny, which was pointed 
-# out by Bob O'Hara in a blog post after publication of the paper
+# but residuals ~ NDAM look odd, which was pointed out by Bob O'Hara in a blog post after
+# publication of the paper: the outer quantile lines are hump-shaped (test not significant)
 plotResiduals(res, hurricanes$NDAM)
 
-# we also find temporal autocorrelation
+# test for temporal autocorrelation per year (here not significant at 0.05)
 res2 = recalculateResiduals(res, group = hurricanes$Year)
 testTemporalAutocorrelation(res2, time = sort(unique(hurricanes$Year)))
 

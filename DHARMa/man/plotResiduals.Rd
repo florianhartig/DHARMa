@@ -18,7 +18,7 @@ plotResiduals(simulationOutput, form = NULL, quantreg = NULL,
 
 \item{rank}{if TRUE, the values provided in form will be rank transformed. This will usually make patterns easier to spot visually, especially if the distribution of the predictor is skewed. If form is a factor, this has no effect.}
 
-\item{asFactor}{should a numeric predictor provided in form be treated as a factor. Default is to choose this for < 10 unique values, as long as enough predictions are available to draw a boxplot.}
+\item{asFactor}{should a numeric predictor provided in form be treated as a factor. Default (NULL) is to do this for predictors with fewer than 10 unique values and, on average, more than 10 observations per value.}
 
 \item{smoothScatter}{if TRUE, individual residuals are not plotted: for numeric predictors, the scatter plot is replaced by a smooth scatter plot (graphics::smoothScatter()); for categorical predictors, only the boxplot and the outliers are shown. This makes sense when the number of residuals is very large. Default NULL chooses TRUE for nObs > 10000, and FALSE otherwise.}
 
@@ -26,7 +26,7 @@ plotResiduals(simulationOutput, form = NULL, quantreg = NULL,
 
 \item{quantiles}{for a quantile regression, which quantiles should be plotted. Default is 0.25, 0.5, 0.75.}
 
-\item{absoluteDeviation}{if TRUE, switch from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as 2 * abs(res - 0.5)). The purpose of this is to test explicitly for heteroskedasticity, see details.}
+\item{absoluteDeviation}{if TRUE, show the absolute deviation of the residuals from their expectation of 0.5 (calculated as 2 * abs(res - 0.5)) instead of the residuals. The purpose of this is to test explicitly for heteroskedasticity, see details.}
 
 \item{...}{additional arguments to plot / boxplot. Ignored if several panels are plotted.}
 }
@@ -54,7 +54,7 @@ If the predictor is a factor, a boxplot will be plotted instead of a scatter plo
 \note{
 If nObs > 10,000, the scatter plot is replaced by graphics::smoothScatter(); for categorical predictors, individual residuals are not plotted.
 
-The color for highlighting outliers and quantile lines with significant tests can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to distinguish.
+The color for highlighting outliers and quantile lines with significant tests can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to distinguish.
 }
 \examples{
 testData = createData(sampleSize = 200, family = poisson(),

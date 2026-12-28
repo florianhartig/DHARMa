@@ -31,7 +31,7 @@ an object of class histogram of the transformed residuals (see \link[graphics:hi
 The function produces a histogram from a DHARMa output. Outliers are marked in red.
 }
 \details{
-The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see \link{testOutliers}) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
+The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see \link{testOutliers}) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
 }
 \examples{
 testData = createData(sampleSize = 200, family = poisson(),
@@ -45,7 +45,7 @@ simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 ######### main plotting function #############
 
 plot(simulationOutput)
-# for all functions, quantreg = TRUE (default) will be more informative
+# for all functions, quantreg = TRUE (default up to 10,000 observations) is more informative
 # but slower. Alternative:
 
 plot(simulationOutput, quantreg = FALSE)

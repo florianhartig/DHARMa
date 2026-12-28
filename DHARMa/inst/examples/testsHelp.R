@@ -14,7 +14,7 @@ testResiduals(simulationOutput)
 # KS test for correct distribution of residuals
 testUniformity(simulationOutput)
 
-# KS test for correct distribution within and between groups
+# uniformity within groups (KS tests) and equal variances between groups (Levene test)
 # group specified as formula (recommended)
 testCategorical(simulationOutput, ~group)
 
@@ -36,8 +36,8 @@ countOnes <- function(x) sum(x == 1)  # testing for number of 1s
 testGeneric(simulationOutput, summary = countOnes) # 1-inflation
 testGeneric(simulationOutput, summary = countOnes, alternative = "less") # 1-deficit
 
-means <- function(x) mean(x) # testing if mean prediction fits
+means <- function(x) mean(x) # testing if the mean of the data fits
 testGeneric(simulationOutput, summary = means)
 
-spread <- function(x) sd(x) # testing if mean sd fits
+spread <- function(x) sd(x) # testing if the sd of the data fits
 testGeneric(simulationOutput, summary = spread)

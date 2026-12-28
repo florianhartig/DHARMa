@@ -18,11 +18,11 @@ testOutliers(simulationOutput, alternative = c("two.sided", "greater",
 
 \item{type}{either default, bootstrap or binomial. See details.}
 
-\item{nBoot}{number of bootstrap replicates. Only used at type = "bootstrap".}
+\item{nBoot}{number of bootstrap replicates. Only used with type = "bootstrap".}
 
 \item{plot}{if TRUE, the function will create an additional plot.}
 
-\item{plotBootstrap}{if plot should be produced of outlier frequencies calculated under the bootstrap. Only used at type = "bootstrap".}
+\item{plotBootstrap}{if TRUE, plot the outlier frequencies calculated under the bootstrap. Only used with type = "bootstrap".}
 
 \item{plotBoostrap}{deprecated, use plotBootstrap instead.}
 }
@@ -30,7 +30,7 @@ testOutliers(simulationOutput, alternative = c("two.sided", "greater",
 an object of class htest with the number of outliers (statistic), the number of observations (parameter), the observed outlier frequency (estimate; its name gives the expected frequency), p.value, conf.int (for type = "binomial", the confidence interval of \link[stats:binom.test]{stats::binom.test} for the outlier frequency; for type = "bootstrap", see details), alternative, method, data.name and margin; for type = "binomial" also the expected outlier frequency (null.value).
 }
 \description{
-This function tests if the number of observations outside the simulation envelope (for discrete responses, also a random share of those tied with the most extreme simulations, see details) are larger or smaller than expected
+This function tests if the number of observations outside the simulation envelope (for discrete responses, also a random share of those tied with the most extreme simulations, see details) is larger or smaller than expected.
 }
 \details{
 DHARMa residuals are created by simulating from the fitted model, and comparing the simulated values to the observed data. It can occur that all simulated values are higher or smaller than the observed data, in which case they get a residual < 1/(nSim + 1) or > nSim/(nSim + 1) (exactly 0 or 1 for method = "traditional" or refit = TRUE, see \link{getQuantile}). I refer to these values as simulation outliers, or simply outliers. For discrete responses, observations that are equal to the smallest or largest simulated values can also fall into these outer cells (with probability 1/(t + 1), with t the number of tied simulations), so that the outlier frequency under H0 is the same as for continuous responses. Which of several tied observations is flagged is random; to identify individual observations, use those strictly outside the simulation range (\link{outliers} with strict = TRUE).
@@ -45,7 +45,7 @@ For this reason, the testOutliers function implements an alternative procedure t
 
 The bootstrap uses a fixed random seed and restores the random state of the session, so repeated calls give the same result. To see the Monte Carlo error, repeat \link{simulateResiduals} with different seeds.
 
-Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. Per default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
+Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. By default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
 
 Note that for type = "bootstrap", the reported confidence interval is the 2.5\% - 97.5\% quantile range of the outlier frequencies simulated under H0, not a confidence interval for the observed outlier frequency.
 }

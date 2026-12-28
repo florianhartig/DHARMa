@@ -6,7 +6,7 @@
 #' @param ... further options for [plotResiduals]. Consider in particular parameters quantreg, rank and asFactor. xlab, ylab and main passed here only change the right panel (the residual plot); use [plotResiduals] and [plotQQunif] to fully control the labels of the individual plots.
 #' @param title the title for both panels (plotted via mtext, outer = TRUE).
 #'
-#' @details The function creates a plot with two panels. The left panel is a uniform qq plot (calling [plotQQunif]), and the right panel shows residuals against predicted values (calling [plotResiduals]), with outliers (observations outside the range of all simulations) as a star/asterisk and highlighted in red if outlier test is significant (default color but see Note).
+#' @details The function creates a plot with two panels. The left panel is a uniform qq plot (calling [plotQQunif]), and the right panel shows residuals against predicted values (calling [plotResiduals]), with outliers (observations outside the range of all simulations) as a star/asterisk and highlighted in red if the outlier test is significant (default color but see Note).
 #'
 #' \if{html}{\figure{plotDHARMa.png}{options: width="800" alt="Standard DHARMa residual plot with eight numbered elements"}}\if{latex}{\figure{plotDHARMa.png}{options: width=6in}}
 #'
@@ -23,13 +23,13 @@
 #'
 #' Very briefly, we would expect that a correctly specified model shows:
 #'
-#' a) a straight 1-1 line, as well as non-significance of the displayed tests in the qq-plot (left) -> evidence for a correct overall residual distribution (for more details on the interpretation of this plot, see [plotQQunif])
+#' a) points on the straight 1:1 line, as well as non-significance of the displayed tests in the qq-plot (left) -> evidence for a correct overall residual distribution (for more details on the interpretation of this plot, see [plotQQunif])
 #'
 #' b) visual homogeneity of residuals in both vertical and horizontal direction, as well as non-significance of quantile tests in the res ~ predictor plot (for more details on the interpretation of this plot, see [plotResiduals])
 #'
-#' Deviations from these expectations can be interpreted similar to a linear regression. See the vignette for detailed examples.
+#' Deviations from these expectations can be interpreted similarly to a linear regression. See the vignette for detailed examples.
 #'
-#' @note The color for highlighting outliers and significant tests can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to separate.
+#' @note The color for highlighting outliers and significant tests can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to separate.
 #'
 #' @return No return value, called for side effects (the plot).
 #' @seealso [plotResiduals], [plotQQunif]
@@ -61,7 +61,7 @@ plot.DHARMa <- function(x, title = "DHARMa residual", ...){
 #' @param xlab plot x-axis label.
 #' @param cex.main plot cex.main.
 #' @param ... other arguments to be passed on to hist().
-#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see [testOutliers]) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
+#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see [testOutliers]) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
 #' @return an object of class histogram of the transformed residuals (see [graphics::hist]), invisibly; called for the plot.
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R
@@ -117,7 +117,7 @@ plotSimulatedResiduals <- function(simulationOutput, ...){
 #' @param ... graphical arguments passed on to [stats::qqplot], e.g. main, xlab, pch or col.
 #'
 #' @details The elements of this plot are labelled in the figure in [plot.DHARMa]. The function plots the sorted residuals against the expected quantiles (1:n)/(n+1) of a uniform distribution, with a 1:1 line, and overlays tests for particular distributional problems as specified. Until DHARMa 0.5.1, the plot was drawn with gap::qqunif(); its options logscale, type, base, ci and alpha are no longer available (lcol still sets the color of the 1:1 line).
-#' When tests are displayed, significant p-values are highlighted in the color red by default. This can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting.
+#' When tests are displayed, significant p-values are highlighted in the color red by default. This can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting.
 #' @return No return value, called for side effects (the plot).
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R
@@ -182,11 +182,11 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #' @param form optional predictor(s) against which the residuals should be plotted. Default is the fitted predicted response (fittedPredictedResponse; for binomial models with more than one trial, the expected number of successes). Recommended to specify as formula. Use \code{form = ~.} to plot against all predictors. See details.
 #' @param quantreg whether to plot quantile regression lines with the quantile test of [testQuantiles], or a smooth spline around the mean (without test). Default NULL chooses TRUE for nObs <= 10000, and FALSE otherwise.
 #' @param rank if TRUE, the values provided in form will be rank transformed. This will usually make patterns easier to spot visually, especially if the distribution of the predictor is skewed. If form is a factor, this has no effect.
-#' @param asFactor should a numeric predictor provided in form be treated as a factor. Default is to choose this for < 10 unique values, as long as enough predictions are available to draw a boxplot.
+#' @param asFactor should a numeric predictor provided in form be treated as a factor. Default (NULL) is to do this for predictors with fewer than 10 unique values and, on average, more than 10 observations per value.
 #' @param smoothScatter if TRUE, individual residuals are not plotted: for numeric predictors, the scatter plot is replaced by a smooth scatter plot (graphics::smoothScatter()); for categorical predictors, only the boxplot and the outliers are shown. This makes sense when the number of residuals is very large. Default NULL chooses TRUE for nObs > 10000, and FALSE otherwise.
 #' @param jitterPoints horizontal jitter of the plotted residuals, to separate residuals with identical predictor values. TRUE = random shift of up to 0.3 times the median distance between neighbouring (rank-transformed, if rank = TRUE) predictor values to either side; for categorical predictors, 0.3 times the distance between neighbouring boxes. A positive number replaces the 0.3; FALSE = no jitter. Default NULL chooses TRUE for categorical and FALSE for numeric predictors. Only the plotted points are jittered, not the values used for tests and quantile regressions. The jitter uses a fixed random seed and does not change the user's random state.
 #' @param quantiles for a quantile regression, which quantiles should be plotted. Default is 0.25, 0.5, 0.75.
-#' @param absoluteDeviation if TRUE, switch from displaying normal quantile residuals to absolute deviation from the mean expectation of 0.5 (calculated as 2 * abs(res - 0.5)). The purpose of this is to test explicitly for heteroskedasticity, see details.
+#' @param absoluteDeviation if TRUE, show the absolute deviation of the residuals from their expectation of 0.5 (calculated as 2 * abs(res - 0.5)) instead of the residuals. The purpose of this is to test explicitly for heteroskedasticity, see details.
 #' @param ... additional arguments to plot / boxplot. Ignored if several panels are plotted.
 #' @details The elements of this plot are labelled in the figure in [plot.DHARMa]. The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with [testQuantiles].
 #'
@@ -204,7 +204,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #'
 #' @note If nObs > 10,000, the scatter plot is replaced by graphics::smoothScatter(); for categorical predictors, individual residuals are not plotted.
 #'
-#' The color for highlighting outliers and quantile lines with significant tests can be changed by setting \code{options(DHARMaSignalColor = "red")} to a different color. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to distinguish.
+#' The color for highlighting outliers and quantile lines with significant tests can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting. This is convenient for a color-blind friendly display, since red and black are difficult for some people to distinguish.
 #'
 #' @return If quantile tests are performed, the function returns them invisibly. If several panels are plotted, the function returns NULL.
 #'
@@ -375,7 +375,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
   if(is.null(quantreg)) {
     if (length(res) > 10000) {
       quantreg = FALSE
-      if(!is.factor(pred)) message("plotResiduals() for datasets larger than 10,000 displays a spline instead of quantile regression lines for the sake of speed. To switch back to quantile regression lines, use the argument quantreg = TRUE and have in mind that the function may take a while to compute and display the lines.")
+      if(!is.factor(pred)) message("plotResiduals() for datasets with more than 10,000 observations displays a spline instead of quantile regression lines for the sake of speed. To switch back to quantile regression lines, use the argument quantreg = TRUE and keep in mind that the function may take a while to compute and display the lines.")
     }
     else quantreg = TRUE
   }
