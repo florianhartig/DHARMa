@@ -1,8 +1,8 @@
-# Default and partialRefit dispersion test (#663) for correct binomial GLMMs that are not rare-event data (10 trials, p = 0.5), 3 observations per group.
+# Default and partialRefit dispersion test (#663) for correct binomial GLMMs that are not rare-event data (10 trials, probabilities around 0.5), 3 observations per group.
 # Run from the repository root: Rscript Code/DHARMaIssues/663_binomial.R <package folder> [workers] [rows of settings]
 # DHARMa 0.6.0, glmmTMB 1.1.15.2, lme4 2.1.0, R 4.6.2, Windows 11; seeds 1 to nSets; about 20 minutes with 8 workers
 #
-# Flagged as over- / underdispersed in % (alpha = 0.05; 200 data sets, standard error 1.5 at a rate of 5 %, 2.6 at 15.5 %)
+# Flagged as over- / underdispersed in % (alpha = 0.05; 200 data sets, standard error 1.5 at a rate of 5 %, 2.6 at 15.5 %; partialRefit: 2.2 at 5 %)
 #               package  groups  RE sd  mean ratio  mean p  over  under
 # default       glmmTMB     300    0.5       0.984    0.56     0    2.0
 # default       glmmTMB    1000    0.5       0.981    0.44     0    7.0
@@ -13,7 +13,7 @@
 # default       lme4: the same results as glmmTMB for RE sd 1 (same data sets)
 # partialRefit  glmmTMB    2000    1.0       1.000    0.49   3.0    4.0  (100 data sets, 100 simulations)
 #
-# Result: the statistic of the default test is about 2 % too small, which becomes significant with many groups; partialRefit is not biased.
+# Result: the statistic of the default test is about 2 % too small for these binomial models, which becomes significant with many groups; partialRefit is not biased.
 
 args = commandArgs(TRUE)
 library(parallel)
