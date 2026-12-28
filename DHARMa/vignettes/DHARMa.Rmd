@@ -729,7 +729,7 @@ simulationOutput <- simulateResiduals(fittedModel = mod3)
 plot(simulationOutput)
 ```
 
-The residuals look perfect now! That being said, we don't have a lot of data, and we have to be sure we're not overfitting. A likelihood ratio test tells us that the quadratic effect is not significantly supported:
+Again, no test is significant, although the quantile lines still show a slight upward trend. However, we don't have a lot of data, and we have to be careful not to overfit. A likelihood ratio test tells us that the quadratic effect is not significantly supported:
 
 ```{r, eval = hasGlmmTMB}
 anova(mod2, mod3)
