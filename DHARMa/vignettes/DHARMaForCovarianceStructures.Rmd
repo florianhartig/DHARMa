@@ -113,7 +113,9 @@ Each type thus answers a different question, and only **the rotated residuals ch
 
 The table lists common packages and the temporal, spatial and phylogenetic covariance structures they can fit, with the `simulateREs` options that DHARMa supports for each package and whether `rotation = "fitted"` is available.
 
-<!-- Sources (checked 2026-12-14): structures from the help pages of the installed packages: glmmTMB 1.1.15.2 (?glmmTMB, argument formula), spaMM 4.7.17 (?spaMM, ?covStruct), lme4 2.1.0 (?lmer), brms 2.23.0 (?`autocor-terms`, ?gp, ?gr), mgcv 1.9.4 (?bam, argument rho; ?smooth.terms), phylolm 2.6.5 (?phylolm, ?phyloglm), mmrm 0.3.19 (?cov_types, checked 2026-12-25), nlme 3.1.171 (?corClasses), ape 5.8.1 (?corClasses). DHARMa support: getPossibleModels() and getSimulations.* in R/compatibility.R, getResponseCovariance() in R/covariance.R; spaMM Matern() simulations in Code/DHARMaIssues/527.R; spaMM AR1() and lme4 ar1() simulations checked on 2026-12-14 with the DHARMa development version of PR #665; mgcv bam(rho = ) in Code/DHARMaIssues/671.R. -->
+```{r, include = FALSE, purl = FALSE}
+# Sources (checked 2026-12-14): structures from the help pages of the installed packages: glmmTMB 1.1.15.2 (?glmmTMB, argument formula), spaMM 4.7.17 (?spaMM, ?covStruct), lme4 2.1.0 (?lmer), brms 2.23.0 (?`autocor-terms`, ?gp, ?gr), mgcv 1.9.4 (?bam, argument rho; ?smooth.terms), phylolm 2.6.5 (?phylolm, ?phyloglm), mmrm 0.3.19 (?cov_types, checked 2026-12-25), nlme 3.1.171 (?corClasses), ape 5.8.1 (?corClasses). DHARMa support: getPossibleModels() and getSimulations.* in R/compatibility.R, getResponseCovariance() in R/covariance.R; spaMM Matern() simulations in Code/DHARMaIssues/527.R; spaMM AR1() and lme4 ar1() simulations checked on 2026-12-14 with the DHARMa development version of PR #665; mgcv bam(rho = ) in Code/DHARMaIssues/671.R.
+```
 
 | Package | Temporal | Spatial | Phylogenetic | `simulateREs` options in DHARMa | `rotation = "fitted"` |
 |:--------|:---------|:--------|:-------------|:--------------------------------|:----------------------|

@@ -714,7 +714,7 @@ OK, so let's add overdispersion through a beta-binomial distribution from the pa
 
 ```{r, eval = hasGlmmTMB}
 library(glmmTMB)
-mod2 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity + (1 | ID), data = data,
+mod2 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity, data = data,
               family = betabinomial)
 simulationOutput <- simulateResiduals(fittedModel = mod2)
 plot(simulationOutput)
@@ -723,8 +723,8 @@ plot(simulationOutput)
 The overdispersion looks better, but you can see that the residuals still look a bit irregular (although the tests are not significant). The raw data looks a bit hump-shaped, so we might be tempted to add a quadratic effect:
 
 ```{r, eval = hasGlmmTMB}
-mod3 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity + I(logDensity^2) +
-                (1 | ID), data = data, family = betabinomial)
+mod3 <- glmmTMB(cbind(N_parasitized, N_adult) ~ logDensity + I(logDensity^2),
+                data = data, family = betabinomial)
 simulationOutput <- simulateResiduals(fittedModel = mod3)
 plot(simulationOutput)
 ```

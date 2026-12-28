@@ -188,6 +188,7 @@ test_that("simulateResiduals and recalculateResiduals: matched method, refit = T
   expect_message(simulationOutput <- simulateResiduals(fittedModel, n = 5, refit = TRUE, method = "PIT"), "traditional")
   expect_error(simulateResiduals(fittedModel, refit = TRUE, rotation = "estimated"), "refit = TRUE")
   grouped = recalculateResiduals(simulationOutput, group = testData$group, method = "PIT")
+  expect_equal(anyDuplicated(names(grouped)), 0)
   expect_equal(grouped$method, "traditional")
   expect_equal(grouped$scaledResiduals, recalculateResiduals(simulationOutput, group = testData$group, method = "traditional")$scaledResiduals)
   expect_error(recalculateResiduals(simulationOutput, group = testData$group, rotation = "estimated"), "rotation")

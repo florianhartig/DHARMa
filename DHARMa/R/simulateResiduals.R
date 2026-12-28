@@ -391,9 +391,6 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
                                         integerResponse = simulationOutput$integerResponse,
                                         method = method, rotation = rotation)
     }
-    # hack - the c here will result in both old and new outputs to be present resulting output, but a named access should refer to the new, grouped calculations
-    # question to myself - what's the use of that, why not erase the old outputs? they are anyway saved in the old object
-
     out$aggregateByGroup = aggregateByGroup
     out$groupLevels = levels(droplevels(group[sel])) # fixes #359 (group of each grouped residual)
     # one observation per group: vectors are taken in the order of groupLevels (#624)
@@ -402,7 +399,7 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
     out$nObs = out$nGroups = length(out$scaledResiduals) # fixes #603, #605 (nObs, nGroups after grouping and sel)
     out$rotated = !is.null(rotation)
     out$DHARMaVersion = utils::packageVersion("DHARMa")
-    out = c(out, simulationOutput)
+    out = c(out, simulationOutput[setdiff(names(simulationOutput), names(out))]) # elements that are not recalculated
     out$randomState = randomState
     class(out) = "DHARMa"
     return(out)
