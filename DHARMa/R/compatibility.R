@@ -179,15 +179,21 @@ getRefit <- function (object, newresp, ...) {
   UseMethod("getRefit", object)
 }
 
-#' Refit a model with fixed parameters
+#' Refit a mixed model with fixed parameters
 #'
-#' Wrapper to refit a fitted mixed model to a new response, with all parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. Used by [testDispersion] with type = "partialRefit".
+#' Wrapper to refit a fitted mixed model to a new response, with the parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. This function is used by [testDispersion] with type = "partialRefit"; for a dispersion test, there is no need to call it directly.
 #'
 #' @param object a fitted model.
 #' @param newresp the new response that should be used to refit the model, in the format of [getSimulations] with type = "refit".
 #' @param ... additional parameters to be passed on to the update function that is used to refit the model.
 #'
-#' @details Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models and glmmTMB models without random effects (fitted with ML) are not supported. For other model classes, the default method stops with an error.
+#' @details Methods are available for mixed models fitted with lme4, glmmTMB (with random effects) and the function fitme of spaMM (except COMPoisson models). For other models, the function stops with an error.
+#'
+#' In the following cases, some parameters are estimated again:
+#'
+#' * lme4 linear mixed models: the fixed effects and the residual variance; only the relative random-effect covariance parameters (theta) are held fixed.
+#' * glmer models with a dispersion parameter (e.g. Gamma): the dispersion parameter.
+#' * glmer models with nAGQ = 0 and glmmTMB models with REML = TRUE: the fixed effects.
 #'
 #' @return the refitted model.
 #'
