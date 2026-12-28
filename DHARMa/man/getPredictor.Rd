@@ -20,7 +20,9 @@ the predictor as a vector with one value per residual, or NULL if predictor is N
 Evaluates a predictor for plotResiduals, recalculateResiduals, testCategorical, testQuantiles, testTemporalAutocorrelation and testSpatialAutocorrelation, and checks that it matches the residuals.
 }
 \details{
-A formula (e.g. ~x or ~log(x)) is evaluated in the data used to fit the model; other objects in the formula are taken from the environment of the formula. The data rows are taken in the order of the residuals, and rows that the model removed because of NAs are dropped. For models fitted without data argument, variables that are not in the model frame are taken from the environment of the formula, and an error is given if the model removed rows because of NAs.
+A formula (e.g. ~x or ~log(x)) is evaluated in the data used to fit the model; other objects in the formula are taken from the environment of the formula. The data rows are taken in the order of the residuals, and rows that the model removed because of NAs are dropped. For models fitted without data argument, variables that are not in the model frame are taken from the environment of the formula, and an error is given if the model removed rows because of NAs. For mmrm models, which sort the rows, a formula with vectors from outside the data of the model (one value per observation or more) causes an error.
+
+A vector with one value per row of the data used to fit the model is reduced to the rows used in the fit (matched by row names, with a message). If tests or plots omitted observations with NA residuals, their values are dropped.
 
 For residuals grouped by \link{recalculateResiduals}, a formula or a vector with one value per observation is aggregated per group, in the order of the grouped residuals. Values that are constant within groups are kept; numeric values that vary within groups are averaged (with a message); other values that vary within groups cause an error. Observations without group (NA) are dropped. A vector with one value per group is used as given, in the order of groupLevels, also if there is only one observation per group.
 }

@@ -114,6 +114,6 @@ sar = chk("glmmTMB ar1, rotation = fitted", simulateResiduals(glmmTMB(y ~ x + ar
 chk("glmmTMB ar1, rotated residuals without autocorrelation", testTemporalAutocorrelation(sar, time = dt$t, plot = FALSE))
 chk("recalculateResiduals of rotated residuals without rotation gives a message", recalculateResiduals(sar, sel = 1:50))
 chk("lm on AR data, temporal autocorrelation", testTemporalAutocorrelation(simulateResiduals(lm(y ~ x, data = dt)), time = dt$t, plot = FALSE), expect = "detect")
-chk("rotation = fitted for glmer (not available)", simulateResiduals(mg, simulateREs = "unconditional", rotation = "fitted"), expect = "error")
+chk("rotation = fitted for glmer", simulateResiduals(mg, simulateREs = "unconditional", rotation = "fitted"))
 
 saveLog("04_advanced")

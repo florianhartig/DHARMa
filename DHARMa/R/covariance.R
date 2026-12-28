@@ -1,11 +1,11 @@
 #' Covariance of the response implied by a fitted model
 #'
-#' Calculates the covariance matrix of the response that a fitted model implies if all random effects are re-simulated, i.e. the covariance of unconditional simulations. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via `simulateResiduals(fittedModel, simulateREs = "unconditional", rotation = "fitted")`, which calls this function, or by passing the matrix to the `rotation` argument of [simulateResiduals], [recalculateResiduals] or [createDHARMa].
+#' Calculates the covariance matrix of the response that a fitted model implies: for `glmmTMB`, `lme4` and `spaMM` models if all random effects are re-simulated, i.e. the covariance of unconditional simulations; for `phylolm` models, the phylogenetic covariance; for models with correlated errors (`mgcv::bam` with AR1 errors, `mmrm`), the covariance of these errors. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via `simulateResiduals(fittedModel, rotation = "fitted")` (for `glmmTMB`, `lme4` and `spaMM` models with `simulateREs = "unconditional"`), which calls this function, or by passing the matrix to the `rotation` argument of [simulateResiduals], [recalculateResiduals] or [createDHARMa].
 #'
-#' @param fittedModel a fitted model. Currently supported: `glmmTMB`, `lme4` (`lmer`, `glmer`, `glmer.nb`), `spaMM` (`HLfit`) and `phylolm` models (see details).
+#' @param fittedModel a fitted model. Currently supported: `glmmTMB`, `lme4` (`lmer`, `glmer`, `glmer.nb`), `spaMM` (`HLfit`) and `phylolm` models, `mgcv::bam` models with AR1 errors and `mmrm` models (see details).
 #' @param ... further arguments, currently not used.
 #'
-#' @details The function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects, e.g. an `ar1()`, `ou()`, `exp()`, `gau()`, `mat()` or `propto()` term (`glmmTMB`), an `ar1()` term (`lme4` >= 2.0), an `AR1()`, `Matern()`, `corrMatrix()` or other correlated random effect (`spaMM`), together with random intercepts. The random effects are taken with their fitted (co)variances, the fixed effects with their estimates.
+#' @details For `glmmTMB`, `lme4` and `spaMM` models, the function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an `ar1()`, `ou()`, `exp()`, `gau()`, `mat()` or `propto()` term (`glmmTMB`), an `ar1()` term (`lme4` >= 2.0), an `AR1()`, `Matern()`, `corrMatrix()` or other correlated random effect (`spaMM`), together with random intercepts. The random effects are taken with their fitted (co)variances, the fixed effects with their estimates. For `glmmTMB`, random effects in `dispformula` are not integrated out, but enter with their fitted values, so that the covariance is then only approximate.
 #'
 #' Let \eqn{\Sigma = Z G Z'} be the covariance of the random effects on the link scale, and \eqn{\eta} the linear predictor without random effects (including offsets). The covariance of the response is
 #'
@@ -14,11 +14,15 @@
 #'
 #' For `phylolm` models, the covariance is \eqn{\sigma^2 V} plus the measurement-error variance, where \eqn{V} is the phylogenetic covariance under the evolutionary model with the fitted parameters: for BM, lambda, kappa, delta and EB the covariance of the transformed tree (see [phylolm::transf.branch.lengths]), for OU \eqn{e^{-\alpha(d_i + d_j - 2 t_{ij})} / (2\alpha)} (random root), minus \eqn{e^{-\alpha(d_i + d_j)} / (2\alpha)} for a fixed root, with root-to-tip distances \eqn{d_i} and shared path lengths \eqn{t_{ij}}. Note that `phylolm` simulates both OU models with a fixed root, so for `OUrandomRoot` the simulations used for the residuals have a smaller variance than this covariance. The tree is located as for the simulations of the model.
 #'
-#' Other families and links, zero-inflation, prior weights, `spaMM` random-coefficient terms and the `phylolm` model "trend" are not supported. Use `rotation = "estimated"` instead (see [getQuantile]), which estimates the covariance from the simulations.
+#' For `glmmTMB`, `lme4`, `spaMM` and `phylolm` models, other families and links, zero-inflation, prior weights, `spaMM` random-coefficient terms and the `phylolm` model "trend" are not supported. Use `rotation = "estimated"` instead (see [getQuantile]), which estimates the covariance from the observed and simulated data.
+#'
+#' For Gaussian `mgcv::bam` models with identity link and AR1 errors (argument `rho`), the function returns the covariance of the errors, \eqn{\sigma^2 \rho^{|i - j|} / \sqrt{w_i w_j}}{sigma^2 rho^|i - j| / sqrt(w_i w_j)} for observations \eqn{i} and \eqn{j} (rows used in the fit, in the order of the data) of the same series (series start at `AR.start`) and 0 otherwise, with the marginal error variance \eqn{\sigma^2} and the prior weights \eqn{w}. Smooth terms, including random effects (`bs = "re"`), are kept fixed, as in the simulations for these models, so `simulateREs = "unconditional"` is not needed. If the first row of a series is not used in the fit (e.g. because of a missing value), mgcv joins this series with the previous one; to avoid this, remove such rows and set `AR.start` before fitting. The matrix has one row and column per observation, so the rotation can be slow and need much memory for large data sets (10000 observations: 0.8 GB for the matrix alone). As `rho` is not estimated by `bam`, [testTemporalAutocorrelation] on rotated residuals is conservative (see below) only if `rho` was estimated from the same data.
+#'
+#' For `mmrm` models, the function returns the covariance of the errors, for all covariance structures of the package, including covariances per group and prior weights: the fitted covariance of the visits of a subject, and 0 between subjects. The rotation is the same transformation as in `residuals(fittedModel, type = "normalized")`. The observations are in the order of `model.frame(fittedModel)`, i.e. sorted by subject and, except for `sp_exp()` and `sp_gau()`, by visit. `simulateREs` has no effect for these models. As for `bam`, large data sets need much time and memory.
 #'
 #' Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with `VarCorr()`) is not a substitute for the covariance of the response in non-Gaussian models: it implies too strong correlations, because the observation-level variance is missing, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
 #'
-#' Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson AR1 models, [testTemporalAutocorrelation] on rotated residuals rejected in 5-9 % of the data sets with fitted parameters and in 16 % with known parameters, instead of 5 % (see [Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)), so treat test results for non-Gaussian models as approximate.
+#' Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson AR1 models, [testTemporalAutocorrelation] on rotated residuals rejected in 2-9 % of the data sets with rotation = "fitted" for mean counts of 2.5 and 5, but in 13-26 % for a mean count of 1 (rotation = "estimated": 3-6 %), and in 12-21 % with known parameters, instead of 5 % (see [Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). In simulations with correct phylogenetic Poisson models (100 species, ML and REML fits), [testPhylogeneticAutocorrelation] on rotated residuals rejected in 8-16 % of the data sets instead of 5 %, and [testUniformity] in 8-12 % for mean counts of 5 and 50, but in 33-42 % for a mean count of 1 ([Code/DHARMaIssues/664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R)). Treat test results for non-Gaussian models therefore as approximate; for phylogenetic Poisson models with small counts, even a clearly significant uniformity test on rotated residuals can occur for a correct model (in simulations of Poisson AR1 models, the uniformity test did not reject too often).
 #'
 #' @return a dense covariance matrix with one row and column per observation.
 #'
@@ -212,6 +216,25 @@ responseCovariance <- function(eta, Sigma, family, link, residualVariance = NULL
 checkCovarianceFamily <- function(family, link, families){
   supported = family %in% families && ((family == "gaussian" && link %in% c("identity", "log")) || (family != "gaussian" && link == "log"))
   if(!supported) stop("DHARMa::getResponseCovariance: family ", family, " with link ", link, " is not supported. Use rotation = \"estimated\" instead.")
+}
+
+
+#' @rdname getResponseCovariance
+#' @export
+getResponseCovariance.bam <- function(fittedModel, ...){
+  if(!hasAR1Errors(fittedModel)) stop("DHARMa::getResponseCovariance: for mgcv models, only Gaussian bam models with identity link and AR1 errors (argument rho) are supported.")
+  series = getAR1Series(fittedModel)
+  sd = sqrt(fittedModel$sig2 / fittedModel$prior.weights)
+  toeplitz(fittedModel$AR1.rho^(seq_along(series) - 1)) * outer(series, series, "==") * outer(sd, sd)
+}
+
+
+#' @rdname getResponseCovariance
+#' @export
+getResponseCovariance.mmrm <- function(fittedModel, ...){
+  out = matrix(0, nobs(fittedModel), nobs(fittedModel))
+  for(s in getMmrmCovariances(fittedModel)) out[s$i, s$i] = s$V
+  out
 }
 
 

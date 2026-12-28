@@ -1,6 +1,6 @@
 # Adding support for new R packages to DHARMa
 
-The DHARMa team receives a lot of [requests for supporting further R packages with DHARMa](https://github.com/florianhartig/DHARMa/labels/packageSupport), so here are a few general technical comments regarding this topic:
+The DHARMa team receives a lot of [requests for supporting further R packages with DHARMa](https://github.com/florianhartig/DHARMa/labels/packageSupport), so here are a few general technical comments regarding this topic (for the packages that are already supported, see the vignette [Supported packages](https://github.com/florianhartig/DHARMa/blob/master/DHARMa/vignettes/DHARMaSupportedPackages.Rmd)):
 
 First of all, if you have an unsupported model, there are two options to create DHARMa residual plots:
 

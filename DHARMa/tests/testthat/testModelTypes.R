@@ -40,6 +40,10 @@ runEverything = function(fittedModel, testData, DHARMaData = T, phy = NULL,
   expect_equal(length(f), length(t))
   expect_lt(abs(mean(f) - mean(t)), 0.5 * sd(t))
 
+  # getData() calls the generic of nlme if lme4 or nlme are attached after DHARMa (#676)
+  # called from baseenv(), because the methods would otherwise be found in the namespace of DHARMa
+  expect_equal(do.call(nlme::getData, list(fittedModel), envir = baseenv()), getData(fittedModel))
+
   x = getSimulations(fittedModel, 1)
   expect_true(is.matrix(x))
   expect_true(ncol(x) == 1)
@@ -571,6 +575,16 @@ test_that("brms works",
                                      family = "poisson",
                                      data = testData$poisson1)
             runEverything(fittedModel, testData$poisson1, doRefit = FALSE)
+
+            # censored responses (#687)
+            dat = testData$lmm
+            limit = median(dat$observedResponse)
+            dat$censored = ifelse(dat$observedResponse > limit, "right", "none")
+            dat$observedResponse = pmin(dat$observedResponse, limit)
+            fittedModel <- brms::brm(observedResponse | cens(censored) ~ Environment1 + (1|group), data = dat)
+            expect_no_warning(expect_message(res <- simulateResiduals(fittedModel), "observations are censored"), message = "censored models")
+            expect_gt(testUniformity(res, plot = FALSE)$p.value, 0.01)
+            expect_gt(testDispersion(res, plot = FALSE)$p.value, 0.01)
           }
 )
 
@@ -644,7 +658,7 @@ test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops
               set.seed(2)
               simulations = getSimulations(fittedModel, nsim = 3)
               set.seed(2)
-              expect_equal(simulations, updatePhylo(fittedModel, boot = 3, save = TRUE)$bootdata, ignore_attr = TRUE)
+              expect_equal(simulations, updateFittedCall(fittedModel, boot = 3, save = TRUE)$bootdata, ignore_attr = TRUE)
             }
             # simulations equal the bootstrap data of phylolm for all models whose steps are copied (OU only on
             # ultrametric trees, see getSimulations.phylolm), also with measurement error and tips without data
@@ -657,7 +671,7 @@ test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops
               set.seed(2)
               simulations = getSimulations(fittedModel, nsim = 3)
               set.seed(2)
-              expect_equal(simulations, suppressWarnings(updatePhylo(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
+              expect_equal(simulations, suppressWarnings(updateFittedCall(fittedModel, boot = 3, save = TRUE))$bootdata, ignore_attr = TRUE)
             }
             fittedModel = fits[[2]]
             expect_error(getSimulations(fittedModel, nsim = 3), NA)
@@ -668,4 +682,76 @@ test_that("phylolm and phyloglm fitted inside a function work, poisson_GEE stops
             expect_equal(rowMeans(getSimulations(fittedModel, nsim = 2000)), fittedModel$fitted.values, tolerance = 0.05, ignore_attr = TRUE)
             fittedModel = phylolm::phyloglm(yc ~ x, data = dat, phy = tree, method = "poisson_GEE")
             expect_error(simulateResiduals(fittedModel), "method = \"poisson_GEE\" are not supported")
+          })
+
+
+# INLA and inlabru (#341) -----------------------------------------------
+
+test_that("INLA and inlabru work",
+          {
+            skip_on_cran()
+            skip_if_not_installed("INLA")
+            skip_if_not_installed("inlabru")
+            skip_if_not_installed("sn") # needed by INLA, not declared by DHARMa, so hidden by R CMD check --as-cran
+            INLA::inla.setOption(num.threads = "1:1")
+            set.seed(123)
+            n = 100
+            dat = data.frame(x = runif(n, -1, 1), g = rep(1:10, length.out = n), E = runif(n, 0.5, 2), N = sample(1:5, n, TRUE))
+            u = rnorm(10, sd = 0.5)[dat$g]
+            dat$y = rpois(n, dat$E * exp(0.5 + dat$x + u))
+            dat$k = rbinom(n, dat$N, plogis(dat$x + u))
+            cc = list(config = TRUE)
+
+            # Poisson with E: fitted values at population level, i.e. without the random effect
+            fit = INLA::inla(y ~ x + f(g, model = "iid"), family = "poisson", data = dat, E = E, control.compute = cc)
+            expect_equal(do.call(nlme::getData, list(fit), envir = baseenv()), getData(fit)) # #676
+            res = simulateResiduals(fit, n = 100)
+            expect_equal(dim(res$simulatedResponse), c(n, 100))
+            expect_equal(res$observedResponse, dat$y)
+            expect_equal(res$fittedPredictedResponse, dat$E * exp(drop(cbind(1, dat$x) %*% fit$summary.fixed$mean)))
+            expect_identical(simulateResiduals(fit, n = 100)$scaledResiduals, res$scaledResiduals)
+            expect_gt(testUniformity(res, plot = FALSE)$p.value, 0.001)
+            expect_gt(testDispersion(res, plot = FALSE)$p.value, 0.001)
+            expect_no_error(plotResiduals(res, form = ~x))
+
+            # binomial with Ntrials: observed and fitted response are numbers of successes
+            fit = INLA::inla(k ~ x + f(g, model = "iid"), family = "binomial", data = dat, Ntrials = N, control.compute = cc)
+            res = simulateResiduals(fit, n = 100)
+            expect_equal(res$fittedPredictedResponse, dat$N * plogis(drop(cbind(1, dat$x) %*% fit$summary.fixed$mean)))
+            expect_true(all(res$simulatedResponse <= dat$N))
+            expect_equal(res$fittedResiduals, dat$k - res$fittedPredictedResponse)
+            datN0 = dat; datN0$N[1] = 0; datN0$k[1] = 0
+            expect_error(simulateResiduals(INLA::inla(k ~ x, family = "binomial", data = datN0, Ntrials = N, control.compute = cc)), "Ntrials = 0")
+
+            # zero-inflated Poisson: fitted values include the zero probability
+            fit = INLA::inla(y ~ x, family = "zeroinflatedpoisson1", data = dat, E = E, control.compute = cc)
+            expect_equal(getFitted(fit), dat$E * exp(drop(cbind(1, dat$x) %*% fit$summary.fixed$mean)) * (1 - fit$summary.hyperpar[1, "mean"]))
+            expect_error(getFitted(INLA::inla(y ~ x, family = "zeroinflatedpoisson1", data = dat, E = E, control.family = list(hyper = list(prob = list(initial = 0, fixed = TRUE))), control.compute = cc)), "fixed likelihood hyperparameters")
+
+            # inla.stack with rows for predictions (NA response): only the observed rows are used
+            stk = INLA::inla.stack(data = list(y = c(dat$y, rep(NA, 5)), e = c(dat$E, rep(1, 5))), A = list(1),
+                                   effects = list(list(Intercept = 1, x = c(dat$x, rep(0, 5)), g = c(dat$g, 1:5))))
+            fitStack = INLA::inla(y ~ 0 + Intercept + x + f(g, model = "iid"), family = "poisson", data = INLA::inla.stack.data(stk),
+                                  E = e, control.predictor = list(A = INLA::inla.stack.A(stk)), control.compute = cc)
+            res = simulateResiduals(fitStack, n = 100)
+            expect_equal(res$observedResponse, dat$y)
+            expect_error(plotResiduals(res, form = ~x), "not a data.frame")
+
+            # inlabru
+            fitBru = inlabru::bru(~ Intercept(1) + x + re(g, model = "iid"), inlabru::bru_obs(y ~ ., family = "poisson", data = dat, E = dat$E))
+            expect_equal(do.call(nlme::getData, list(fitBru), envir = baseenv()), getData(fitBru)) # #676
+            res = simulateResiduals(fitBru, n = 100)
+            expect_equal(res$observedResponse, dat$y)
+            expect_equal(res$fittedPredictedResponse, dat$E * exp(drop(cbind(1, dat$x) %*% fitBru$summary.fixed$mean)))
+
+            # not supported
+            fit = INLA::inla(y ~ x + f(g, model = "iid"), family = "poisson", data = dat, E = E, control.compute = cc)
+            expect_error(simulateResiduals(INLA::inla(y ~ x, family = "poisson", data = dat)), "control.compute = list\\(config = TRUE\\)")
+            expect_error(simulateResiduals(fit, simulateREs = "unconditional"), "only conditional simulations")
+            expect_error(simulateResiduals(fit, refit = TRUE), "refits are not supported")
+            expect_error(simulateResiduals(INLA::inla(y ~ x, family = "zeroinflatedpoisson0", data = dat, control.compute = cc)), "zeroinflatedpoisson0 is not supported")
+            expect_error(simulateResiduals(INLA::inla(y ~ x, family = "poisson", data = dat, weights = rep(2, n), control.compute = cc)), "weights are not supported")
+            expect_error(simulateResiduals(INLA::inla(k ~ x, family = "poisson", data = dat, Ntrials = N, control.compute = cc)), "Ntrials is not supported")
+            expect_error(simulateResiduals(INLA::inla(y ~ x, family = "poisson", data = dat, inla.mode = "classic", control.compute = cc)), "inla.mode")
+            expect_error(simulateResiduals(INLA::inla(log(y + 1) ~ x, family = "gaussian", data = dat, control.family = list(hyper = list(prec = list(initial = 0, fixed = TRUE))), control.compute = cc)), "fixed likelihood hyperparameters")
           })

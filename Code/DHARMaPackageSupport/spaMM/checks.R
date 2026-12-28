@@ -68,11 +68,21 @@ stopifnot(defaultIsConditional(models$poisson))
 datOD = createData(sampleSize = 200, randomEffectVariance = 1, overdispersion = 1, family = poisson())
 m2 = fitme(observedResponse ~ Environment1 + (1|group) + (1|ID), family = poisson, data = datOD)
 stopifnot(is_outcome(outcome(simulateResiduals(m2, re.form = ~(1|group))), "error", "user-specified"))
-stopifnot(outcome(simulateResiduals(m2, simulateREs = "user-specified", re.form = ~(1|group))) == "ok")
+stopifnot(is_outcome(outcome(simulateResiduals(m2, simulateREs = "user-specified", re.form = ~(1|group))), "warning", "misleading residuals"))
 v = sapply(list(NA, ~(1|group), NULL), function(f)
   mean(apply(log1p(getSimulations(m2, nsim = 200, simulateREs = "user-specified", re.form = f)), 1, var)))
 print(v)
 stopifnot(v[1] > v[2], v[2] > v[3])
+# but the means of the simulations still contain the fitted values of the other REs
+# (spaMM 4.7.17 adds the new values to the fitted ones; lme4 replaces them)
+datCross = expand.grid(group = factor(1:15), plot = factor(1:15), rep = 1:2)
+datCross$x = rnorm(450)
+datCross$y = datCross$x + rnorm(15)[datCross$group] + rnorm(15)[datCross$plot] + rnorm(450)
+mCross = fitme(y ~ x + (1|group) + (1|plot), data = datCross)
+simMean = rowMeans(getSimulations(mCross, nsim = 1000, simulateREs = "user-specified", re.form = ~(1|group)))
+d = c(allREs = sd(simMean - predict(mCross)[, 1]), groupOnly = sd(simMean - predict(mCross, re.form = ~(1|group))[, 1]))
+print(d)
+stopifnot(d["allREs"] < 0.2 * d["groupOnly"])
 
 # Refit ----
 

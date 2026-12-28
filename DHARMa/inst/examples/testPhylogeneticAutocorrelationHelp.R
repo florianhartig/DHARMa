@@ -25,10 +25,8 @@ if (requireNamespace("phylolm", quietly = TRUE)) {
   # phylogenetic autocorrelation still present in residuals
   res = simulateResiduals(fit, plot = TRUE)
 
-  # with "rotation" the residual autocorrelation is gone, see ?getQuantile.
-  # "estimated" needs at least 5 simulations per observation; alternatively,
-  # provide the covariance matrix of the fitted model
-  res = simulateResiduals(fit, n = 1000, plot = TRUE, rotation = "estimated")
+  # with "rotation" the residual autocorrelation is gone, see ?getQuantile
+  res = simulateResiduals(fit, plot = TRUE, rotation = "fitted")
   print(testPhylogeneticAutocorrelation(res, tree = tre))
 
 }

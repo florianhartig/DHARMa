@@ -115,6 +115,9 @@ cors = sapply(list(none = NA, group = ~(1|group), all = NULL), function(f)
   cor(rowMeans(suppressWarnings(getSimulations(mOD, nsim = 200, simulateREs = "user-specified", re_formula = f))), d$yOD))
 print(cors)
 stopifnot(cors["none"] < cors["group"], cors["group"] < cors["all"])
+# the other REs are set to 0, not re-simulated: same linear predictor for different levels of obs
+lp = posterior_linpred(mOD, newdata = data.frame(x = 0, group = d$group[1], obs = d$obs[1:2]), re_formula = ~(1|group))
+stopifnot(all.equal(lp[, 1], lp[, 2]))
 
 # Refit ----
 
@@ -200,17 +203,16 @@ stopifnot(sapply(o, is_outcome, "error", "multivariate, categorical and ordinal 
 
 # Censored responses ----
 
-# known problem (#687): posterior_predict() does not censor the simulations,
-# so for a correct right-censored gaussian model, the residuals are not uniform
-# (censored observations get too small residuals), and DHARMa does not warn
+# censored observations are replaced by simulations from their censoring region
+# (#687), calibration in Code/DHARMaIssues/687.R
 cutoff = quantile(d$yGauss, 0.7)
 d$yCens = pmin(d$yGauss, cutoff)
 d$censored = ifelse(d$yGauss > cutoff, "right", "none")
 m = fit(yCens | cens(censored) ~ x + (1|group), data = d)
 o = outcome(r <- simulateResiduals(m, n = 250))
 p = testUniformity(r, plot = FALSE)$p.value
-print(c(uniformity = p, maxSimulation = max(r$simulatedResponse), cutoff = cutoff))
-stopifnot(okOrSimpleWarning(o), p < 0.001, max(r$simulatedResponse) > cutoff)
+print(p)
+stopifnot(okOrSimpleWarning(o), p > 0.01, r$observedResponse[d$censored == "right"] > cutoff)
 
 # Posterior predictive simulations with createDHARMa() ----
 

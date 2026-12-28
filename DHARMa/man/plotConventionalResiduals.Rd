@@ -15,6 +15,11 @@ No return value, called for side effects (the plot).
 \description{
 Convenience function to draw conventional residual plots
 }
+\examples{
+testData = createData(sampleSize = 200)
+fittedModel <- lm(observedResponse ~ Environment1, data = testData)
+plotConventionalResiduals(fittedModel)
+}
 \seealso{
 \link{plotResiduals}, \link{plot.DHARMa}
 }

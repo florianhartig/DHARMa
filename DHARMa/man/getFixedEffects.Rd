@@ -5,6 +5,7 @@
 \alias{getFixedEffects.default}
 \alias{getFixedEffects.MixMod}
 \alias{getFixedEffects.brmsfit}
+\alias{getFixedEffects.inla}
 \title{Extract fixed effects of a supported model}
 \usage{
 getFixedEffects(object, ...)
@@ -14,6 +15,8 @@ getFixedEffects(object, ...)
 \method{getFixedEffects}{MixMod}(object, ...)
 
 \method{getFixedEffects}{brmsfit}(object, ...)
+
+\method{getFixedEffects}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

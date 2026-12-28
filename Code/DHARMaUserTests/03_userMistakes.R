@@ -10,14 +10,15 @@ m = glm(observedResponse ~ Environment1 + Environment2 + habitat, family = poiss
 so = simulateResiduals(m)
 
 # predictors of the wrong length or with NA
-chk("predictor vector longer than residuals", plotResiduals(so, form = d$Environment1), expect = "error")
+chk("predictor vector with one value per row of the data (accepted since #134)", plotResiduals(so, form = d$Environment1))
+chk("predictor vector of the wrong length", plotResiduals(so, form = d$Environment1[1:50]), expect = "error")
 chk("formula predictor (handles dropped NA rows)", plotResiduals(so, form = ~Environment1))
 chk("formula with all predictors", plotResiduals(so, form = ~.))
 chk("unknown variable in formula", plotResiduals(so, form = ~doesNotExist), expect = "error")
 chk("character predictor", plotResiduals(so, form = ~habitat))
 chk("group level that does not exist", plotResiduals(so, form = ~Environment1 | habitat == "desert"), expect = "error")
 chk("wrong operator in form", plotResiduals(so, form = ~Environment1 | habitat > "a"), expect = "error")
-chk("testCategorical with wrong length", testCategorical(so, catPred = d$group, plot = FALSE), expect = "error")
+chk("testCategorical with one value per row of the data (accepted since #134)", testCategorical(so, catPred = d$group, plot = FALSE))
 
 # missing arguments
 chk("testTemporalAutocorrelation without time", testTemporalAutocorrelation(so), expect = "error")

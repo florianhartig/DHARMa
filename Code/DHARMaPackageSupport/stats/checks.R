@@ -96,11 +96,9 @@ datNA = dat
 datNA$Environment1[1:10] = NA
 mNA = glm(observedResponse ~ Environment1, family = poisson, data = datNA)
 stopifnot(interfaceOk(checkInterface(mNA)), length(simulateResiduals(mNA)$scaledResiduals) == 190)
-# with na.exclude, the simulations contain NA values and DHARMa stops (#88, #134)
+# na.exclude gives the same residuals as na.omit
 mNA2 = update(mNA, na.action = na.exclude)
-o = outcome(simulateResiduals(mNA2))
-print(o)
-stopifnot(is_outcome(o, "error", "produce NA values"))
+stopifnot(all.equal(residuals(simulateResiduals(mNA2)), residuals(simulateResiduals(mNA))))
 
 # Order of residuals ----
 

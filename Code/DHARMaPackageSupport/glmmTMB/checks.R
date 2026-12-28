@@ -88,8 +88,12 @@ datTS$pos = numFactor(datTS$xc, datTS$yc)
 cov = list(
   ar1 = glmmTMB(y ~ x + ar1(t + 0 | g), data = datTS),
   ou = glmmTMB(y ~ x + ou(numFactor(as.numeric(t)) + 0 | g), data = datTS),
-  exp = glmmTMB(y ~ x + exp(pos + 0 | g), data = datTS)
+  exp = glmmTMB(y ~ x + exp(pos + 0 | g), data = datTS),
+  mat = glmmTMB(y ~ x + mat(pos + 0 | g), data = datTS[1:60, ])
 )
+datCS = data.frame(t = factor(rep(1:5, 40)), g = factor(rep(1:40, each = 5)), x = runif(200))
+datCS$y = datCS$x + rnorm(40)[datCS$g] + rnorm(200)
+cov$cs = glmmTMB(y ~ x + cs(t + 0 | g), data = datCS, dispformula = ~0)
 # propto(): phylogenetic covariance matrix of 40 species, 5 observations each
 tree = ape::rcoal(40)
 C = ape::vcv(tree)
@@ -98,8 +102,7 @@ datP$y = datP$x + MASS::mvrnorm(1, rep(0, 40), C)[as.character(datP$sp)] + rnorm
 cov$propto = glmmTMB(y ~ x + propto(0 + sp | g, C), data = datP)
 o = sapply(cov, function(m) outcome(getSimulations(m, nsim = 2)))
 print(o)
-stopifnot(o[c("ar1", "ou")] == "ok", is_outcome(o["exp"], "message", "fall back to unconditional"),
-          is_outcome(o["propto"], "message", "fall back to unconditional"))
+stopifnot(o[c("ar1", "ou")] == "ok", sapply(o[c("exp", "mat", "cs", "propto")], is_outcome, "message", "fall back to unconditional"))
 
 # Refit ----
 
@@ -131,13 +134,8 @@ datNA$Environment1[1:10] = NA
 mNA = glmmTMB(observedResponse ~ Environment1 + (1|group), family = poisson, data = datNA)
 mNA2 = update(mNA, na.action = na.exclude)
 stopifnot(interfaceOk(checkInterface(mNA)), length(simulateResiduals(mNA)$scaledResiduals) == 190)
-# na.exclude: residuals for the complete rows, but getFitted() is padded with NA
-# and refit fails (#88, #134)
-interface = checkInterface(mNA2, nRefit = 5)
-print(interface)
-stopifnot(interface[c("observedResponse", "simulations", "simulateResiduals")] == "ok",
-          length(simulateResiduals(mNA2)$scaledResiduals) == 190, length(getFitted(mNA2)) == 200,
-          is_outcome(interface["simulateResidualsRefit"], "error", "wrong dimension"))
+# na.exclude gives the same residuals as na.omit
+stopifnot(all.equal(residuals(simulateResiduals(mNA2)), residuals(simulateResiduals(mNA))))
 
 # Order of residuals ----
 

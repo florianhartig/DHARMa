@@ -10,7 +10,9 @@
 \alias{getRefit.MixMod}
 \alias{getRefit.phylolm}
 \alias{getRefit.phyloglm}
+\alias{getRefit.mmrm}
 \alias{getRefit.brmsfit}
+\alias{getRefit.inla}
 \title{Get model refit}
 \usage{
 getRefit(object, newresp, ...)
@@ -31,7 +33,11 @@ getRefit(object, newresp, ...)
 
 \method{getRefit}{phyloglm}(object, newresp, ...)
 
+\method{getRefit}{mmrm}(object, newresp, ...)
+
 \method{getRefit}{brmsfit}(object, newresp, ...)
+
+\method{getRefit}{inla}(object, newresp, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

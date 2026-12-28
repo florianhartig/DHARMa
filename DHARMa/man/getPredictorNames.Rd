@@ -6,6 +6,7 @@
 \alias{getPredictorNames.MixMod}
 \alias{getPredictorNames.phyloglm}
 \alias{getPredictorNames.brmsfit}
+\alias{getPredictorNames.inla}
 \title{Get predictor names}
 \usage{
 getPredictorNames(object, ...)
@@ -17,6 +18,8 @@ getPredictorNames(object, ...)
 \method{getPredictorNames}{phyloglm}(object, ...)
 
 \method{getPredictorNames}{brmsfit}(object, ...)
+
+\method{getPredictorNames}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}

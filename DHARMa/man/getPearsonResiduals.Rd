@@ -5,6 +5,7 @@
 \alias{getPearsonResiduals.default}
 \alias{getPearsonResiduals.gam}
 \alias{getPearsonResiduals.brmsfit}
+\alias{getPearsonResiduals.inla}
 \title{Get Pearson residuals}
 \usage{
 getPearsonResiduals(object, ...)
@@ -14,6 +15,8 @@ getPearsonResiduals(object, ...)
 \method{getPearsonResiduals}{gam}(object, ...)
 
 \method{getPearsonResiduals}{brmsfit}(object, ...)
+
+\method{getPearsonResiduals}{inla}(object, ...)
 }
 \arguments{
 \item{object}{a fitted model.}
