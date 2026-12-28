@@ -32,7 +32,7 @@ the refitted model.
 Wrapper to refit a fitted mixed model to a new response, with the parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. This function is used by \link{testDispersion} with type = "partialRefit"; for a dispersion test, there is no need to call it directly.
 }
 \details{
-Methods are available for mixed models fitted with lme4, glmmTMB (with random effects) and the function fitme of spaMM (except COMPoisson models). For other models, the function stops with an error.
+Methods are available for mixed models fitted with lme4, glmmTMB and the function fitme of spaMM (except COMPoisson models). For other model classes, the function stops with an error.
 
 In the following cases, some parameters are estimated again:
 \itemize{

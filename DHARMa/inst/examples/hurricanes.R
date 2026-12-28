@@ -18,7 +18,7 @@ res <- simulateResiduals(originalModel)
 plot(res)
 
 # but residuals ~ NDAM look odd, which was pointed out by Bob O'Hara in a blog post after
-# publication of the paper: the outer quantile lines are hump-shaped (test not significant)
+# publication of the paper: the quantile lines are hump-shaped (test not significant)
 plotResiduals(res, hurricanes$NDAM)
 
 # test for temporal autocorrelation per year (here not significant at 0.05)

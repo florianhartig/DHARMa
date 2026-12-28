@@ -61,7 +61,7 @@ plot.DHARMa <- function(x, title = "DHARMa residual", ...){
 #' @param xlab plot x-axis label.
 #' @param cex.main plot cex.main.
 #' @param ... other arguments to be passed on to hist().
-#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red as default but it can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see [testOutliers]) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
+#' @details The function calls hist() to create a histogram of the scaled residuals. Outliers are marked red by default, which can be changed with e.g. \code{options(DHARMaSignalColor = "blue")}. See \code{getOption("DHARMaSignalColor")} for the current setting. Outliers (see [testOutliers]) are shown at the margins, and the other residuals are stretched linearly from the range 1/(nSim + 1) to nSim/(nSim + 1) to the range 0 to 1, so that their bins are flat under H0.
 #' @return an object of class histogram of the transformed residuals (see [graphics::hist]), invisibly; called for the plot.
 #' @seealso [plot.DHARMa], [plotResiduals]
 #' @example inst/examples/plotsHelp.R

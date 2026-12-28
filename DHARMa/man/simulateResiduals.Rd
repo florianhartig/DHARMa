@@ -18,7 +18,7 @@ simulateResiduals(fittedModel, n = 250, simulateREs = c("conditional",
 
 \item{refit}{if FALSE, new data will be simulated and scaled residuals will be created by comparing observed data with new data. If TRUE, the model will be refitted on the simulated data (parametric bootstrap), and scaled residuals will be created by comparing observed with refitted residuals.}
 
-\item{integerResponse}{if TRUE, uniform noise is added to the observed and simulated values before the residuals are calculated, to obtain uniform residuals for integer responses (such as Poisson or binomial). If NULL (default), it is TRUE if all simulated values are whole numbers. Only used for method = "traditional" or refit = TRUE (see \link{getQuantile}); the default PIT residuals do not need it.}
+\item{integerResponse}{if TRUE, uniform noise is added to the observed and simulated values (with refit = TRUE, to the observed and refitted residuals) before the scaled residuals are calculated, to obtain uniform residuals for integer responses (such as Poisson or binomial). If NULL (default), it is TRUE if all simulated values are whole numbers. Only used for method = "traditional" or refit = TRUE (see \link{getQuantile}); the default PIT residuals do not need it.}
 
 \item{plot}{if TRUE, \link{plot.DHARMa} will be directly run after the residuals have been calculated.}
 

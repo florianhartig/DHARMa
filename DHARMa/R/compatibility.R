@@ -187,7 +187,7 @@ getRefit <- function (object, newresp, ...) {
 #' @param newresp the new response that should be used to refit the model, in the format of [getSimulations] with type = "refit".
 #' @param ... additional parameters to be passed on to the update function that is used to refit the model.
 #'
-#' @details Methods are available for mixed models fitted with lme4, glmmTMB (with random effects) and the function fitme of spaMM (except COMPoisson models). For other models, the function stops with an error.
+#' @details Methods are available for mixed models fitted with lme4, glmmTMB and the function fitme of spaMM (except COMPoisson models). For other model classes, the function stops with an error.
 #'
 #' In the following cases, some parameters are estimated again:
 #'
