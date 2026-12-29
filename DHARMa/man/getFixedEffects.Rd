@@ -30,7 +30,7 @@ a named numeric vector with the estimated fixed effects (for glmmTMB and GLMMada
 A wrapper to extract fixed effects of a supported model.
 }
 \note{
-Note that for brms models, the mean is used as the measure of central tendency for the fixed effects as in brms::fixef.
+For brms models, the mean is used as the measure of central tendency for the fixed effects as in brms::fixef.
 }
 \examples{
 testData = createData(sampleSize = 400, family = gaussian())

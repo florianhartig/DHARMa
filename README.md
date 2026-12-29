@@ -6,7 +6,7 @@
 
 # DHARMa - Residual Diagnostics for HierARchical Models <img src="DHARMa/man/figures/logo.png" align="right" height="139" alt="DHARMa logo" />
 
-The 'DHARMa' package uses a simulation-based approach to create readily interpretable scaled (quantile) residuals for fitted generalized linear (mixed) models. Currently supported are linear and generalized linear (mixed) models from 'lme4' (classes 'lmerMod', 'glmerMod'), 'glmmTMB', 'GLMMadaptive', 'spaMM', and 'brms' (simple models); models with one likelihood from 'INLA' and 'inlabru'; phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm'); mixed models for repeated measures from 'mmrm'; generalized additive models ('gam' from 'mgcv'); 'glm' (including 'negbin' from 'MASS', but excluding quasi-distributions) and 'lm' model classes. Moreover, externally created simulations, e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'STAN', or 'BUGS' can be processed as well. The resulting residuals are standardized to values between 0 and 1 and can be interpreted as intuitively as residuals from a linear regression. The package also provides a number of plot and test functions for typical model misspecification problems, such as over/underdispersion, zero-inflation, and residual spatial, temporal and phylogenetic autocorrelation.
+The 'DHARMa' package uses a simulation-based approach to create readily interpretable scaled (quantile) residuals for fitted generalized linear (mixed) models. Currently supported are linear and generalized linear (mixed) models from 'lme4' (classes 'lmerMod', 'glmerMod'), 'glmmTMB', 'GLMMadaptive', 'spaMM', and 'brms' (simple models); models with one likelihood from 'INLA' and 'inlabru'; phylogenetic linear models from 'phylolm' (classes 'phylolm' and 'phyloglm'); mixed models for repeated measures from 'mmrm'; generalized additive models ('gam' from 'mgcv'); 'glm' (including 'negbin' from 'MASS', but excluding quasi-distributions) and 'lm' model classes. Moreover, externally created simulations, e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'Stan', or 'BUGS' can be processed as well. The resulting residuals are standardized to values between 0 and 1 and can be interpreted as intuitively as residuals from a linear regression. The package also provides a number of plot and test functions for typical model misspecification problems, such as over/underdispersion, zero-inflation, and residual spatial, temporal and phylogenetic autocorrelation.
 
 
 ## Installing DHARMa
@@ -19,14 +19,14 @@ DHARMa is on [CRAN](https://cran.r-project.org/web/packages/DHARMa/index.html), 
 install.packages("DHARMa")
 ```
 
-To get an overview about its functionality once the package is installed, run
+To get an overview of its functionality once the package is installed, run
 
 ```{r}
 library(DHARMa)
 ?DHARMa
 vignette("DHARMa", package="DHARMa")
 ```
-The vignette, which can also be read online [here](https://cran.r-project.org/web/packages/DHARMa/vignettes/DHARMa.html), provides many examples about how to use the package function for the supported regression models. Details for each supported regression package are in the vignette [Supported packages](https://github.com/florianhartig/DHARMa/blob/master/DHARMa/vignettes/DHARMaSupportedPackages.Rmd). To cite the package, run 
+The vignette, which can also be read online [here](https://cran.r-project.org/web/packages/DHARMa/vignettes/DHARMa.html), provides many examples about how to use the package functions for the supported regression models. Details for each supported regression package are in the vignette [Supported packages](https://github.com/florianhartig/DHARMa/blob/master/DHARMa/vignettes/DHARMaSupportedPackages.Rmd). To cite the package, run 
 
 ```{r}
 citation("DHARMa")
@@ -43,7 +43,7 @@ m1 <- glm(observedResponse ~ Environment1,
 res <- simulateResiduals(m1, plot = TRUE)
 ```
 
-and read the help of ?simulateResiduals and the vignette to understand what you can do with the object `res`. If you want to ask questions about DHARMa or report a bug, please first read [how to ask for help and report issues](CONTRIBUTING.md#asking-for-help-and-reporting-issues), then use the [DHARMa GitHub issue page](https://github.com/florianhartig/DHARMa/issues).
+and read the help of `?simulateResiduals` and the vignette to understand what you can do with the object `res`. If you want to ask questions about DHARMa or report a bug, please first read [how to ask for help and report issues](CONTRIBUTING.md#asking-for-help-and-reporting-issues), then use the [DHARMa GitHub issue page](https://github.com/florianhartig/DHARMa/issues).
 
 ### Development release 
 
@@ -53,7 +53,7 @@ New features in DHARMa will typically be available on GitHub 1-2 months before t
 devtools::install_github(repo = "florianhartig/DHARMa", subdir = "DHARMa", 
 dependencies = TRUE, build_vignettes = TRUE)
 ```
-Below the status of the automatic tests via GitHub Actions
+Below is the status of the automatic tests via GitHub Actions
 
 [![R-CMD-check.yaml](https://github.com/florianhartig/DHARMa/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/florianhartig/DHARMa/actions/workflows/R-CMD-check.yaml)
 
@@ -61,7 +61,7 @@ Changes between versions are listed in the [release notes (NEWS)](DHARMa/NEWS.md
 
 ### Development branches / older releases
 
-To install a specific (older) release, or a particular branch, decide for the version number that you want to install in [https://github.com/florianhartig/DHARMa/releases](https://github.com/florianhartig/DHARMa/releases) (version numbering corresponds to CRAN, but there may be smaller releases that were not pushed to CRAN), or branch and run 
+To install a specific (older) release, or a particular branch, choose the version number in [https://github.com/florianhartig/DHARMa/releases](https://github.com/florianhartig/DHARMa/releases) (version numbering corresponds to CRAN, but there may be smaller releases that were not pushed to CRAN) or the name of the branch, and run 
 
 ```{r}
 devtools::install_github(repo = "florianhartig/DHARMa", subdir = "DHARMa", 

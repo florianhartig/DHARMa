@@ -19,13 +19,13 @@ simulationOutput3 <- simulateResiduals(fittedModel = fittedModel,
                                        re.form = ~(1|group))
 plot(simulationOutput3, quantreg = FALSE)
 
-# one of the possible test, for other options see ?testResiduals / vignette
+# one of the possible tests, for other options see ?testResiduals / vignette
 testDispersion(simulationOutput1)
 
 # the calculated residuals can be accessed via
 residuals(simulationOutput1)
 
-# transform residuals to other pdf, see ?residuals.DHARMa for details
+# transform residuals to another distribution, see ?residuals.DHARMa for details
 residuals(simulationOutput1, quantileFunction = qnorm, outlierValues = c(-7,7))
 
 # get residuals that are outside the simulation envelope
@@ -37,7 +37,7 @@ outliers(simulationOutput1)
 # group is a random effect of the model, so we use the unconditional simulations
 simulationOutput4 = recalculateResiduals(simulationOutput2, group = ~group)
 plot(simulationOutput4, quantreg = FALSE)
-# we see one residual point per RE
+# we see one residual point per group (RE level)
 
 # with group as variable in your environment
 # (one value per residual or per row of the data)

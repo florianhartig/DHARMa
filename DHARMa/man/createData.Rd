@@ -52,7 +52,7 @@ createData(sampleSize = 100, intercept = 0, fixedEffects = 1,
 a data.frame with the columns ID, observedResponse (or observedResponse1 and observedResponse0, see binomialTrials), the predictors Environment1, Environment2, ..., group, time, the coordinates x and y, and expectedMean (the inverse link of the linear predictor, e.g. the success probability for binomial data); for replicates > 1, a list of such data.frames.
 }
 \description{
-This function creates synthetic dataset with various problems such as overdispersion, zero-inflation, etc.
+This function creates synthetic datasets with various problems such as overdispersion, zero-inflation, etc.
 }
 \examples{
 testData = createData(sampleSize = 500, intercept = 2, fixedEffects = c(1), 

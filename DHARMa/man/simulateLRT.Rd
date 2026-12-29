@@ -41,14 +41,14 @@ The function performs a simulated LRT, which works as follows:
 \item The p-value is (b + 1) / (n + 1), with b the number of simulated LRs that are at least as large as the observed one and n the number of successful refits. At least 20 are needed to reach p < 0.05.
 }
 
-About warnings: warnings such as "boundary (singular) fit: see ?isSingular" will likely occur in this function and are not necessarily the sign of a problem. lme4 warns if RE variances are fit to zero. This is expected here: when testing a random effect, the data are simulated from M0 without it, so its variance is often estimated as zero when M1 is refitted. Therefore, warnings are turned off per default. For diagnostic reasons, you can turn warnings on, and possibly also inspect fitted models via the parameter saveModels to see if there are any other problems in the re-fitted models.
+About warnings: warnings such as "boundary (singular) fit: see ?isSingular" will likely occur in this function and are not necessarily the sign of a problem. lme4 warns if RE variances are fit to zero. This is expected here: when testing a random effect, the data are simulated from M0 without it, so its variance is often estimated as zero when M1 is refitted. Therefore, warnings are turned off by default. For diagnostic reasons, you can turn warnings on, and possibly also inspect fitted models via the parameter saveModels to see if there are any other problems in the re-fitted models.
 
 Data simulations are performed by \link{getSimulations}, which is a wrapper for the respective model functions. The simulations follow the same defaults and options as in \link{simulateResiduals}: since DHARMa 0.5.0, the default is simulateREs = "conditional", i.e. data are simulated conditional on the fitted random effects of M0. Use simulateREs = "unconditional" to re-simulate all random effects, or simulateREs = "user-specified" without further arguments to reproduce the behavior of DHARMa < 0.5.0 (the default of the simulate function of the respective package); arguments are supplied via ... (see \link{simulateResiduals} and \link{getSimulations} for details and for which packages support these options). This setting only matters if M0 contains random effects.
 }
 \note{
 The logic of an LRT assumes that M0 is nested in M1, which guarantees that L(M1) >= L(M0). The function does not explicitly check if models are nested and will work as long as data can be simulated from M0 that can be refit with M0 and M1; however, I would strongly advise against using this for non-nested models unless you have a good statistical reason for doing so.
 
-Also, note that LRTs may be unreliable when fit with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function. Bayesian models (brms) are not supported.
+Also, note that LRTs may be unreliable when models are fitted with REML or some other kind of penalized / restricted ML. Therefore, you should fit the model with ML for use in this function. Bayesian models (brms) are not supported.
 }
 \examples{
 
