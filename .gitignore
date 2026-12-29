@@ -33,4 +33,5 @@ Code/DHARMaIssues/non_overlapping_PAs.csv
 # pkgdown site (built by .github/workflows/pkgdown.yaml, not committed)
 DHARMa/docs/
 DHARMa/pkgdown/index.md
+DHARMa/pkgdown/favicon/
 DHARMa/.github/

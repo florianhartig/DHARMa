@@ -47,7 +47,7 @@ This is a major maintenance release with substantial improvements of core functi
 * New vignette "Supported packages" with limitations and workarounds for each regression package (before in the main vignette). "DHARMa for Bayesians" has a clearer workflow and advice on how weak and strong priors affect residuals and tests (#59, #446, #692).
 * Plots state the interpretation of test results, e.g. "Overdispersion", instead of "significant" / "n.s."; `testGeneric()` has a new argument `interpretation` (#645, #652).
 * Boxplots of categorical predictors show the residuals as jittered points (`jitterPoints` in `plotResiduals()` and `testCategorical()`) (#615, #617).
-* Package website <https://florianhartig.github.io/DHARMa/> (#667); help pages with return values, overview tables and figures (#673, #678).
+* Package website <https://florianhartig.github.io/DHARMa/> (#667) and a package logo (#706); help pages with return values, overview tables and figures (#673, #678).
 * Smaller additions: `outliers(strict = TRUE)` returns only observations outside the range of all simulations; `recalculateResiduals()` returns the group of each grouped residual in `$groupLevels`; DHARMa objects record in `$rotated` whether residuals were rotated (#658, #624, #665).
 
 ## Bug fixes and smaller changes
