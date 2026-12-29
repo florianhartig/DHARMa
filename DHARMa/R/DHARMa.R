@@ -3,9 +3,9 @@
 #' @export
 #' @references vignette("DHARMa", package="DHARMa")
 #' @details
-#' To get started with the package, look at the vignette and start with [simulateResiduals]
+#' To get started with the package, look at the vignette and start with [simulateResiduals].
 #'
-#' An overview of the tests is in [testResiduals], the supported model classes are listed in [simulateResiduals].
+#' An overview of the tests is in [testResiduals]; the supported model classes are listed in [simulateResiduals].
 #' @section Funding: Development and maintenance of the DHARMa package has been supported by the **Deutsche Forschungsgemeinschaft (DFG)**, project number \href{https://gepris.dfg.de/project/528747641}{528747641} (2024-now).
 #' @example inst/examples/dharma-package.R
 "_PACKAGE"
@@ -34,7 +34,7 @@ print.DHARMa <- function(x, ...){
 #' @param quantileFunction optional - a quantile function to transform the uniform 0/1 scaling of DHARMa to another distribution.
 #' @param outlierValues if a quantile function with infinite support (such as qnorm) is used, residuals that are 0/1 (only possible for method = "traditional" or refit = TRUE, see [getQuantile]) are mapped to -Inf / Inf. outlierValues allows to convert -Inf / Inf values to an optional min / max value.
 #' @param ... optional arguments for compatibility with the generic function, no function implemented.
-#' @details The function accesses the slot $scaledResiduals in a fitted DHARMa object, and optionally transforms the standard DHARMa quantile residuals (which have a uniform distribution) to a particular pdf.
+#' @details The function accesses the element $scaledResiduals of a DHARMa object, and optionally transforms the standard DHARMa quantile residuals (which have a uniform distribution) to another distribution.
 #'
 #' @note Some papers on simulated quantile residuals transform the residuals (which are natively uniform) back to a normal distribution. I presume this is because of the larger familiarity of most users with normal residuals. Personally, I never considered this desirable, for the reasons explained in https://github.com/florianhartig/DHARMa/issues/39, but with this function, I wanted to give users the option to plot normal residuals if they so wish.
 #'
@@ -110,7 +110,7 @@ outliers <- function(object, lowerQuantile = NULL, upperQuantile = NULL, return 
 #' @param simulatedResponse matrix of observations simulated from the fitted model - row index for observations and column index for simulations.
 #' @param observedResponse true observations. NA observations get NA residuals, which tests and plots omit, with a message.
 #' @param fittedPredictedResponse optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by [testDispersion] (averaged with the mean of the observed and simulated values). For Bayesian posterior predictive simulations, the median posterior prediction is recommended. For hierarchical models with simulations conditional on the random effects, use the population-level prediction instead (without random effects, e.g. the median of brms::posterior_epred(re_formula = NA)), as [simulateResiduals] does; in simulations of random-intercept Poisson models, the median including random effects, or omitting this argument, gave spurious underdispersion in [testDispersion] (#341). If not provided, the mean simulatedResponse will be used; for many observations and few simulations (e.g. 5000 and 100), [testDispersion] then finds overdispersion too often, so provide it or use more simulations.
-#' @param integerResponse only used for method = "traditional" (see [getQuantile]): if TRUE, noise is added to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in [simulateResiduals], it is not detected automatically. Not needed for the default PIT residuals.
+#' @param integerResponse only used for method = "traditional" (see [getQuantile]): if TRUE, uniform noise is added to the observed and simulated values before the residuals are calculated, to obtain uniform residuals for integer responses (such as Poisson or binomial). Unlike in [simulateResiduals], it is not detected automatically. Not needed for the default PIT residuals.
 #' @param seed the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.
 #' @param method the quantile randomization method used. The two options implemented at the moment are probability integral transform (PIT-) residuals (current default), and the "traditional" randomization procedure, that was used in DHARMa until version 0.3.0 and is no longer recommended (it gives a message). For details, see [getQuantile].
 #' @param rotation optional rotation of the residual space to remove residual autocorrelation: a covariance matrix of the response (rows and columns in the order of the observations, e.g. from [getResponseCovariance]), or "estimated" (covariance estimated from the observed and simulated data). See details in [simulateResiduals], section *Residual autocorrelation* for an extended explanation, and [getQuantile] for details.
@@ -135,14 +135,14 @@ createDHARMa <- function(simulatedResponse , observedResponse , fittedPredictedR
   out$integerResponse = integerResponse
   out$observedResponse = observedResponse
 
-  if(!is.matrix(simulatedResponse) & !is.null(observedResponse)) stop("either scaled residuals or simulations and observations have to be provided.")
+  if(!is.matrix(simulatedResponse) & !is.null(observedResponse)) stop("DHARMa::createDHARMa: simulatedResponse must be a matrix with one row per observation and one column per simulation.")
   if(ncol(simulatedResponse) < 2) stop("simulatedResponse with less than 2 simulations provided - cannot calculate residuals on that.")
 
   if(ncol(simulatedResponse) < 10) warning("simulatedResponse with less than 10 simulations provided. This rarely makes sense.")
 
   out$nObs = length(observedResponse)
 
-  if (out$nObs < 3) stop("warning - number of observations < 3 ... this rarely makes sense.")
+  if (out$nObs < 3) stop("DHARMa::createDHARMa: residuals need at least 3 observations.")
 
   if(! (out$nObs == nrow(simulatedResponse))) stop("dimensions of observedResponse and simulatedResponse do not match.")
 

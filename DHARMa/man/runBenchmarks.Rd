@@ -11,7 +11,7 @@ runBenchmarks(calculateStatistics, controlValues = NULL, nRep = 10,
 \arguments{
 \item{calculateStatistics}{the statistics to be benchmarked. Should return one value, or a vector of values. If controlValues are given, must accept a parameter control.}
 
-\item{controlValues}{optionally, a vector with a control parameter (e.g. to vary the strength of a problem the test should be specific to). See help for an example.}
+\item{controlValues}{optionally, a vector with a control parameter (e.g. to vary the strength of a problem the test should be specific to). See the examples.}
 
 \item{nRep}{number of replicates per level of the controlValues.}
 
@@ -19,7 +19,7 @@ runBenchmarks(calculateStatistics, controlValues = NULL, nRep = 10,
 
 \item{parallel}{whether to use parallel computations. Possible values are FALSE, TRUE (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.}
 
-\item{exportGlobal}{whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.}
+\item{exportGlobal}{whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculateStatistics depends on other functions or global variables.}
 
 \item{seed}{a number used as random seed for the simulations. If NULL, the seed is drawn from the current random state, so that results can also be reproduced with set.seed() before the call. Each replicate has its own seed, so results depend neither on parallel nor on the number of cores. The random state of the session is restored after the simulations (if seed is NULL, it advances by one draw).}
 

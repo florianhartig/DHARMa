@@ -30,7 +30,7 @@ a numeric vector with the residuals on the response scale (type = "response" of 
 Wrapper to get the residuals of a fitted model.
 }
 \details{
-The purpose of this wrapper is to standardize the extraction of model residuals. Similar to some other functions, a key question is whether to calculate those conditional or unconditional on the fitted Random Effects.
+The purpose of this wrapper is to standardize the extraction of model residuals. Whether the residuals are conditional on the fitted random effects depends on the model class, see Value.
 }
 \examples{
 testData = createData(sampleSize = 400, family = gaussian())

@@ -6,7 +6,7 @@
 \alias{getPartialRefit.merMod}
 \alias{getPartialRefit.glmmTMB}
 \alias{getPartialRefit.HLfit}
-\title{Refit a model with fixed parameters}
+\title{Refit a mixed model with fixed parameters}
 \usage{
 getPartialRefit(object, newresp, ...)
 
@@ -29,10 +29,17 @@ getPartialRefit(object, newresp, ...)
 the refitted model.
 }
 \description{
-Wrapper to refit a fitted mixed model to a new response, with all parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. Used by \link{testDispersion} with type = "partialRefit".
+Wrapper to refit a fitted mixed model to a new response, with the parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. This function is used by \link{testDispersion} with type = "partialRefit"; for a dispersion test, there is no need to call it directly.
 }
 \details{
-Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models and glmmTMB models without random effects (fitted with ML) are not supported. For other model classes, the default method stops with an error.
+Methods are available for mixed models fitted with lme4, glmmTMB and the function fitme of spaMM (except COMPoisson models). For other model classes, the function stops with an error.
+
+In the following cases, some parameters are estimated again:
+\itemize{
+\item lme4 linear mixed models: the fixed effects and the residual variance; only the relative random-effect covariance parameters (theta) are held fixed.
+\item glmer models with a dispersion parameter (e.g. Gamma): the dispersion parameter.
+\item glmer models with nAGQ = 0 and glmmTMB models with REML = TRUE: the fixed effects.
+}
 }
 \examples{
 library(lme4)

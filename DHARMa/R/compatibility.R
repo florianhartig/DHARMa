@@ -53,7 +53,7 @@ checkModel <- function(fittedModel, stop = FALSE){
     brmsTerms = brms::brmsterms(fittedModel$formula)
     if(!is.null(brmsTerms$adforms$cens) && any(sapply(brmsTerms$dpars, function(x) !is.null(x$ac))))
       stop("DHARMa: brms models that combine censored responses (cens()) with autocorrelation terms are not supported.")
-    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check if your model can reliably be checked or not. ")
+    warning("DHARMa: only simple brms models are supported as of DHARMa version 0.5.0. Multivariate, categorical and ordinal models stop with an error; for other models, DHARMa doesn't check whether your model can be checked reliably.")
   }
 
   if(inherits(fittedModel, "gam") && inherits(fittedModel$family, "family") && (sub("\\(.*", "", fittedModel$family$family) %in% c("Multivariate normal", "multinom", "Cox PH", "twlss", "cnorm", "clog", "cpois") || startsWith(fittedModel$family$family, "gfam"))) stop("DHARMa: gam models with the families mvn(), multinom(), cox.ph(), twlss(), cnorm(), clog(), cpois() and gfam() are not supported.") # family names of cnorm() and clog() include the parameter, e.g. "cnorm(1.79)"
@@ -125,7 +125,7 @@ getObservedResponse <- function (object, ...) {
 #'
 #' @details The purpose of this function is to wrap or implement the simulate function of different model classes to return simulations from fitted models in a standardized way. The supported model classes and their simulation options (incl. prior weights) are listed in [simulateResiduals].
 #'
-#' One important parameter is simulateRE, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects (for exceptions, e.g. in glmmTMB models, see [simulateResiduals]). The setting "unconditional" re-simulates all REs.
+#' One important parameter is simulateREs, which controls which hierarchical levels are held constant (conditioned on), and which are re-simulated. The default as of DHARMa 0.5.0 is to simulate "conditional" on all fitted random effects (for exceptions, e.g. in glmmTMB models, see [simulateResiduals]). The setting "unconditional" re-simulates all REs.
 #'
 #' With simulateREs = "user-specified", users can supply additional parameters to the simulate function of the respective model class and thus condition on specific REs or structures. The exact behavior will depend on the regression package. For details, please see vignette("DHARMaSupportedPackages", package = "DHARMa"), or consult the help of the different packages. If choosing simulateREs = "user-specified" with no additional parameters, the default simulation function of the respective regression package is used. This corresponds to the DHARMa behavior prior to 0.5.0.
 #'
@@ -179,15 +179,21 @@ getRefit <- function (object, newresp, ...) {
   UseMethod("getRefit", object)
 }
 
-#' Refit a model with fixed parameters
+#' Refit a mixed model with fixed parameters
 #'
-#' Wrapper to refit a fitted mixed model to a new response, with all parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. Used by [testDispersion] with type = "partialRefit".
+#' Wrapper to refit a fitted mixed model to a new response, with the parameters (fixed effects, random-effect variances and dispersion parameters) held at their fitted values, so that only the random effects (conditional modes) are estimated again. This function is used by [testDispersion] with type = "partialRefit"; for a dispersion test, there is no need to call it directly.
 #'
 #' @param object a fitted model.
 #' @param newresp the new response that should be used to refit the model, in the format of [getSimulations] with type = "refit".
 #' @param ... additional parameters to be passed on to the update function that is used to refit the model.
 #'
-#' @details Methods are available for lme4 (merMod), glmmTMB and spaMM models fitted with fitme. Exceptions, in which some parameters are estimated again: for linear mixed models fitted with lme4, the fixed effects and the residual variance are profiled and therefore estimated again, only the relative random-effect covariance parameters (theta) are held fixed; for glmer with nAGQ = 0 and for glmmTMB with REML = TRUE, the fixed effects are estimated again. spaMM COMPoisson models and glmmTMB models without random effects (fitted with ML) are not supported. For other model classes, the default method stops with an error.
+#' @details Methods are available for mixed models fitted with lme4, glmmTMB and the function fitme of spaMM (except COMPoisson models). For other model classes, the function stops with an error.
+#'
+#' In the following cases, some parameters are estimated again:
+#'
+#' * lme4 linear mixed models: the fixed effects and the residual variance; only the relative random-effect covariance parameters (theta) are held fixed.
+#' * glmer models with a dispersion parameter (e.g. Gamma): the dispersion parameter.
+#' * glmer models with nAGQ = 0 and glmmTMB models with REML = TRUE: the fixed effects.
 #'
 #' @return the refitted model.
 #'
@@ -234,7 +240,7 @@ getFitted <- function (object, ...) {
 #'
 #' Wrapper to get the fitted/predicted values of the model on the same scale as the observed response ([getObservedResponse]) and the simulations ([getSimulations]).
 #'
-#' For most models, this is identical to [getFitted]. The exception are binomial, beta-binomial and Conway-Maxwell-binomial models with more than one trial per observation (k/n models), specified either as cbind(successes, failures) or as proportions with the number of trials provided via weights. For these models, [getObservedResponse] and [getSimulations] return the number of successes, whereas [getFitted] returns the predicted proportions. getFittedResponse returns the predicted proportions multiplied by the number of trials, i.e. the expected number of successes.
+#' For most models, this is identical to [getFitted]. The exceptions are binomial, beta-binomial and Conway-Maxwell-binomial models with more than one trial per observation (k/n models), specified either as cbind(successes, failures) or as proportions with the number of trials provided via weights. For these models, [getObservedResponse] and [getSimulations] return the number of successes, whereas [getFitted] returns the predicted proportions. getFittedResponse returns the predicted proportions multiplied by the number of trials, i.e. the expected number of successes.
 #'
 #' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (observed or simulated response minus the average of the fitted response and the mean of the observed and simulated response), and as default predictor in [plotResiduals] and [testQuantiles].
 #'
@@ -256,7 +262,7 @@ getFittedResponse <- function (object, ...) {
 #'
 #' Wrapper to get the residuals of a fitted model.
 #'
-#' The purpose of this wrapper is to standardize the extraction of model residuals. Similar to some other functions, a key question is whether to calculate those conditional or unconditional on the fitted Random Effects.
+#' The purpose of this wrapper is to standardize the extraction of model residuals. Whether the residuals are conditional on the fitted random effects depends on the model class, see Value.
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to the residual function of the respective model class.
@@ -432,7 +438,7 @@ getSimulations.default <- function (object, nsim = 1, simulateREs = c("condition
 
       if(is.factor(out[[1]])){
         if(nlevels(out[[1]]) != 2){
-          warning("The fitted model has a factorial response with number of levels not equal to 2 - there is currently no sensible application in DHARMa that would lead to this situation. Likely, you are trying something that doesn't work.")
+          warning("The fitted model has a factor response with number of levels not equal to 2 - there is currently no sensible application in DHARMa that would lead to this situation. Likely, you are trying something that doesn't work.")
         }
         else{
           out = data.matrix(out) - 1
@@ -1381,7 +1387,7 @@ getRefit.brmsfit <- function(object, newresp, ...){
 
 #' @rdname getFixedEffects
 #' @export
-#' @note Note that for brms models, the mean is used as the measure of central tendency for the fixed effects as in brms::fixef.
+#' @note For brms models, the mean is used as the measure of central tendency for the fixed effects as in brms::fixef.
 getFixedEffects.brmsfit <- function(object, ...){
     out = fixef(object)[,1]
   return(out)

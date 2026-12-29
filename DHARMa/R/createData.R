@@ -1,5 +1,5 @@
 #' Simulate test data
-#' @description This function creates synthetic dataset with various problems such as overdispersion, zero-inflation, etc.
+#' @description This function creates synthetic datasets with various problems such as overdispersion, zero-inflation, etc.
 #' @param sampleSize sample size of the dataset.
 #' @param intercept intercept (linear scale).
 #' @param fixedEffects vector of fixed effects (linear scale).
@@ -125,7 +125,7 @@ createData <- function(sampleSize = 100, intercept = 0, fixedEffects = 1,
       theta = as.numeric(gsub("[\\(\\)]", "", regmatches(family$family, gregexpr("\\(.*?\\)", family$family))[[1]]))
       observedResponse = MASS::rnegbin(linkResponse, theta = theta)
     }
-    else stop("wrong link argument supplied")
+    else stop("DHARMa::createData: unsupported family, use gaussian(), binomial(), poisson() or MASS::negative.binomial(theta).")
 
     ########################################################################
     # Zero-inflation

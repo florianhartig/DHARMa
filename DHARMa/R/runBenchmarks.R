@@ -2,12 +2,12 @@
 #'
 #' This function runs statistical benchmarks, including Power / Type I error simulations for an arbitrary test with a control parameter
 #'
-#' @param controlValues optionally, a vector with a control parameter (e.g. to vary the strength of a problem the test should be specific to). See help for an example.
+#' @param controlValues optionally, a vector with a control parameter (e.g. to vary the strength of a problem the test should be specific to). See the examples.
 #' @param calculateStatistics the statistics to be benchmarked. Should return one value, or a vector of values. If controlValues are given, must accept a parameter control.
 #' @param nRep number of replicates per level of the controlValues.
 #' @param alpha significance level.
 #' @param parallel whether to use parallel computations. Possible values are FALSE, TRUE (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.
-#' @param exportGlobal whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.
+#' @param exportGlobal whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculateStatistics depends on other functions or global variables.
 #' @param seed a number used as random seed for the simulations. If NULL, the seed is drawn from the current random state, so that results can also be reproduced with set.seed() before the call. Each replicate has its own seed, so results depend neither on parallel nor on the number of cores. The random state of the session is restored after the simulations (if seed is NULL, it advances by one draw).
 #' @param ... additional parameters to calculateStatistics.
 #' @note The benchmark functions in DHARMa are intended for development purposes, and for users that want to test / confirm the properties of functions in DHARMa. If you are running an applied data analysis, they are probably of little use.
