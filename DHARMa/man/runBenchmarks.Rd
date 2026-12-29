@@ -21,7 +21,7 @@ runBenchmarks(calculateStatistics, controlValues = NULL, nRep = 10,
 
 \item{exportGlobal}{whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.}
 
-\item{seed}{a number used as random seed for the simulations. If NULL, the seed is drawn from the current random state, so that results can also be reproduced with set.seed() before the call. Each replicate has its own seed, so results depend neither on parallel nor on the number of cores. The random settings of the session are restored after the simulations.}
+\item{seed}{a number used as random seed for the simulations. If NULL, the seed is drawn from the current random state, so that results can also be reproduced with set.seed() before the call. Each replicate has its own seed, so results depend neither on parallel nor on the number of cores. The random state of the session is restored after the simulations (if seed is NULL, it advances by one draw).}
 
 \item{...}{additional parameters to calculateStatistics.}
 }

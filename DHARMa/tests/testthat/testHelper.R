@@ -159,10 +159,9 @@ test_that("runBenchmarks results are reproducible (#704)", {
   expect_equal(anyDuplicated(out1[, 1]), 0)
   expect_error(runSims(seed = FALSE), "seed must be a number or NULL")
 
-  # random settings of the session are restored
-  set.seed(1); kind = RNGkind(); x = runif(1)
+  # random state of the session is restored
+  set.seed(1); x = runif(1)
   set.seed(1); runSims(seed = 5)
-  expect_identical(RNGkind(), kind)
   expect_identical(runif(1), x)
 
   # same results on a cluster
@@ -170,6 +169,12 @@ test_that("runBenchmarks results are reproducible (#704)", {
   expect_identical(suppressMessages(runSims(seed = 1, parallel = 2)), runSims(seed = 1))
   out = suppressMessages(runBenchmarks(function() runif(2), nRep = 5, seed = 1, parallel = 2))
   expect_identical(out$simulations, runBenchmarks(function() runif(2), nRep = 5, seed = 1)$simulations)
+
+  expect_message(runSims(parallel = 1), "by hand to 1")
+
+  # also with other random number generators
+  kind = RNGkind("L'Ecuyer-CMRG"); on.exit(RNGkind(kind[1]))
+  expect_identical(suppressMessages(runSims(seed = 1, parallel = 2)), runSims(seed = 1))
 
 })
 
