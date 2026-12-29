@@ -16,7 +16,7 @@ repo:
 
 navbar:
   structure:
-    left: [reference, vignettes, publications, news]
+    left: [reference, vignettes, publications, workshops, news]
   components:
     vignettes:
       text: Vignettes
@@ -32,6 +32,9 @@ navbar:
     publications:
       text: Publications
       href: articles/publications.html
+    workshops:
+      text: Workshops
+      href: https://dharma-project.github.io/teaching/
 
 footer:
   structure:
