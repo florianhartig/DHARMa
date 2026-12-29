@@ -63,6 +63,7 @@ This is a major maintenance release with substantial improvements of core functi
 * `spaMM`: `re.form = ~(1 | group)` with `simulateREs = "user-specified"` gives misleading residuals for models with several random effects, and now gives a warning (#693).
 * `createDHARMa()` help: for hierarchical models with conditional simulations, it now recommends the population-level prediction as `fittedPredictedResponse`; with the median posterior prediction recommended before, `testDispersion()` reported underdispersion for correct models (#341).
 * Messages: clear messages for unsupported models and inputs instead of unclear errors (#618, #626, #629, #665, #669), e.g. for `phyloglm(method = "poisson_GEE")` (@Rekyt, #478). New messages for `bam(rho = )` and `glmmTMB` `propto()` models and for `method = "traditional"` without refits (#665, #669, #671). The prior-weights warning also covers `brms` and no longer appears for Gaussian `gam` models or weights of 1 (#626, #669, #673). The startup message names the changes (#678).
+* `runBenchmarks()`: parallel runs are now reproducible with `set.seed()` or the new argument `seed`, and give the same results as sequential runs; results of sequential runs with a given seed change. Without `controlValues`, parallel runs also work for functions without arguments; `parallel = 1` uses one core (#704, #705).
 * Small fixes in tests, plots, printed output and helper functions (#617, #627, #635, #639, #668, #669, #673, #678, #685).
 
 # DHARMa 0.5.1
