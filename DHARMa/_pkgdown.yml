@@ -2,6 +2,10 @@ url: https://florianhartig.github.io/DHARMa/
 template:
   bootstrap: 5
 
+authors:
+  Florian Hartig:
+    href: https://florianhartig.github.io/
+
 # the package is in the subfolder DHARMa/ of the repository
 repo:
   url:
