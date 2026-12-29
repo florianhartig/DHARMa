@@ -51,6 +51,7 @@ This is a major maintenance release of DHARMa with several substantial improveme
 * `recalculateResiduals()`: a message is shown if residuals simulated conditional on a random effect are grouped by it, because they concentrate around 0.5 even for correct models; help and vignette explain when to use unconditional simulations (#383).
 * `simulateResiduals()` now also stops for `glmer`, `glmmTMB`, `GLMMadaptive` and `brms` models with binomial observations with 0 trials, and for binomial `glmer`, `glmmTMB` and `spaMM` models with prior weights of 0, as for `glm` and `gam`, and so does `testDispersion(type = "PearsonChisq")` for `glmer`, `glmmTMB` and `gam`; please remove these rows and refit the model. Before, these rows had random residuals, and some functions returned NaN or stopped with unclear errors. Removing these rows does not change the estimates (for `gam`, only slightly) (#701).
 * Random numbers: `plot()`, `plotResiduals()`, `testQuantiles()` and `testOutliers()` no longer change the random state of the session, and `testOutliers(type = "bootstrap")` gives the same result in repeated calls (#619).
+* `runBenchmarks()`: `set.seed()` had no effect on parallel runs. Results are now reproducible with `set.seed()` or the new argument `seed`, and do not depend on `parallel` or the number of cores; results of sequential runs with a given seed change (#704).
 * Small fixes in tests, plots, printed output and helper functions (#617, #627, #635, #639, #668, #669, #673, #678, #685).
 
 # DHARMa 0.5.1

@@ -5,7 +5,8 @@
 \title{Benchmark calculations}
 \usage{
 runBenchmarks(calculateStatistics, controlValues = NULL, nRep = 10,
-  alpha = 0.05, parallel = FALSE, exportGlobal = FALSE, ...)
+  alpha = 0.05, parallel = FALSE, exportGlobal = FALSE, seed = NULL,
+  ...)
 }
 \arguments{
 \item{calculateStatistics}{the statistics to be benchmarked. Should return one value, or a vector of values. If controlValues are given, must accept a parameter control.}
@@ -20,10 +21,12 @@ runBenchmarks(calculateStatistics, controlValues = NULL, nRep = 10,
 
 \item{exportGlobal}{whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.}
 
+\item{seed}{a number used as random seed for the simulations. If NULL, the seed is drawn from the current random state, so that results can also be reproduced with set.seed() before the call. Each replicate has its own seed, so results depend neither on parallel nor on the number of cores. The random settings of the session are restored after the simulations.}
+
 \item{...}{additional parameters to calculateStatistics.}
 }
 \value{
-an object with list structure of class DHARMaBenchmark. Contains entry simulations with a data.frame of the calculated statistics (one row per replicate and value of controlValues, with one column per statistic and the columns replicate and controlValues, which is "N" if no controlValues are given), and entry summaries with a list of data.frames with summaries per value of the control parameter (propSignificant: proportion of values < alpha; meanP: mean; isUnifP: p-value of a KS test for uniformity). Can be plotted with \link{plot.DHARMaBenchmark}.
+an object with list structure of class DHARMaBenchmark. Contains entry simulations with a data.frame of the calculated statistics (one row per replicate and value of controlValues, with one column per statistic and the columns replicate and controlValues, which is "N" if no controlValues are given), and entry summaries with a list of data.frames with summaries per value of the control parameter (propSignificant: proportion of values < alpha; meanP: mean; isUnifP: p-value of a KS test for uniformity). Entry seed is the random seed that was used. Can be plotted with \link{plot.DHARMaBenchmark}.
 }
 \description{
 This function runs statistical benchmarks, including Power / Type I error simulations for an arbitrary test with a control parameter
