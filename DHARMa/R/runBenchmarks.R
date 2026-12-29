@@ -8,33 +8,40 @@
 #' @param alpha significance level.
 #' @param parallel whether to use parallel computations. Possible values are FALSE, TRUE (sets the cores automatically to number of available cores -1), or an integer number for the number of cores that should be used for the cluster.
 #' @param exportGlobal whether the global environment should be exported to the parallel nodes. This will use more memory. Set to true only if your function calculate statistics depends on other functions or global variables.
+#' @param seed a number used as random seed for the simulations. If NULL, the seed is drawn from the current random state, so that results can also be reproduced with set.seed() before the call. Each replicate has its own seed, so results depend neither on parallel nor on the number of cores. The random state of the session is restored after the simulations (if seed is NULL, it advances by one draw).
 #' @param ... additional parameters to calculateStatistics.
 #' @note The benchmark functions in DHARMa are intended for development purposes, and for users that want to test / confirm the properties of functions in DHARMa. If you are running an applied data analysis, they are probably of little use.
-#' @return an object with list structure of class DHARMaBenchmark. Contains entry simulations with a data.frame of the calculated statistics (one row per replicate and value of controlValues, with one column per statistic and the columns replicate and controlValues, which is "N" if no controlValues are given), and entry summaries with a list of data.frames with summaries per value of the control parameter (propSignificant: proportion of values < alpha; meanP: mean; isUnifP: p-value of a KS test for uniformity). Can be plotted with [plot.DHARMaBenchmark].
+#' @return an object with list structure of class DHARMaBenchmark. Contains entry simulations with a data.frame of the calculated statistics (one row per replicate and value of controlValues, with one column per statistic and the columns replicate and controlValues, which is "N" if no controlValues are given), and entry summaries with a list of data.frames with summaries per value of the control parameter (propSignificant: proportion of values < alpha; meanP: mean; isUnifP: p-value of a KS test for uniformity). Entry seed is the random seed that was used. Can be plotted with [plot.DHARMaBenchmark].
 #' @export
 #' @author Florian Hartig
 #' @seealso [plot.DHARMaBenchmark]
 #' @example inst/examples/runBenchmarksHelp.R
-runBenchmarks <- function(calculateStatistics, controlValues = NULL, nRep = 10, alpha = 0.05, parallel = FALSE, exportGlobal = FALSE, ...){
+runBenchmarks <- function(calculateStatistics, controlValues = NULL, nRep = 10, alpha = 0.05, parallel = FALSE, exportGlobal = FALSE, seed = NULL, ...){
 
 
   start_time <- Sys.time()
 
-  # Sequential Simulations
+  # fixes #704 (one seed per replicate, because the workers of a cluster ignore the seed of the session)
 
-  simulations = list()
+  if(is.null(seed)) seed = sample.int(.Machine$integer.max, 1)
+  if(!is.numeric(seed)) stop("seed must be a number or NULL")
 
-  if(parallel == FALSE){
-    if(is.null(controlValues)) simulations[[1]] = replicate(nRep, calculateStatistics(), simplify = "array")
-    else for(j in 1:length(controlValues)){
-      simulations[[j]] = replicate(nRep, calculateStatistics(controlValues[j]), simplify = "array")
-    }
+  randomState = getRandomState(seed)
+  on.exit(randomState$restoreCurrent())
+  seeds = matrix(sample.int(.Machine$integer.max, nRep * max(1, length(controlValues))), nrow = nRep)
+
+  runReplicate = function(seed, control = NULL){
+    suppressWarnings(set.seed(seed, randomState$kind[1], randomState$kind[2], randomState$kind[3])) # sample.kind "Rounding" warns
+    if(is.null(control)) calculateStatistics() else calculateStatistics(control)
+  }
+
+  applyFun = sapply
 
   # Parallel Simulations
 
-  }else{
+  if(parallel != FALSE){
 
-    if (parallel == TRUE | parallel == "auto"){
+    if (isTRUE(parallel) | parallel == "auto"){
       cores <- parallel::detectCores() - 1
       message("parallel, set cores automatically to ", cores)
     } else if (is.numeric(parallel)){
@@ -43,19 +50,21 @@ runBenchmarks <- function(calculateStatistics, controlValues = NULL, nRep = 10, 
     } else stop("wrong argument to parallel")
 
     cl <- parallel::makeCluster(cores)
+    on.exit(parallel::stopCluster(cl), add = TRUE)
 
     loadedPackages = (.packages())
-    parExecutor = function(x = NULL, control = NULL) calculateStatistics(control)
     if (exportGlobal == TRUE) parallel::clusterExport(cl = cl, varlist = ls(envir = .GlobalEnv))
-    parallel::clusterExport(cl = cl, c("parExecutor", "calculateStatistics", "loadedPackages"), envir = environment())
+    parallel::clusterExport(cl = cl, c("calculateStatistics", "loadedPackages"), envir = environment())
     parallel::clusterEvalQ(cl, {for(p in loadedPackages) library(p, character.only=TRUE)})
 
-    if(is.null(controlValues)) simulations[[1]] = parallel::parSapply(cl, 1:nRep, parExecutor)
-    else for(j in 1:length(controlValues)){
-      simulations[[j]] = parallel::parSapply(cl, 1:nRep, parExecutor, control = controlValues[j])
-    }
+    applyFun = function(...) parallel::parSapply(cl, ...)
+  }
 
-    parallel::stopCluster(cl)
+  simulations = list()
+
+  if(is.null(controlValues)) simulations[[1]] = applyFun(seeds[,1], runReplicate)
+  else for(j in 1:length(controlValues)){
+    simulations[[j]] = applyFun(seeds[,j], runReplicate, control = controlValues[j])
   }
 
   # Calculations of summaries
@@ -101,6 +110,7 @@ runBenchmarks <- function(calculateStatistics, controlValues = NULL, nRep = 10, 
   out$time = Sys.time() - start_time
   out$nSummaries = ncol(x) - 2
   out$nReplicates = nRep
+  out$seed = seed
 
   class(out) = "DHARMaBenchmark"
 
