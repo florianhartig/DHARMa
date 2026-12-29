@@ -9,7 +9,7 @@ s = data.frame(fam = c("gaussian","poisson","poisson","nbinom2","nbinom2","Gamma
                sd  = c(1, 1, 0.5, 0.5, 1, 0.5, 1, 1, 0.5, 0.5, 0.5, 0.5),
                m   = c(3, 3, 3, 3, 3, 3, 3, 3, 10, 10, 3, 10))
 s = do.call(rbind, lapply(c(20, 100, 300, 1000, 2000), function(G) cbind(s, G = G)))
-s = rbind(s, data.frame(fam = "nbinom1", b0 = 1.5, sd = 0.5, m = 3, G = c(100, 300, 1000)), data.frame(fam = c("nbinom2", "Gamma"), b0 = c(1.5, 1), sd = 0.5, m = 50, G = 300)) # rows 61-65
+s = rbind(s, data.frame(fam = "nbinom1", b0 = 1.5, sd = 0.5, m = 3, G = c(100, 300, 1000)), data.frame(fam = c("nbinom2", "Gamma"), b0 = c(1.5, 1), sd = 0.5, m = rep(c(50, 250), each = 2), G = 300)) # rows 61-67
 if(length(a) > 3) s = s[eval(parse(text = a[4])), ]
 run = function(i, s) tryCatch({
   set.seed(i)
