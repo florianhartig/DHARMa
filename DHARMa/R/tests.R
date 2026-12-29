@@ -850,11 +850,11 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' @param alternative a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see [lmtest::dwtest]). Only used for type = "Durbin-Watson".
 #' @param plot whether to plot output.
 #' @param type the test: "Durbin-Watson" (default, autocorrelation at lag 1) or "Ljung-Box" (autocorrelation up to lag `lag`, see [stats::Box.test]).
-#' @param lag for type = "Ljung-Box", the number of lags tested.
+#' @param lag for type = "Ljung-Box", the number of lags tested, smaller than the number of residuals. Default (NULL): 10, or a fifth of the number of residuals if this is smaller, but at least fitdf + 1.
 #' @param fitdf for type = "Ljung-Box", the degrees of freedom subtracted from `lag` (see [stats::Box.test]), e.g. the number of correlation parameters of the model (1 for an AR1 model) when testing rotated residuals.
 #' @details The function performs a Durbin-Watson test on the uniformly scaled residuals, and plots the residuals against time. The DW test was originally designed for normal residuals. In simulations, I didn't see a problem with this setting though. The alternative is to transform the uniform residuals to normal residuals and perform the DW test on those.
 #'
-#' With type = "Ljung-Box", the function performs a Ljung-Box test on the scaled residuals ordered by time, which tests the autocorrelation at lags 1 to `lag` jointly. It detects autocorrelation that the Durbin-Watson test (lag 1) misses, e.g. a wrong decay of the correlation with time. It is one-sided (large values of the statistic indicate autocorrelation of either sign). As for the Durbin-Watson test, the time steps are assumed to be equally spaced.
+#' With type = "Ljung-Box", the function performs a Ljung-Box test on the scaled residuals ordered by time, which tests the autocorrelation at lags 1 to `lag` jointly. It detects autocorrelation that the Durbin-Watson test (lag 1) misses, e.g. a wrong decay of the correlation with time. It is one-sided (large values of the statistic indicate autocorrelation of either sign). For independent residuals, it rejects slightly too often: with the default for `lag`, in 5-7 % of simulated data sets with 8 to 100 residuals, but with 10 lags in 9-10 % of those with 15 to 30 residuals (see [Code/DHARMaIssues/664_ljungBoxLag.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_ljungBoxLag.R)). As for the Durbin-Watson test, the time steps are assumed to be equally spaced.
 #'
 #' Testing for temporal autocorrelation requires unique time values - if you have several observations per time value, either use [recalculateResiduals] function to aggregate residuals per time step (time given as formula, e.g. time = ~time, or as vector with one value per observation is then aggregated automatically; a vector with one value per time step must be in the order of the grouped residuals, see groupLevels in the output of [recalculateResiduals]), or extract the residuals from the fitted object, and plot / test each of them independently for temporally repeated subgroups (typical choices would be location / subject etc.). Note that the latter must be done by hand, outside testTemporalAutocorrelation.
 #'
@@ -873,7 +873,7 @@ testGeneric <- function(simulationOutput, summary, alternative = c("two.sided", 
 #' @example inst/examples/testTemporalAutocorrelationHelp.R
 #' @export
 testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c("two.sided", "greater", "less"), plot = TRUE,
-                                        type = c("Durbin-Watson", "Ljung-Box"), lag = 10, fitdf = 0){
+                                        type = c("Durbin-Watson", "Ljung-Box"), lag = NULL, fitdf = 0){
 
   data.name = deparse(substitute(simulationOutput)) # needs to be before ensureDHARMa
   simulationOutput = ensureDHARMa(simulationOutput, convert = TRUE)
@@ -901,13 +901,14 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
                          # data.frame, as AlgDesign's model.matrix.formula requires it (#504)
                          data = data.frame(scaledResiduals = simulationOutput$scaledResiduals),
                          order.by = time, alternative = alternative)
-    positive = out$statistic < 2 # Durbin-Watson < 2: positive autocorrelation
   } else {
     # #664 (several lags)
+    n = length(time)
+    if(is.null(lag)) lag = max(min(10, floor(n / 5)), fitdf + 1) # many lags in short series: too many false positives
+    if(lag >= n) stop("DHARMa::testTemporalAutocorrelation: lag must be smaller than the number of residuals.")
     if(lag <= fitdf) stop("DHARMa::testTemporalAutocorrelation: lag must be larger than fitdf.")
     ordered = simulationOutput$scaledResiduals[order(time)]
     out = stats::Box.test(ordered, lag = lag, type = "Ljung-Box", fitdf = fitdf)
-    positive = stats::acf(ordered, lag.max = 1, plot = FALSE)$acf[2] > 0
   }
   out$data.name = data.name
 
@@ -922,7 +923,9 @@ testTemporalAutocorrelation <- function(simulationOutput, time, alternative = c(
     abline(h=c(0,0.25,0.75,1), lty = 2 )
 
     acf(simulationOutput$scaledResiduals[order(time)], main = "Autocorrelation", ylim = c(-1,1))
-    testResult = interpretTest(out$p.value, testTexts$autocorrelation, positive)
+    # Durbin-Watson < 2: positive autocorrelation; Ljung-Box: no direction
+    texts = if(type == "Durbin-Watson") testTexts$autocorrelation else c("Autocorrelation", testTexts$autocorrelation[3])
+    testResult = interpretTest(out$p.value, texts, out$statistic < 2)
     legend("topright", c(paste(out$method, " p=", round(out$p.value, digits = 5)), testResult$text),
            text.col = testResult$col, bty="n", cex = 0.8)
 

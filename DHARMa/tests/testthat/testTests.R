@@ -237,6 +237,12 @@ test_that("correlation tests work", {
   expect_equal(unname(out$statistic), unname(expected$statistic))
   expect_equal(out$p.value, expected$p.value)
   expect_error(testTemporalAutocorrelation(simulationOutput, time = testData$time, type = "Ljung-Box", lag = 1, fitdf = 1), "larger than fitdf")
+  # default and maximum number of lags
+  short = createDHARMa(matrix(runif(20 * 50), 20), runif(20), seed = FALSE)
+  testLag = function(...) unname(testTemporalAutocorrelation(short, time = 1:20, type = "Ljung-Box", plot = FALSE, ...)$parameter)
+  expect_equal(testLag(), 4)
+  expect_equal(testLag(fitdf = 4), 1)
+  expect_error(testLag(lag = 20), "smaller than the number of residuals")
   # detects AR1 residual autocorrelation
   set.seed(1)
   ar = pnorm(as.numeric(arima.sim(list(ar = 0.6), 200)), sd = 1.25)

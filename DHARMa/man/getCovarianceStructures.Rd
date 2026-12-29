@@ -13,6 +13,6 @@ getCovarianceStructures(fittedModel)
 a character vector with the names of the structures (empty if there are none).
 }
 \description{
-Internal helper that lists the temporal, spatial or phylogenetic covariance structures of a fitted model: \code{glmmTMB} terms \code{ar1}, \code{hetar1}, \code{ou}, \code{exp}, \code{gau}, \code{mat}, \code{toep}, \code{propto}; \code{lme4} \code{ar1} terms; \code{spaMM} random effects \code{AR1}, \code{ARp}, \code{ARMA}, \code{Matern}, \code{Cauchy}, \code{IMRF}, \code{corrMatrix}, \code{adjacency}; and the phylogenetic covariance of \code{phylolm} and \code{phyloglm} models.
+Internal helper that lists the temporal, spatial or phylogenetic covariance structures of a fitted model: \code{glmmTMB} terms \code{ar1}, \code{hetar1}, \code{ou}, \code{exp}, \code{gau}, \code{mat}, \code{toep}, \code{homtoep}, \code{propto}; \code{lme4} \code{ar1} terms; \code{spaMM} random effects \code{AR1}, \code{ARp}, \code{ARMA}, \code{Matern}, \code{Cauchy}, \code{IMRF}, \code{corrMatrix}, \code{adjacency}; and the phylogenetic covariance of \code{phylolm} and \code{phyloglm} models.
 }
 \keyword{internal}

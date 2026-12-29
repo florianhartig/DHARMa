@@ -14,7 +14,7 @@
 #'
 #' For `phylolm` models, the covariance is \eqn{\sigma^2 V} plus the measurement-error variance, where \eqn{V} is the phylogenetic covariance under the evolutionary model with the fitted parameters: for BM, lambda, kappa, delta and EB the covariance of the transformed tree (see [phylolm::transf.branch.lengths]), for OU \eqn{e^{-\alpha(d_i + d_j - 2 t_{ij})} / (2\alpha)} (random root), minus \eqn{e^{-\alpha(d_i + d_j)} / (2\alpha)} for a fixed root, with root-to-tip distances \eqn{d_i} and shared path lengths \eqn{t_{ij}}. Note that `phylolm` simulates both OU models with a fixed root, so for `OUrandomRoot` the simulations used for the residuals have a smaller variance than this covariance. The tree is located as for the simulations of the model.
 #'
-#' For `glmmTMB`, `lme4`, `spaMM` and `phylolm` models, other families and links, zero-inflation, prior weights, `spaMM` random-coefficient terms and the `phylolm` model "trend" are not supported. Use `rotation = "estimated"` instead (see [getQuantile]), which estimates the covariance from the observed and simulated data.
+#' For `glmmTMB`, `lme4`, `spaMM` and `phylolm` models, other families and links, zero-inflation, zero-truncation, prior weights, `spaMM` random-coefficient terms and non-Gaussian random effects (`rand.family`), and the `phylolm` model "trend" are not supported. Use `rotation = "estimated"` instead (see [getQuantile]), which estimates the covariance from the observed and simulated data.
 #'
 #' For Gaussian `mgcv::bam` models with identity link and AR1 errors (argument `rho`), the function returns the covariance of the errors, \eqn{\sigma^2 \rho^{|i - j|} / \sqrt{w_i w_j}}{sigma^2 rho^|i - j| / sqrt(w_i w_j)} for observations \eqn{i} and \eqn{j} (rows used in the fit, in the order of the data) of the same series (series start at `AR.start`) and 0 otherwise, with the marginal error variance \eqn{\sigma^2} and the prior weights \eqn{w}. Smooth terms, including random effects (`bs = "re"`), are kept fixed, as in the simulations for these models, so `simulateREs = "unconditional"` is not needed. If the first row of a series is not used in the fit (e.g. because of a missing value), mgcv joins this series with the previous one; to avoid this, remove such rows and set `AR.start` before fitting. The matrix has one row and column per observation, so the rotation can be slow and need much memory for large data sets (10000 observations: 0.8 GB for the matrix alone). As `rho` is not estimated by `bam`, [testTemporalAutocorrelation] on rotated residuals is conservative (see below) only if `rho` was estimated from the same data.
 #'
@@ -66,12 +66,13 @@ getResponseCovariance.merMod <- function(fittedModel, ...){
   if(hasWeights(fittedModel)) stop("DHARMa::getResponseCovariance: models with prior weights are not supported. Use rotation = \"estimated\" instead.")
   checkCovarianceFamily(famName, fam$link, c("gaussian", "poisson", "nbinom2"))
 
-  # random effects: Z (sc^2 Lambda Lambda') Z'; sc = residual sd for models with a scale parameter, otherwise 1
-  sc = if(lme4::getME(fittedModel, "devcomp")$dims[["useSc"]]) stats::sigma(fittedModel) else 1
+  # random effects: Z Lambda Lambda' Z', only for linear mixed models relative to the residual variance
+  residualVariance = stats::sigma(fittedModel)^2
   ZL = lme4::getME(fittedModel, "Z") %*% lme4::getME(fittedModel, "Lambda")
-  Sigma = sc^2 * as.matrix(Matrix::tcrossprod(ZL))
+  Sigma = as.matrix(Matrix::tcrossprod(ZL)) * (if(lme4::isLMM(fittedModel)) residualVariance else 1)
   eta = as.vector(predict(fittedModel, re.form = NA, type = "link"))
-  responseCovariance(eta, Sigma = Sigma, family = famName, link = fam$link, residualVariance = sc^2,
+  eta = eta[!is.na(eta)] # padded with NA for na.action = na.exclude
+  responseCovariance(eta, Sigma = Sigma, family = famName, link = fam$link, residualVariance = residualVariance,
                      dispersion = if(famName == "nbinom2") lme4::getME(fittedModel, "glmer.nb.theta") else NULL)
 }
 
@@ -81,6 +82,8 @@ getResponseCovariance.HLfit <- function(fittedModel, ...){
 
   fam = family(fittedModel)
   checkCovarianceFamily(fam$family, fam$link, c("gaussian", "poisson"))
+  if(isTRUE(fam$zero_truncated)) stop("DHARMa::getResponseCovariance: zero-truncated models are not supported. Use rotation = \"estimated\" instead.")
+  if(any(vapply(fittedModel$rand.families, function(x) x$family != "gaussian", logical(1)))) stop("DHARMa::getResponseCovariance: spaMM models with non-Gaussian random effects are not supported. Use rotation = \"estimated\" instead.")
   if(hasWeights(fittedModel)) stop("DHARMa::getResponseCovariance: models with prior weights are not supported. Use rotation = \"estimated\" instead.")
 
   eta = as.vector(predict(fittedModel, re.form = NA, type = "link"))
@@ -111,21 +114,12 @@ getResponseCovariance.phylolm <- function(fittedModel, ...){
   parName = c(BM = NA, OUrandomRoot = "alpha", OUfixedRoot = "alpha", lambda = "lambda", kappa = "kappa", delta = "delta", EB = "rate")
   if(!model %in% names(parName)) stop("DHARMa::getResponseCovariance: phylolm model \"", model, "\" is not supported. Use rotation = \"estimated\" instead.")
 
-  phy = getPhylo(fittedModel)
-  if(model %in% c("OUrandomRoot", "OUfixedRoot")){
-    # shared path length t_ij from the root and root-to-tip distances d_i
-    alpha = fittedModel$optpar
-    shared = ape::vcv(phy)
-    dist = diag(shared)
-    V = exp(-alpha * (outer(dist, dist, "+") - 2 * shared)) / (2 * alpha) # stationary root
-    if(model == "OUfixedRoot") V = V - exp(-alpha * outer(dist, dist, "+")) / (2 * alpha)
-  } else {
-    parameters = list()
-    if(!is.na(parName[[model]])) parameters[[parName[[model]]]] = fittedModel$optpar
-    tr = phylolm::transf.branch.lengths(phy, model = model, parameters = parameters)
-    V = ape::vcv(tr$tree)
-    if(!is.null(tr$tree$root.edge)) V = V + tr$tree$root.edge
-  }
+  parameters = list()
+  if(!is.na(parName[[model]])) parameters[[parName[[model]]]] = fittedModel$optpar
+  tr = phylolm::transf.branch.lengths(getPhylo(fittedModel), model = model, parameters = parameters)
+  V = ape::vcv(tr$tree) + tr$tree$root.edge
+  # for the OU models, phylolm scales the tree by 2 alpha and stores a weight per tip
+  if(startsWith(model, "OU")) V = V * outer(tr$diagWeight, tr$diagWeight) / (2 * fittedModel$optpar)
   tips = names(fittedModel$y)
   if(is.null(tips) || !all(tips %in% rownames(V))) securityAssertion("getResponseCovariance: tip labels of the tree and names of the response differ.", stop = TRUE)
   out = fittedModel$sigma2 * V[tips, tips] + fittedModel$sigma2_error * diag(length(tips))
@@ -136,7 +130,7 @@ getResponseCovariance.phylolm <- function(fittedModel, ...){
 
 #' Detect temporal, spatial or phylogenetic covariance structures
 #'
-#' Internal helper that lists the temporal, spatial or phylogenetic covariance structures of a fitted model: `glmmTMB` terms `ar1`, `hetar1`, `ou`, `exp`, `gau`, `mat`, `toep`, `propto`; `lme4` `ar1` terms; `spaMM` random effects `AR1`, `ARp`, `ARMA`, `Matern`, `Cauchy`, `IMRF`, `corrMatrix`, `adjacency`; and the phylogenetic covariance of `phylolm` and `phyloglm` models.
+#' Internal helper that lists the temporal, spatial or phylogenetic covariance structures of a fitted model: `glmmTMB` terms `ar1`, `hetar1`, `ou`, `exp`, `gau`, `mat`, `toep`, `homtoep`, `propto`; `lme4` `ar1` terms; `spaMM` random effects `AR1`, `ARp`, `ARMA`, `Matern`, `Cauchy`, `IMRF`, `corrMatrix`, `adjacency`; and the phylogenetic covariance of `phylolm` and `phyloglm` models.
 #'
 #' @param fittedModel a fitted model.
 #' @return a character vector with the names of the structures (empty if there are none).
@@ -145,7 +139,7 @@ getCovarianceStructures <- function(fittedModel){
   out = tryCatch({
     if(inherits(fittedModel, "glmmTMB")){
       types = vapply(fittedModel$modelInfo$reStruc$condReStruc, function(x) x$blockName, character(1))
-      types[types %in% c("ar1", "hetar1", "ou", "exp", "gau", "mat", "toep", "propto")]
+      types[types %in% c("ar1", "hetar1", "ou", "exp", "gau", "mat", "toep", "homtoep", "propto")]
     } else if(inherits(fittedModel, "merMod")){
       # lme4 >= 2.0 stores the covariance structure of each term (Covariance.us, Covariance.ar1, ...)
       types = vapply(fittedModel@reCovs, function(x) sub("^Covariance\\.", "", class(x)[1]), character(1))
@@ -176,8 +170,8 @@ messageCovarianceStructure <- function(fittedModel){
   if(length(structures) == 0) return(invisible(NULL))
   covarianceMessageState$shown = TRUE
   fitted = !inherits(fittedModel, "phyloglm")
-  message("DHARMa: the model has a temporal, spatial or phylogenetic covariance structure (", paste(unique(structures), collapse = ", "), "). For such models, residuals from conditional simulations are typically too narrow and negatively autocorrelated, and residuals from unconditional simulations without rotation contain the fitted correlation; both can flag correct models in autocorrelation, uniformity and dispersion tests. Consider simulateResiduals(..., simulateREs = \"unconditional\", rotation = ",
-          if(fitted) "\"fitted\") or rotation = \"estimated\"" else "\"estimated\")",
+  message("DHARMa: the model has a temporal, spatial or phylogenetic covariance structure (", paste(unique(structures), collapse = ", "), "). For such models, residuals from conditional simulations are typically too narrow and negatively autocorrelated, and residuals from unconditional simulations without rotation contain the fitted correlation; both can flag correct models in autocorrelation and uniformity tests. Consider simulateResiduals(..., simulateREs = \"unconditional\", rotation = ",
+          if(fitted) "\"fitted\") or, if this is not available for the model (see ?getResponseCovariance), rotation = \"estimated\"" else "\"estimated\")",
           ". See vignette(\"DHARMaForCovarianceStructures\", package = \"DHARMa\"). This message is shown once per session.")
   invisible(NULL)
 }

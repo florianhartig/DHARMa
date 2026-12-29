@@ -6,7 +6,7 @@
 \usage{
 testTemporalAutocorrelation(simulationOutput, time,
   alternative = c("two.sided", "greater", "less"), plot = TRUE,
-  type = c("Durbin-Watson", "Ljung-Box"), lag = 10, fitdf = 0)
+  type = c("Durbin-Watson", "Ljung-Box"), lag = NULL, fitdf = 0)
 }
 \arguments{
 \item{simulationOutput}{an object of class DHARMa, either created via \link{simulateResiduals} for supported models or by \link{createDHARMa} for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.}
@@ -19,7 +19,7 @@ testTemporalAutocorrelation(simulationOutput, time,
 
 \item{type}{the test: "Durbin-Watson" (default, autocorrelation at lag 1) or "Ljung-Box" (autocorrelation up to lag \code{lag}, see \link[stats:Box.test]{stats::Box.test}).}
 
-\item{lag}{for type = "Ljung-Box", the number of lags tested.}
+\item{lag}{for type = "Ljung-Box", the number of lags tested, smaller than the number of residuals. Default (NULL): 10, or a fifth of the number of residuals if this is smaller, but at least fitdf + 1.}
 
 \item{fitdf}{for type = "Ljung-Box", the degrees of freedom subtracted from \code{lag} (see \link[stats:Box.test]{stats::Box.test}), e.g. the number of correlation parameters of the model (1 for an AR1 model) when testing rotated residuals.}
 }
@@ -32,7 +32,7 @@ This function performs a standard test for temporal autocorrelation on the simul
 \details{
 The function performs a Durbin-Watson test on the uniformly scaled residuals, and plots the residuals against time. The DW test was originally designed for normal residuals. In simulations, I didn't see a problem with this setting though. The alternative is to transform the uniform residuals to normal residuals and perform the DW test on those.
 
-With type = "Ljung-Box", the function performs a Ljung-Box test on the scaled residuals ordered by time, which tests the autocorrelation at lags 1 to \code{lag} jointly. It detects autocorrelation that the Durbin-Watson test (lag 1) misses, e.g. a wrong decay of the correlation with time. It is one-sided (large values of the statistic indicate autocorrelation of either sign). As for the Durbin-Watson test, the time steps are assumed to be equally spaced.
+With type = "Ljung-Box", the function performs a Ljung-Box test on the scaled residuals ordered by time, which tests the autocorrelation at lags 1 to \code{lag} jointly. It detects autocorrelation that the Durbin-Watson test (lag 1) misses, e.g. a wrong decay of the correlation with time. It is one-sided (large values of the statistic indicate autocorrelation of either sign). For independent residuals, it rejects slightly too often: with the default for \code{lag}, in 5-7 \% of simulated data sets with 8 to 100 residuals, but with 10 lags in 9-10 \% of those with 15 to 30 residuals (see \href{https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_ljungBoxLag.R}{Code/DHARMaIssues/664_ljungBoxLag.R}). As for the Durbin-Watson test, the time steps are assumed to be equally spaced.
 
 Testing for temporal autocorrelation requires unique time values - if you have several observations per time value, either use \link{recalculateResiduals} function to aggregate residuals per time step (time given as formula, e.g. time = ~time, or as vector with one value per observation is then aggregated automatically; a vector with one value per time step must be in the order of the grouped residuals, see groupLevels in the output of \link{recalculateResiduals}), or extract the residuals from the fitted object, and plot / test each of them independently for temporally repeated subgroups (typical choices would be location / subject etc.). Note that the latter must be done by hand, outside testTemporalAutocorrelation.
 }

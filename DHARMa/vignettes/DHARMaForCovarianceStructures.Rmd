@@ -344,7 +344,7 @@ testTemporalAutocorrelation(resAR2, time = ~time)
 acf(residuals(resAR2), lag.max = 3, plot = FALSE) # the data are sorted by time
 ```
 
-A formal test of several lags jointly is the Ljung-Box test, `type = "Ljung-Box"` in `testTemporalAutocorrelation()`. It tests lags 1 to `lag` (default 10); for rotated residuals, set `fitdf` to the number of correlation parameters of the model (1 for AR1), which are fitted to the same data:
+A formal test of several lags jointly is the Ljung-Box test, `type = "Ljung-Box"` in `testTemporalAutocorrelation()`. It tests lags 1 to `lag` (default 10, fewer for short series); for rotated residuals, set `fitdf` to the number of correlation parameters of the model (1 for AR1), which are fitted to the same data:
 
 ```{r, eval = hasGlmmTMB}
 testTemporalAutocorrelation(resAR2, time = ~time, type = "Ljung-Box",

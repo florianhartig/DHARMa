@@ -459,6 +459,8 @@ test_that("models with covariance structures: detection and one-time message (#6
   fitAR = glmmTMB::glmmTMB(y ~ x + ar1(times + 0 | g), data = testData)
   fitRE = glmmTMB::glmmTMB(y ~ x + (1 | site), data = testData)
   expect_equal(getCovarianceStructures(fitAR), "ar1")
+  fitToep = suppressWarnings(glmmTMB::glmmTMB(y ~ x + homtoep(site + 0 | g), data = testData))
+  expect_equal(getCovarianceStructures(fitToep), "homtoep")
   expect_equal(getCovarianceStructures(fitRE), character(0))
   expect_equal(getCovarianceStructures(lm(y ~ x, data = testData)), character(0))
   if(requireNamespace("lme4") && packageVersion("lme4") >= "2.0")
@@ -500,6 +502,11 @@ test_that("getResponseCovariance for lme4, spaMM and phylolm (#664)", {
   latent = as.vector(unlist(lapply(1:3, function(i) arima.sim(list(ar = 0.7), 8, sd = sqrt(1 - 0.49)))))
   testData$y = testData$x + latent + rnorm(24, sd = 0.5)
   testData$count = rpois(24, exp(1 + testData$x + 0.7 * latent))
+  # moments of the log-normal distribution (log link)
+  logMoments = function(fit, Sigma, condVar = function(m) m){
+    m = exp(as.vector(predict(fit, re.form = NA, type = "link")) + diag(Sigma) / 2)
+    unname(outer(m, m) * (exp(Sigma) - 1) + diag(condVar(m)))
+  }
 
   if(requireNamespace("lme4") && packageVersion("lme4") >= "2.0"){
     # Gaussian: VarCorr blocks + sigma^2 I
@@ -510,29 +517,41 @@ test_that("getResponseCovariance for lme4, spaMM and phylolm (#664)", {
     expect_equal(getResponseCovariance(fit), unname(expected), tolerance = 1e-6)
     res = simulateResiduals(fit, n = 50, simulateREs = "unconditional", rotation = "fitted")
     expect_equal(residuals(res), residuals(simulateResiduals(fit, n = 50, simulateREs = "unconditional", rotation = getResponseCovariance(fit))))
-    # Poisson: agreement with unconditional simulations
     fit = lme4::glmer(count ~ x + ar1(0 + timeF | g), family = poisson, data = testData)
-    V = getResponseCovariance(fit)
-    expect_lt(max(abs(cov(t(getSimulations(fit, nsim = 20000, simulateREs = "unconditional"))) - V)) / max(V), 0.15)
+    expect_equal(getResponseCovariance(fit), logMoments(fit, kronecker(diag(3), unname(as.matrix(lme4::VarCorr(fit)$g)))), tolerance = 1e-6)
+    # Gaussian with log link: the random effects are not relative to the residual variance
+    testData$positive = exp(1 + testData$x + c(-0.8, 0, 0.8)[testData$g]) + rnorm(24, sd = 0.1)
+    fit = suppressWarnings(lme4::glmer(positive ~ x + (1 | g), family = gaussian("log"), data = testData))
+    Sigma = lme4::VarCorr(fit)$g[1, 1] * outer(testData$g, testData$g, "==")
+    expect_equal(getResponseCovariance(fit), logMoments(fit, Sigma, function(m) rep(sigma(fit)^2, 24)), tolerance = 1e-6)
+    # na.exclude: one row per observation used in the fit
+    dataNA = testData
+    dataNA$y[3] = NA
+    fits = lapply(list(na.omit, na.exclude), function(f) lme4::lmer(y ~ x + (1 | g), data = dataNA, na.action = f))
+    expect_equal(getResponseCovariance(fits[[2]]), getResponseCovariance(fits[[1]]))
   }
 
   skip_if_not_installed("spaMM")
+  latentAR1 = function(fit) fit$lambda[[1]] * kronecker(diag(3), spaMM::get_ranPars(fit, which = "corrPars")[["1"]]$ARphi^abs(outer(1:8, 1:8, "-")))
   fit = spaMM::fitme(y ~ x + AR1(1 | time %in% g), data = testData)
-  V = getResponseCovariance(fit)
-  expect_lt(max(abs(cov(t(getSimulations(fit, nsim = 20000, simulateREs = "unconditional"))) - V)) / max(V), 0.1)
+  expect_equal(getResponseCovariance(fit), latentAR1(fit) + fit$phi[[1]] * diag(24), tolerance = 1e-6)
   fit = spaMM::fitme(count ~ x + AR1(1 | time %in% g), family = poisson, data = testData)
-  V = getResponseCovariance(fit)
-  expect_lt(max(abs(cov(t(getSimulations(fit, nsim = 20000, simulateREs = "unconditional"))) - V)) / max(V), 0.15)
+  expect_equal(getResponseCovariance(fit), logMoments(fit, latentAR1(fit)), tolerance = 1e-6)
+  # not covered by the formula
+  fit = spaMM::fitme(count ~ x + (1 | g), family = poisson, rand.family = Gamma("log"), data = testData)
+  expect_error(getResponseCovariance(fit), "non-Gaussian random effects")
+  fit = spaMM::fitme(count ~ x + (1 | g), family = spaMM::Tpoisson(), data = subset(testData, count > 0))
+  expect_error(getResponseCovariance(fit), "zero-truncated")
 
   skip_if_not_installed("phylolm")
   # phylolm: covariance gives the log-likelihood of the fit; the tree is found if the model was fitted inside a function
   fitInside = function(model){
-    phyTree = ape::rcoal(24)
+    phyTree = ape::rtree(24) # not ultrametric: the tips have different weights in the OU models
     phyData = data.frame(x = rnorm(24), row.names = phyTree$tip.label)
     phyData$y = phyData$x + phylolm::rTrait(1, phyTree)[rownames(phyData)]
     phylolm::phylolm(y ~ x, data = phyData[sample(24), ], phy = phyTree, model = model)
   }
-  for(model in c("BM", "OUfixedRoot", "OUrandomRoot", "lambda", "EB")){
+  for(model in c("BM", "OUfixedRoot", "OUrandomRoot", "lambda", "kappa", "delta", "EB")){
     fit = fitInside(model)
     V = getResponseCovariance(fit)
     r = fit$y - fit$fitted.values
