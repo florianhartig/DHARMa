@@ -309,6 +309,13 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
   expect_equal(V, outer(m, m) * (exp(S) - 1) + diag(m), tolerance = 1e-8, ignore_attr = TRUE)
   sims = getSimulations(fit, nsim = 20000, simulateREs = "unconditional")
   expect_lt(max(abs(cov(t(sims)) - V)) / max(V), 0.1)
+  # REML fits, with offset and a predictor that is dropped: predict(re.form = NA) does not give the fixed effects (glmmTMB issue 983)
+  set.seed(1)
+  dataREML = data.frame(g = factor(rep(1:10, each = 6)), x = runif(60))
+  dataREML$count = rpois(60, exp(1 + 2 * dataREML$x + rnorm(10)[dataREML$g]))
+  fitREML = suppressMessages(glmmTMB::glmmTMB(count ~ x + I(2 * x) + offset(x) + (1 | g), family = poisson, data = dataREML, REML = TRUE))
+  simsREML = getSimulations(fitREML, nsim = 20000, simulateREs = "unconditional")
+  expect_equal(diag(getResponseCovariance(fitREML)), apply(simsREML, 1, var), tolerance = 0.15, ignore_attr = TRUE)
 
   # rotation = "fitted" is the same as the matrix
   res1 = simulateResiduals(fit, simulateREs = "unconditional", rotation = "fitted")
