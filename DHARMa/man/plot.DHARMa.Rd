@@ -32,7 +32,7 @@ The figure shows the plot for a Poisson GLM fitted to slightly overdispersed dat
 \item the residuals against the predictions of the model (rank transformed, see argument rank of \link{plotResiduals});
 \item quantile regressions of the residuals for the quantiles 0.25, 0.5 and 0.75, with pointwise 95\% confidence bands (gray), in red if the test for this quantile and the combined test of \link{testQuantiles} are significant (here, because the quadratic effect is missing);
 \item the expected locations of these quantiles (dashed lines);
-\item outliers (stars): observations outside the range of all simulations, in red if the outlier test is significant;
+\item outliers (stars): observations outside the range of all simulations (for rotated residuals: the outliers counted by the outlier test), in red if the outlier test is significant;
 \item the result of the combined quantile test.
 }
 

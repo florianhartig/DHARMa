@@ -205,9 +205,10 @@ isOutlier <- function(res, nSim, margin = c("both", "upper", "lower")){
 }
 
 # outliers marked in plots: only observations strictly outside all simulations, because
-# the outer cells also contain a random share of observations tied with the extreme simulations (#653)
+# the outer cells also contain a random share of observations tied with the extreme simulations (#653).
+# Rotated residuals: the stored observations and simulations are not rotated, so the residuals are used
 plotOutlier <- function(simulationOutput){
-  if(is.null(simulationOutput$simulatedResponse)) return(isOutlier(simulationOutput$scaledResiduals, simulationOutput$nSim))
+  if(is.null(simulationOutput$simulatedResponse) || isTRUE(simulationOutput$rotated)) return(isOutlier(simulationOutput$scaledResiduals, simulationOutput$nSim) %in% TRUE)
   out = outliers(simulationOutput, strict = TRUE, return = "logical")
   !is.na(out) & out
 }

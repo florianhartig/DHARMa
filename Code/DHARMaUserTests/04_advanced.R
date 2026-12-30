@@ -116,4 +116,32 @@ chk("recalculateResiduals of rotated residuals without rotation gives a message"
 chk("lm on AR data, temporal autocorrelation", testTemporalAutocorrelation(simulateResiduals(lm(y ~ x, data = dt)), time = dt$t, plot = FALSE), expect = "detect")
 chk("rotation = fitted for glmer", simulateResiduals(mg, simulateREs = "unconditional", rotation = "fitted"))
 
+# observations with 0 trials (#701): a clear error, no problem after removing them
+d0 = data.frame(x = rnorm(200), g = factor(rep(1:20, 10)), size = rep(0:9, each = 20)); d0$k = rbinom(200, d0$size, plogis(d0$x + rnorm(20, sd = 0.5)[d0$g]))
+fit0 = function(f, dat, ...) f(cbind(k, size - k) ~ x + (1|g), family = binomial, data = dat, ...)
+chk("glmer with 0 trials", simulateResiduals(fit0(glmer, d0)), expect = "error")
+chk("glmmTMB with 0 trials", simulateResiduals(fit0(glmmTMB, d0)), expect = "error")
+chk("glm with 0 trials", simulateResiduals(glm(cbind(k, size - k) ~ x, family = binomial, data = d0)), expect = "error")
+chk("glmer, rows with 0 trials removed", testUniformity(simulateResiduals(fit0(glmer, d0[d0$size > 0, ])), plot = FALSE))
+
+# seeds (#619, #644, #699): same residuals for the same seed, independent of the session; a seed drawn in the call differs; tests do not change the random state
+r1 = simulateResiduals(mg, seed = 5); invisible(runif(10)); r2 = simulateResiduals(mg, seed = 5)
+chk("same seed, same residuals", stopifnot(identical(residuals(r1), residuals(r2))))
+chk("seed drawn in the call differs between calls", stopifnot(!identical(residuals(simulateResiduals(mg, seed = sample.int(1e6, 1))), residuals(simulateResiduals(mg, seed = sample.int(1e6, 1))))))
+state = .Random.seed; pdf(NULL); plot(r1); invisible(testOutliers(r1, type = "bootstrap")); invisible(testQuantiles(r1)); invisible(dev.off())
+chk("plots and tests do not change the random state", stopifnot(identical(state, .Random.seed)))
+
+# mixed models for repeated measures (#358)
+if(requireNamespace("mmrm", quietly = TRUE)){
+  dm = expand.grid(visit = factor(1:4), id = factor(1:60)); dm$x = rnorm(240); dm$arm = factor(as.integer(dm$id) %% 2)
+  dm$y = 1 + dm$x + as.vector(t(chol(0.7^abs(outer(1:4, 1:4, "-")))) %*% matrix(rnorm(240), 4))
+  dm$yCurved = dm$y + 1.5 * dm$x^2; dm$y[sample(240, 20)] = NA
+  sm = chk("mmrm with missing responses, rotation = fitted", simulateResiduals(mmrm::mmrm(y ~ x + arm * visit + us(visit | id), data = dm), rotation = "fitted"))
+  chk("mmrm uniformity", testUniformity(sm, plot = FALSE))
+  chk("mmrm quantiles against x", testQuantiles(sm, predictor = ~x, plot = FALSE))
+  chk("mmrm categorical, visit", testCategorical(sm, catPred = ~visit, plot = FALSE))
+  chk("mmrm plot", plot(sm), png = "mmrm_plot")
+  chk("mmrm, missing quadratic term", testQuantiles(simulateResiduals(mmrm::mmrm(yCurved ~ x + arm * visit + us(visit | id), data = dm), rotation = "fitted"), predictor = ~x, plot = FALSE), expect = "detect")
+} else cat("mmrm not installed, skipped\n")
+
 saveLog("04_advanced")

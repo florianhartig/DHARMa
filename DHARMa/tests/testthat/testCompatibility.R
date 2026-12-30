@@ -205,6 +205,25 @@ test_that("gam simulations without mgcViz work (#567)", {
 })
 
 
+test_that("k/n binomial models: same residuals for proportions with weights and for cbind() if (k/n)*n is not exactly k", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d = data.frame(x = runif(200), n = 49)
+  d$k = rbinom(200, 49, plogis(d$x - 3))
+  d$prop = d$k / d$n
+  expect_false(all(d$prop * d$n == d$k))
+  weighted = list(glm = glm(prop ~ x, weights = n, family = binomial, data = d),
+                  gam = mgcv::gam(prop ~ x, weights = n, family = binomial, data = d),
+                  glmmTMB = glmmTMB::glmmTMB(prop ~ x, weights = n, family = binomial, data = d))
+  for(i in names(weighted)){
+    res = simulateResiduals(weighted[[i]], n = 50)
+    expect_equal(res$observedResponse %% 1, rep(0, 200), tolerance = 0, ignore_attr = TRUE, info = i)
+    resCbind = simulateResiduals(update(weighted[[i]], cbind(k, n - k) ~ x, weights = NULL), n = 50)
+    expect_equal(residuals(res), residuals(resCbind), info = i)
+  }
+})
+
+
 test_that("gam simulations: same format with and without mgcViz (#580)", {
   set.seed(1)
   n = 200
