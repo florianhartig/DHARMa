@@ -125,6 +125,9 @@ test_that("integerResponse is detected from the simulations; beta-binomial names
   expect_false(simulateResiduals(fittedModel, n = 10, integerResponse = FALSE)$integerResponse)
   fittedModel = glm(observedResponse ~ Environment1, family = Gamma(link = "log"), data = testData[testData$observedResponse > 0, ])
   expect_false(simulateResiduals(fittedModel, n = 10)$integerResponse)
+  # small continuous values are not integers
+  expect_false(isIntegerValued(c(1e-8, 3e-7)))
+  expect_true(isIntegerValued(c(0, 0)))
 
   testData = createData(sampleSize = 100, family = binomial(), binomialTrials = 10, overdispersion = 0.5)
   fittedModel = GLMMadaptive::mixed_model(cbind(observedResponse1, observedResponse0) ~ Environment1, random = ~ 1 | group, data = testData, family = GLMMadaptive::beta.binomial())

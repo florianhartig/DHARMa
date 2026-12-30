@@ -16,11 +16,14 @@ This is a major maintenance release with substantial improvements of core functi
 * Missing responses: tests, plots and `recalculateResiduals()` now omit these observations, with a message, instead of stopping or returning NA (#134).
 * Refits of models with `subset` or NA rows recomputed terms such as `poly()` on fewer rows than in the fit; terms are now the same as in the fit, so results change (#677).
 * `rotation = "estimated"`: residuals were too wide unless there were many more simulations than observations; residuals change (#665).
-* Smaller changes of results: detection of integer responses (#627), `recalculateResiduals()` with only `rotation` (#665), `rank = TRUE` with NA predictors (#685).
+* `recalculateResiduals()` after `refit = TRUE` did not group the simulated responses, so that `testZeroInflation()` and `testGeneric()` could give p = 0 for correct models (#610, #637).
+* Smaller changes of results: integer responses are detected from the simulations instead of the name of the family (#627); `recalculateResiduals()` with only `rotation` (without `group` or `sel`) now rotates the residuals, before it was ignored (#665); NA values of a predictor are omitted with `rank = TRUE`, before they were ranked highest (#685).
 
 ## Major changes for single model types
 
 * k/n binomial models and factor responses: with `refit = TRUE`, simulations were stored on another scale than the response, so `testGeneric()` and `testZeroInflation()` could be wrong (#637). For k/n models, `fittedPredictedResponse` is now the number of successes instead of a proportion, which changes the default x-axis of `plotResiduals()` and predictor of `testQuantiles()` (#646); `fittedResiduals` are now numbers of successes also with `refit = FALSE`; scaled residuals do not change (#680).
+* `glmmTMB` k/n binomial models with a proportion response and `weights`: for some numbers of trials (e.g. 49), rounding made correct models look wrong; the residuals are now the same as with `cbind()`.
+* `gam` models with several linear predictors (e.g. `gaulss()`): the fitted values contained all linear predictors, so that e.g. `testDispersion()` stopped; now only the first one (the mean) is used. For these models, `refit = TRUE` and the argument `offset` of `gam()` now stop with a clear error (#600, #629).
 * `glmmTMB` (version 1.1.10 or later is now required for simulations) (#700):
     * Random effects in `ziformula` were re-simulated in conditional simulations (the default), so that residuals of correct models differed between groups; residuals, and `simulateLRT()` with such a null model, change.
     * Models with `rr()` terms (where correct models were flagged as overdispersed), or with structures such as `propto()` in `ziformula`, are now simulated unconditionally (all random effects), with a message. The residuals now contain the fitted correlation, e.g. differences between groups.
@@ -57,6 +60,7 @@ This is a major maintenance release with substantial improvements of core functi
 * Models fitted with `na.action = na.exclude` stopped or gave NA p-values; results are now the same as with `na.omit` (#88). `createDHARMa()` with `rotation` supports missing responses; predictors, groups and distance matrices can have one value (row) per row of the data, including rows not used in the fit, if DHARMa can access these data (#134).
 * Refits: failed refits no longer cause false warnings or NA p-values in `simulateLRT()` and `testDispersion(refit = TRUE)` (#658, #666, #674, #685); refits now work for `lmerTest`, `spaMM` with transformed response and `glmmTMB` with `propto()` (#626, #665).
 * `getData()` failed for most models (e.g. `glm`, `glmmTMB`) if `lme4`, `nlme` or `mgcv` were attached after DHARMa, because `nlme::getData()` was called; `nlme::getData()` now also works for these models (#676).
+* `recalculateResiduals(sel = )` now also works for models fitted without the argument `data` (#622, #631), and `simulateResiduals()` for brms models with fewer posterior draws than simulations: draws are reused, with a message (#591, #627).
 * `testCategorical()` failed for factors with unused levels (@averill-murray, #348, #617).
 * `plot()`, `plotResiduals()`, `testQuantiles()` and `testOutliers()` no longer change the random state of the session (#619).
 * `recalculateResiduals()`: new message (and help) if conditional residuals are grouped by a random effect, because these grouped residuals concentrate around 0.5 even for correct models; use unconditional simulations instead (#383).
