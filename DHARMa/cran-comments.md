@@ -1,6 +1,6 @@
 # Version 0.6.0
 
-## Submission 1, DD.MM.YYYY
+## Submission 1, 08.01.2027
 
 This is a major maintenance release of DHARMa with several substantial improvements of core functions: the calculation of the residuals and of several tests was corrected, and there are new features and bug fixes. As a result, the exact numerical values of residuals and of several test results differ from earlier versions. See NEWS for details.
 
@@ -8,11 +8,10 @@ This release was tested without apparent problems under:
 
 * local Windows 11, R 4.6.2
 * GitHub Actions - Windows / macOS / Ubuntu (release), Ubuntu (devel, oldrel-1), Windows (devel)
-* http://win-builder.r-project.org/ - devel / release / oldrelease
 
 Suggested package outside CRAN: this version adds support for models fitted with INLA, which is not on CRAN and therefore listed as "not in mainstream repositories" in the CRAN incoming checks. It is available from the repository given in Additional_repositories (https://inla.r-inla-download.org/R/stable), as described in the CRAN Repository Policy. INLA is used conditionally: the code for INLA models checks if it is installed, its tests are skipped otherwise, and no example or vignette runs it.
 
-Reverse dependencies: we checked all NN CRAN packages that depend on, import or suggest DHARMa, comparing DHARMa 0.5.1 and 0.6.0 (using the r-devel/recheck GitHub Action on Ubuntu). The only package affected is performance [TO BE CONFIRMED BY THE FINAL RUN], whose tests compare results of seeded simulations with stored values; these values change by design in 0.6.0. We informed the performance maintainers on 18.11.2026 and 13.12.2026 (https://github.com/easystats/performance/issues/1008); performance X.Y.Z, released to CRAN on DD.MM.YYYY, passes its tests with DHARMa 0.6.0.
+Reverse dependencies: we checked all 30 CRAN packages that depend on, import or suggest DHARMa, comparing DHARMa 0.5.1 and 0.6.0 (using the r-devel/recheck GitHub Action on Ubuntu). The only package with a new problem is performance: 6 tests of version 0.20.0 fail, because they compare results of seeded simulations with stored values, which change by design in DHARMa 0.6.0. We informed the performance maintainers on 18.11.2026, 13.12.2026 and 29.12.2026 (https://github.com/easystats/performance/issues/1008). Their development version is already adapted and requires DHARMa (>= 0.6.0), so it can only be submitted to CRAN after this release; they confirmed on 29.12.2026 that they are ready to submit it.
 
 
 # Version 0.5.1
