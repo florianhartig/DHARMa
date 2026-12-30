@@ -20,7 +20,7 @@
 #'
 #' Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with `VarCorr()`) is not a substitute for the covariance of the response in non-Gaussian models: it implies too strong correlations, because the observation-level variance is missing, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
 #'
-#' Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson AR1 models, [testTemporalAutocorrelation] on rotated residuals rejected in 2-9 % of the data sets with rotation = "fitted" for mean counts of 2.5 and 5, but in 13-26 % for a mean count of 1 (rotation = "estimated": 3-6 %), and in 12-21 % with known parameters, instead of 5 % (see [Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). In simulations with correct phylogenetic Poisson models (100 species, ML and REML fits), [testPhylogeneticAutocorrelation] on rotated residuals rejected in 8-16 % of the data sets instead of 5 %, and [testUniformity] in 8-12 % for mean counts of 5 and 50, but in 33-42 % for a mean count of 1 ([Code/DHARMaIssues/664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R)). Treat test results for non-Gaussian models therefore as approximate; for phylogenetic Poisson models with small counts, even a clearly significant uniformity test on rotated residuals can occur for a correct model (in simulations of Poisson AR1 models, the uniformity test did not reject too often).
+#' Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson AR1 models, [testTemporalAutocorrelation] on rotated residuals rejected in 2-9 % of the data sets with rotation = "fitted" for mean counts of 2.5 and 5, but in 13-26 % for a mean count of 1 (rotation = "estimated": 3-6 %), and in 12-21 % with known parameters, instead of 5 % (see [Code/DHARMaIssues/664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R)). In simulations with correct phylogenetic Poisson models (100 species, ML and REML fits), [testPhylogeneticAutocorrelation] on rotated residuals rejected in 8-12 % of the data sets instead of 5 %, and [testUniformity] in 8-13 % for mean counts of 5 and 50, but in 32-42 % for a mean count of 1 ([Code/DHARMaIssues/664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R)). Treat test results for non-Gaussian models therefore as approximate; for phylogenetic Poisson models with small counts, even a clearly significant uniformity test on rotated residuals can occur for a correct model (in simulations of Poisson AR1 models, the uniformity test did not reject too often).
 #'
 #' @return a dense covariance matrix with one row and column per observation.
 #'
@@ -52,15 +52,18 @@ getResponseCovariance.glmmTMB <- function(fittedModel, ...){
     (famName %in% c("poisson", "nbinom1", "nbinom2") && link == "log")
   if(!supported) stop("DHARMa::getResponseCovariance: family ", famName, " with link ", link, " is not supported. Use rotation = \"estimated\" instead.")
 
+  # fixed effects and offset; not predict(re.form = NA), which differs from them for REML = TRUE (glmmTMB issue 983)
+  X = glmmTMB::getME(fittedModel, "X")
+  beta = glmmTMB::getME(fittedModel, "beta")[seq_len(ncol(X))] # not fixef(), which can be 0 if a dropped column has the name of another one
+  eta = as.vector(X %*% beta) + fittedModel$obj$env$data$offset
+
   # covariance of the random effects on the link scale: Sigma = Z G Z'
-  # predict() pads observations with NA for na.action = na.exclude; residuals exclude them
-  eta = as.vector(predict(fittedModel, re.form = NA, type = "link"))
-  eta = eta[!is.na(eta)]
   n = length(eta)
   Sigma = latentCovarianceGlmmTMB(fittedModel)
   if(is.null(Sigma)) Sigma = matrix(0, n, n)
   if(nrow(Sigma) != n) securityAssertion("getResponseCovariance: dimensions of the random-effect covariance and the data differ.", stop = TRUE)
 
+  # predict() pads observations with NA for na.action = na.exclude; residuals exclude them
   disp = as.vector(predict(fittedModel, type = "disp"))
   disp = disp[!is.na(disp)]
 
