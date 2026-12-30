@@ -316,6 +316,11 @@ test_that("getResponseCovariance for glmmTMB and rotation = \"fitted\" (#664)", 
   fitREML = suppressMessages(glmmTMB::glmmTMB(count ~ x + I(2 * x) + offset(x) + (1 | g), family = poisson, data = dataREML, REML = TRUE))
   simsREML = getSimulations(fitREML, nsim = 20000, simulateREs = "unconditional")
   expect_equal(diag(getResponseCovariance(fitREML)), apply(simsREML, 1, var), tolerance = 0.15, ignore_attr = TRUE)
+  # dropped predictor with the same column name as another one (trt1): fixef() returns 0
+  dataREML$trt = factor(rep(0:1, 30)); dataREML$trt1 = rep(0:1, 30)
+  fit1 = glmmTMB::glmmTMB(count ~ x + trt + (1 | g), family = poisson, data = dataREML)
+  fit2 = suppressMessages(glmmTMB::glmmTMB(count ~ x + trt + trt1 + (1 | g), family = poisson, data = dataREML))
+  expect_equal(getResponseCovariance(fit2), getResponseCovariance(fit1), tolerance = 1e-6)
 
   # rotation = "fitted" is the same as the matrix
   res1 = simulateResiduals(fit, simulateREs = "unconditional", rotation = "fitted")

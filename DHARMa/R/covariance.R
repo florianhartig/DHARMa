@@ -53,8 +53,9 @@ getResponseCovariance.glmmTMB <- function(fittedModel, ...){
   if(!supported) stop("DHARMa::getResponseCovariance: family ", famName, " with link ", link, " is not supported. Use rotation = \"estimated\" instead.")
 
   # fixed effects and offset; not predict(re.form = NA), which differs from them for REML = TRUE (glmmTMB issue 983)
-  beta = glmmTMB::fixef(fittedModel)$cond
-  eta = as.vector(suppressMessages(glmmTMB::getME(fittedModel, "X")) %*% beta[!is.na(beta)]) + fittedModel$obj$env$data$offset
+  X = glmmTMB::getME(fittedModel, "X")
+  beta = glmmTMB::getME(fittedModel, "beta")[seq_len(ncol(X))] # not fixef(), which can be 0 if a dropped column has the name of another one
+  eta = as.vector(X %*% beta) + fittedModel$obj$env$data$offset
 
   # covariance of the random effects on the link scale: Sigma = Z G Z'
   n = length(eta)
