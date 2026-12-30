@@ -219,7 +219,7 @@ par(op)
 
 `rotation = "fitted"` is currently available for glmmTMB, lme4 and spaMM models with Gaussian (identity or log link), Poisson and negative binomial (log link) families (spaMM: Gaussian and Poisson), without zero-inflation and prior weights, for phylolm models, for Gaussian `bam(rho = )` models of mgcv with identity link, and for mmrm models; see `?getResponseCovariance`. For other models, you can pass a covariance matrix to `rotation` (see [Supplying a covariance matrix](#supplying-a-covariance-matrix)) or use `rotation = "estimated"` (below).
 
-The rotated residuals can be used for the other DHARMa tests and plots as well, e.g. `plot(resRot)`. If several tests are run on the same residuals (e.g. those in `plot()` and an autocorrelation test), the chance that at least one rejects a correct model grows with the number of tests, so **a single weakly significant result is weak evidence against the model**. For phylogenetic Poisson models with small counts, the uniformity test can reject correct models much more often (see [Non-Gaussian models: approximate results](#non-gaussian-models-approximate-results)).
+The rotated residuals can be used for the other DHARMa tests and plots as well, e.g. `plot(resRot)`. If several tests are run on the same residuals (e.g. those in `plot()` and an autocorrelation test), the chance that at least one rejects a correct model grows with the number of tests, so **a single weakly significant result is weak evidence against the model**. For Poisson models with small counts or a large random-effect variance, tests can reject correct models much more often (see [Non-Gaussian models: approximate results](#non-gaussian-models-approximate-results)).
 
 A rotated residual is a combination of the observation and all observations before it in the data, i.e. it is the part of the observation that is not predictable from the previous ones. For an AR1 model, the rotation corresponds to the standardized one-step-ahead prediction error. Patterns against predictors are therefore slightly smeared compared to unrotated residuals.
 
@@ -279,16 +279,29 @@ resPois = simulateResiduals(fitPois, simulateREs = "unconditional",
 testTemporalAutocorrelation(resPois, time = ~time, plot = FALSE)
 ```
 
-In this example, the test is not significant. Even with the covariance of the response, however, the calibration is only approximate: for non-Gaussian data, removing the correlation does not make the rotated values independent, so the quantile residuals calculated from the rotated counts can remain weakly negatively autocorrelated. In simulations, correct Poisson models were rejected in the following percentages of the data sets (instead of 5 %):
+In this example, the test is not significant. Even with the covariance of the response, however, the calibration is only approximate: for non-Gaussian data, removing the correlation does not make the rotated values independent, so the quantile residuals calculated from the rotated counts can remain weakly negatively autocorrelated. In simulations, correct Poisson models were rejected in the following percentages of the data sets (instead of 5 %; SD: standard deviation of the random effect on the log scale, see `VarCorr()`):
 
 | Correct model | Test on rotated residuals | Mean count 1 | Larger mean counts |
 |:--------|:------------------|:-----|:----------|
-| AR1 | `testTemporalAutocorrelation()`, `rotation = "fitted"` | 13-26 % | 2-9 % (2.5 and 5) |
-| AR1 | `testTemporalAutocorrelation()`, `rotation = "estimated"` | 3-6 % | 3-9 % (2.5 and 5) |
-| Phylogenetic (100 species) | `testUniformity()`, `rotation = "fitted"` | 32-42 % | 8-13 % (5 and 50) |
-| Phylogenetic (100 species) | `testPhylogeneticAutocorrelation()`, `rotation = "fitted"` | 12 % | 8-11 % (5 and 50) |
+| AR1 (SD 0.7) | `testTemporalAutocorrelation()`, `rotation = "fitted"` | 13-26 % | 2-9 % (2.5 and 5) |
+| AR1 (SD 0.7) | `testTemporalAutocorrelation()`, `rotation = "estimated"` | 3-6 % | 3-9 % (2.5 and 5) |
+| Phylogenetic (100 species, SD 1) | `testUniformity()`, `rotation = "fitted"` | 32-42 % | 8-13 % (5 and 50) |
+| Phylogenetic (100 species, SD 1) | `testPhylogeneticAutocorrelation()`, `rotation = "fitted"` | 12 % | 8-11 % (5 and 50) |
 
 With known instead of fitted parameters, the rate for the AR1 models was 12-21 %; for mean counts of 2.5 and 5, it is lower with fitted parameters, because estimating them makes the tests more conservative, as for Gaussian models (see [Gaussian models: conservative tests](#gaussian-models-conservative-tests)). Scripts: [664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R) (AR1) and [664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R) (phylogenetic, ML and REML fits).
+
+The rates also depend on the SD. In simulations with a mean count of 5 and 100 or 200 observations, the Durbin-Watson and Moran's I tests rejected 2-6 % of correct Poisson models with an SD of 0.5, with both rotations. With an SD of 1, the rates were higher (100 / 200 observations, 500 data sets each; [664_rotationLevels.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationLevels.R)):
+
+| Correct model, SD 1 | Test | Fit | `"fitted"` | `"estimated"` |
+|:--------|:--------|:-----|:-------|:-------|
+| AR1 | Durbin-Watson | ML | 8 / 15 % | 8 / 9 % |
+| | | REML | 13 / 21 % | 8 / 12 % |
+| Spatial (`exp()`) | Moran's I | ML | 8 / 10 % | 5 / 6 % |
+| | | REML | 9 / 13 % | 5 / 9 % |
+| Phylogenetic | Moran's I | ML | 11 / 15 % | 7 / 7 % |
+| | | REML | 12 / 19 % | 9 / 10 % |
+
+With an SD of 1, `rotation = "estimated"` (here 5-10 simulations per observation) mostly brought the Durbin-Watson and Moran's I tests closer to 5 %. It did not solve the problem for the Ljung-Box test (11-20 % of the AR1 models with both rotations) and `testUniformity()` (spatial and phylogenetic models: 4-10 % with 100 and 9-21 % with 200 observations). With `"fitted"`, the rates were higher with 200 than with 100 observations, so larger data sets do not solve the problem (at most 200 observations tested). We did not compare the power of the two rotations.
 
 Treat the results for non-Gaussian models as approximate, and a **weakly significant test as weak evidence against the model**. For phylogenetic Poisson models with small counts, even a clearly significant uniformity test on rotated residuals can occur for a correct model; in simulations of Poisson AR1 models, the uniformity test did not reject too often.
 
@@ -357,7 +370,7 @@ testTemporalAutocorrelation(resAR2, time = ~time)
 acf(residuals(resAR2), lag.max = 3, plot = FALSE) # the data are sorted by time
 ```
 
-A formal test of several lags jointly is the Ljung-Box test, `type = "Ljung-Box"` in `testTemporalAutocorrelation()`. It tests lags 1 to `lag` (default 10, fewer for short series); for rotated residuals, set `fitdf` to the number of correlation parameters of the model (1 for AR1), which are fitted to the same data:
+A formal test of several lags jointly is the Ljung-Box test, `type = "Ljung-Box"` in `testTemporalAutocorrelation()`. It tests lags 1 to `lag` (default 10, fewer for short series); for rotated residuals, set `fitdf` to the number of correlation parameters of the model (1 for AR1), which are fitted to the same data. For Poisson models with small counts or a large random-effect variance, this test also rejects correct models too often (see [Non-Gaussian models: approximate results](#non-gaussian-models-approximate-results)).
 
 ```{r, eval = hasGlmmTMB}
 testTemporalAutocorrelation(resAR2, time = ~time, type = "Ljung-Box",
