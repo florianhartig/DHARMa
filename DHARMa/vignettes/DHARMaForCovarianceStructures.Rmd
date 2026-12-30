@@ -285,8 +285,8 @@ In this example, the test is not significant. Even with the covariance of the re
 |:--------|:------------------|:-----|:----------|
 | AR1 | `testTemporalAutocorrelation()`, `rotation = "fitted"` | 13-26 % | 2-9 % (2.5 and 5) |
 | AR1 | `testTemporalAutocorrelation()`, `rotation = "estimated"` | 3-6 % | 3-9 % (2.5 and 5) |
-| Phylogenetic (100 species) | `testUniformity()`, `rotation = "fitted"` | 33-42 % | 8-12 % (5 and 50) |
-| Phylogenetic (100 species) | `testPhylogeneticAutocorrelation()`, `rotation = "fitted"` | 12-13 % | 8-16 % (5 and 50) |
+| Phylogenetic (100 species) | `testUniformity()`, `rotation = "fitted"` | 32-42 % | 8-13 % (5 and 50) |
+| Phylogenetic (100 species) | `testPhylogeneticAutocorrelation()`, `rotation = "fitted"` | 12 % | 8-11 % (5 and 50) |
 
 With known instead of fitted parameters, the rate for the AR1 models was 12-21 %; for mean counts of 2.5 and 5, it is lower with fitted parameters, because estimating them makes the tests more conservative, as for Gaussian models (see [Gaussian models: conservative tests](#gaussian-models-conservative-tests)). Scripts: [664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R) (AR1) and [664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R) (phylogenetic, ML and REML fits).
 
