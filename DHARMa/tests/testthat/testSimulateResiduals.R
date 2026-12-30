@@ -479,6 +479,7 @@ test_that("lme4 models: random effects are assigned to the right rows with NAs i
 })
 
 test_that("na.action = na.exclude gives the same results as na.omit (#88)", {
+  skip_if_not_installed("glmmTMB")
   set.seed(1)
   d = createData(sampleSize = 100, family = poisson(), randomEffectVariance = 1)
   d$z = runif(100)
@@ -547,6 +548,9 @@ test_that("recalculateResiduals omits observations with NA residuals from their 
 })
 
 test_that("recalculateResiduals: message if conditional residuals are grouped by a random effect (#383)", {
+  skip_if_not_installed("glmmTMB")
+  skip_if_not_installed("spaMM")
+  skip_if_not_installed("GLMMadaptive")
   set.seed(1)
   testData = data.frame(plot = factor(rep(1:30, each = 5)), region = factor(rep(1:6, each = 25)),
                         year = factor(rep(1:5, 30)), x = runif(150))
@@ -591,6 +595,9 @@ test_that("recalculateResiduals: message if conditional residuals are grouped by
 
 
 test_that("binomial observations with 0 trials or prior weight 0 stop (#325)", {
+  skip_if_not_installed("glmmTMB")
+  skip_if_not_installed("spaMM")
+  skip_if_not_installed("GLMMadaptive")
   set.seed(1)
   testData = data.frame(x = rnorm(200), group = factor(rep(1:20, 10)), N = rpois(200, 3))
   testData$k = rbinom(200, testData$N, plogis(testData$x))

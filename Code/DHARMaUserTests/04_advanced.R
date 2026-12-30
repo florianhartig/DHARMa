@@ -125,10 +125,10 @@ chk("glm with 0 trials", simulateResiduals(glm(cbind(k, size - k) ~ x, family = 
 chk("glmer, rows with 0 trials removed", testUniformity(simulateResiduals(fit0(glmer, d0[d0$size > 0, ])), plot = FALSE))
 
 # seeds (#619, #644, #699): same residuals for the same seed, independent of the session; a seed drawn in the call differs; tests do not change the random state
-r1 = simulateResiduals(mg, seed = 5); runif(10); r2 = simulateResiduals(mg, seed = 5)
+r1 = simulateResiduals(mg, seed = 5); invisible(runif(10)); r2 = simulateResiduals(mg, seed = 5)
 chk("same seed, same residuals", stopifnot(identical(residuals(r1), residuals(r2))))
 chk("seed drawn in the call differs between calls", stopifnot(!identical(residuals(simulateResiduals(mg, seed = sample.int(1e6, 1))), residuals(simulateResiduals(mg, seed = sample.int(1e6, 1))))))
-state = .Random.seed; pdf(NULL); plot(r1); testOutliers(r1, type = "bootstrap"); testQuantiles(r1); dev.off()
+state = .Random.seed; pdf(NULL); plot(r1); invisible(testOutliers(r1, type = "bootstrap")); invisible(testQuantiles(r1)); invisible(dev.off())
 chk("plots and tests do not change the random state", stopifnot(identical(state, .Random.seed)))
 
 # mixed models for repeated measures (#358)

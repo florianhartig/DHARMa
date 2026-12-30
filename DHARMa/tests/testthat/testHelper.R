@@ -228,7 +228,7 @@ test_that("outliers(strict = TRUE) and warning for objects from DHARMa < 0.6.0 (
   expect_identical(plotOutlier(ensureDHARMa(c(0, 0.5, 1), convert = TRUE)), c(TRUE, FALSE, TRUE))
   # rotated residuals: the same outliers as in testOutliers(), not those of the unrotated values
   set.seed(1)
-  rotated = createDHARMa(matrix(rnorm(300), 3), c(3, 3, 0), rotation = 0.9 + 0.1 * diag(3))
+  rotated = createDHARMa(matrix(rnorm(400), 4), c(3, 3, 0, NA), rotation = 0.9 + 0.1 * diag(4))
   expect_identical(which(plotOutlier(rotated)), outliers(rotated))
   expect_false(identical(outliers(rotated), outliers(rotated, strict = TRUE)))
 

@@ -18,7 +18,7 @@
 #' 4. the residuals against the predictions of the model (rank transformed, see argument rank of [plotResiduals]);
 #' 5. quantile regressions of the residuals for the quantiles 0.25, 0.5 and 0.75, with pointwise 95% confidence bands (gray), in red if the test for this quantile and the combined test of [testQuantiles] are significant (here, because the quadratic effect is missing);
 #' 6. the expected locations of these quantiles (dashed lines);
-#' 7. outliers (stars): observations outside the range of all simulations, in red if the outlier test is significant;
+#' 7. outliers (stars): observations outside the range of all simulations (for rotated residuals: the outliers counted by the outlier test), in red if the outlier test is significant;
 #' 8. the result of the combined quantile test.
 #'
 #' Very briefly, we would expect that a correctly specified model shows:
@@ -190,7 +190,7 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #' @param ... additional arguments to plot / boxplot. Ignored if several panels are plotted.
 #' @details The elements of this plot are labelled in the figure in [plot.DHARMa]. The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with [testQuantiles].
 #'
-#' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). Only observations strictly outside the range of all simulations are marked ([outliers] with strict = TRUE; for rotated residuals, the outliers counted by the outlier test); for discrete responses, the outlier test also counts a random share of the observations tied with the most extreme simulations. See the note below to change the highlighting color of the outliers.
+#' Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see [testOutliers]). Only observations strictly outside the range of all simulations are marked ([outliers] with strict = TRUE); for discrete responses, the outlier test also counts a random share of the observations tied with the most extreme simulations. For rotated residuals, the outliers counted by the outlier test are marked. See the note below to change the highlighting color of the outliers.
 #'
 #' To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the quantiles of the residuals deviate from these expectations, in their level or along the predictor, using [testQuantiles] (the test does not use the fitted quantile regressions). The plot title shows the result of the combined test for all quantiles; if it is significant, the quantile regressions whose test is also significant are highlighted in red (as default). See the note below to change the color of significant quantile lines.
 #'
@@ -212,9 +212,9 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
 #' @example inst/examples/plotResidualsHelp.R
 #' @export
 plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
-                          rank = TRUE, asFactor = NULL, smoothScatter = NULL, jitterPoints = NULL,
+                          rank = TRUE, asFactor = NULL, smoothScatter = NULL,
                           quantiles = c(0.25, 0.5, 0.75),
-                          absoluteDeviation = FALSE, ...){
+                          absoluteDeviation = FALSE, jitterPoints = NULL, ...){
 
 
   ##### Checks #####

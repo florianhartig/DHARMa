@@ -6,8 +6,8 @@
 \usage{
 plotResiduals(simulationOutput, form = NULL, quantreg = NULL,
   rank = TRUE, asFactor = NULL, smoothScatter = NULL,
-  jitterPoints = NULL, quantiles = c(0.25, 0.5, 0.75),
-  absoluteDeviation = FALSE, ...)
+  quantiles = c(0.25, 0.5, 0.75), absoluteDeviation = FALSE,
+  jitterPoints = NULL, ...)
 }
 \arguments{
 \item{simulationOutput}{an object, usually a DHARMa object, from which residual values can be extracted. Alternatively, a vector with residuals or a fitted model can be provided, which will then be transformed into a DHARMa object.}
@@ -22,11 +22,11 @@ plotResiduals(simulationOutput, form = NULL, quantreg = NULL,
 
 \item{smoothScatter}{if TRUE, individual residuals are not plotted: for numeric predictors, the scatter plot is replaced by a smooth scatter plot (graphics::smoothScatter()); for categorical predictors, only the boxplot and the outliers are shown. This makes sense when the number of residuals is very large. Default NULL chooses TRUE for nObs > 10000, and FALSE otherwise.}
 
-\item{jitterPoints}{horizontal jitter of the plotted residuals, to separate residuals with identical predictor values. TRUE = random shift of up to 0.3 times the median distance between neighbouring (rank-transformed, if rank = TRUE) predictor values to either side; for categorical predictors, 0.3 times the distance between neighbouring boxes. A positive number replaces the 0.3; FALSE = no jitter. Default NULL chooses TRUE for categorical and FALSE for numeric predictors. Only the plotted points are jittered, not the values used for tests and quantile regressions. The jitter uses a fixed random seed and does not change the user's random state.}
-
 \item{quantiles}{for a quantile regression, which quantiles should be plotted. Default is 0.25, 0.5, 0.75.}
 
 \item{absoluteDeviation}{if TRUE, show the absolute deviation of the residuals from their expectation of 0.5 (calculated as 2 * abs(res - 0.5)) instead of the residuals. The purpose of this is to test explicitly for heteroskedasticity, see details.}
+
+\item{jitterPoints}{horizontal jitter of the plotted residuals, to separate residuals with identical predictor values. TRUE = random shift of up to 0.3 times the median distance between neighbouring (rank-transformed, if rank = TRUE) predictor values to either side; for categorical predictors, 0.3 times the distance between neighbouring boxes. A positive number replaces the 0.3; FALSE = no jitter. Default NULL chooses TRUE for categorical and FALSE for numeric predictors. Only the plotted points are jittered, not the values used for tests and quantile regressions. The jitter uses a fixed random seed and does not change the user's random state.}
 
 \item{...}{additional arguments to plot / boxplot. Ignored if several panels are plotted.}
 }
@@ -39,7 +39,7 @@ The function creates a generic residual plot with either spline or quantile regr
 \details{
 The elements of this plot are labelled in the figure in \link{plot.DHARMa}. The function plots residuals against a predictor (by default against the fitted value, extracted from the DHARMa object, or any other predictor). The shaded gray areas indicate pointwise 95\% confidence intervals of the quantile estimates (1.96 * standard error); they can exclude the expected line somewhere also for a correctly specified model, and the significance of the quantile lines is tested with \link{testQuantiles}.
 
-Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see \link{testOutliers}). Only observations strictly outside the range of all simulations are marked (\link{outliers} with strict = TRUE; for rotated residuals, the outliers counted by the outlier test); for discrete responses, the outlier test also counts a random share of the observations tied with the most extreme simulations. See the note below to change the highlighting color of the outliers.
+Outliers are drawn if simulationOutput is a DHARMa object and highlighted in red if the outlier test is significant (for information on definition and interpretation of outliers, see \link{testOutliers}). Only observations strictly outside the range of all simulations are marked (\link{outliers} with strict = TRUE); for discrete responses, the outlier test also counts a random share of the observations tied with the most extreme simulations. For rotated residuals, the outliers counted by the outlier test are marked. See the note below to change the highlighting color of the outliers.
 
 To provide a visual aid for detecting deviations from uniformity in the y-direction, the plot function calculates an (optional) quantile regression of the residuals, by default for the 0.25, 0.5 and 0.75 quantiles. Since the residuals should be uniformly distributed for a correctly specified model, the theoretical expectations for these regressions are straight lines at 0.25, 0.5 and 0.75, shown as dashed black lines on the plot. However, even for a perfect model, some deviation from these expectations is to be expected by chance, especially if the sample size is small. The function therefore tests whether the quantiles of the residuals deviate from these expectations, in their level or along the predictor, using \link{testQuantiles} (the test does not use the fitted quantile regressions). The plot title shows the result of the combined test for all quantiles; if it is significant, the quantile regressions whose test is also significant are highlighted in red (as default). See the note below to change the color of significant quantile lines.
 
