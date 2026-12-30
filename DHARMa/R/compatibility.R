@@ -387,7 +387,7 @@ getResponseScale <- function(out, object){
   # check for weights in k/n case
   if(isBinomialFamily(object) && "(weights)" %in% colnames(model.frame(object))){
     x = model.frame(object)
-    out = out * x$`(weights)`
+    out = roundCounts(out * x$`(weights)`)
   }
 
   if(is.matrix(out)){
@@ -450,7 +450,7 @@ getSimulations.default <- function (object, nsim = 1, simulateREs = c("condition
         out = as.matrix(out)[,seq(1, (2*nsim), by = 2)]
       } else if("(weights)" %in% colnames(model.frame(object))){
         x = model.frame(object)
-        out = out * x$`(weights)`
+        out = roundCounts(data.matrix(out) * x$`(weights)`)
       }
     }
     if(!is.matrix(out)) out = data.matrix(out)
@@ -499,7 +499,14 @@ isBinomialFamily <- function(object) getFamily(object)$family %in% c("binomial",
 # fixes #620 (fixed lists of family names missed integer-valued families): TRUE if all simulations are whole numbers
 isIntegerValued <- function(simulations){
   x = as.numeric(simulations)
-  all(abs(x - round(x)) < 1e-6, na.rm = TRUE)
+  all(abs(x - round(x)) <= 1e-6 * pmin(1, abs(x)), na.rm = TRUE) # relative for values below 1: small continuous values are no integers
+}
+
+# proportions * trials: (k/n)*n is not always exactly k, so that ties between observed and simulated counts would be missed
+roundCounts <- function(x){
+  count = which(abs(x - round(x)) < 1e-6)
+  x[count] = round(x[count])
+  x
 }
 
 # number of trials per observation for k/n binomial models, 1 otherwise
@@ -747,9 +754,9 @@ getSimulations.gam <- function(object, nsim = 1, simulateREs = c("conditional", 
 
   trials = getTrials(object)
   if (type == "normal"){
-    # k/n binomial: number of successes, rounded because (k/n)*n is not always exactly k (#590)
+    # k/n binomial: number of successes (#590)
     out = out * trials
-    if(!identical(trials, 1) && all(trials %% 1 == 0)) out = round(out)
+    if(!identical(trials, 1)) out = roundCounts(out)
   } else {
     out = cbindRefitResponse(as.data.frame(out), object, trials)
   }
