@@ -15,7 +15,7 @@ createDHARMa(simulatedResponse, observedResponse,
 
 \item{fittedPredictedResponse}{optional fitted predicted response, on the scale of the observed response (e.g. predict(..., type = "response"); for binomial models with more than one trial, the expected number of successes). This is used e.g. by \link{testDispersion} (averaged with the mean of the observed and simulated values). For Bayesian posterior predictive simulations, the median posterior prediction is recommended. For hierarchical models with simulations conditional on the random effects, use the population-level prediction instead (without random effects, e.g. the median of brms::posterior_epred(re_formula = NA)), as \link{simulateResiduals} does; in simulations of random-intercept Poisson models, the median including random effects, or omitting this argument, gave spurious underdispersion in \link{testDispersion} (#341). If not provided, the mean simulatedResponse will be used; for many observations and few simulations (e.g. 5000 and 100), \link{testDispersion} then finds overdispersion too often, so provide it or use more simulations.}
 
-\item{integerResponse}{only used for method = "traditional" (see \link{getQuantile}): if TRUE, noise is added to the residuals to maintain a uniform expectation for integer responses (such as Poisson or Binomial). Unlike in \link{simulateResiduals}, it is not detected automatically. Not needed for the default PIT residuals.}
+\item{integerResponse}{only used for method = "traditional" (see \link{getQuantile}): if TRUE, uniform noise is added to the observed and simulated values before the residuals are calculated, to obtain uniform residuals for integer responses (such as Poisson or binomial). Unlike in \link{simulateResiduals}, it is not detected automatically. Not needed for the default PIT residuals.}
 
 \item{seed}{the random seed to be used within DHARMa. The default setting, recommended for most users, is to keep the random seed on a fixed value 123. This means that you will always get the same randomization and thus the same result when running the same code. NULL = no new seed is set, but previous random state will be restored after simulation. FALSE = no seed is set, and random state will not be restored. The latter two options are only recommended for simulation experiments. See vignette for details.}
 
@@ -38,12 +38,12 @@ The use of this function is to convert simulations from a fitted model (e.g. fro
 testData = createData(sampleSize = 50, randomEffectVariance = 0)
 fittedModel <- glm(observedResponse ~ Environment1, data = testData, family = "poisson")
 
-# in DHARMA, using the simulate.glm function of glm 
+# in DHARMa, using the simulate function for glm
 sims = simulateResiduals(fittedModel)
 plot(sims, quantreg = FALSE)
 
 # Doing the same with a handcoded simulate function. 
-# of course this code will only work with a 1-par glm model
+# of course this code only works for a Poisson GLM with the predictor Environment1
 simulateMyfit <- function(n=10, fittedModel){
   int = coef(fittedModel)[1]
   slo = coef(fittedModel)[2]

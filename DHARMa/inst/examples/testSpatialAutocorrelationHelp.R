@@ -20,10 +20,8 @@ testSpatialAutocorrelation(res, distMat = dM)
 # vario = variogram(res~1, data = dat, alpha=c(0,45,90,135))
 # plot(vario, ylim = c(-1,1))
 
-# if there are multiple observations with the same x values,
-# create first ar group with unique values for each location
-# then aggregate the residuals per location, and calculate
-# spatial autocorrelation on the new group
+# if there are several observations at the same location, create a group with one level
+# per location, aggregate the residuals per location, and test the aggregated residuals
 
 # modifying x, y, so that we have the same location per group
 # just for completeness
@@ -63,15 +61,15 @@ fittedModel <- lmer(observedResponse ~ Environment1 + (1|group), data = testData
 res = simulateResiduals(fittedModel, simulateREs = "unconditional")
 testSpatialAutocorrelation(res, x = ~x, y = ~y)
 
-# However, it should disappear if you just calculate an aggregate residuals per cluster
-# Because at least how the data are simulated, cluster are spatially independent
+# However, it should disappear if you aggregate the residuals per cluster, because
+# in these simulated data, the clusters are spatially independent
 
 res2 = recalculateResiduals(res, group = ~group)
 testSpatialAutocorrelation(res2, x = ~x, y = ~y) # x, y are averaged per group
 
 # For lme4 models, it's also possible to simulate residuals conditional on fitted
 # REs (DHARMa default). Conditional on the fitted REs (i.e. accounting for the clusters)
-# the residuals should now be independent. The remaining RSA we see here is
+# the residuals should now be independent. The remaining (negative) spatial autocorrelation is
 # probably due to the RE shrinkage
 
 res = simulateResiduals(fittedModel, simulateREs = "conditional")

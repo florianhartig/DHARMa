@@ -12,13 +12,13 @@ testDispersion(simulationOutput)
 testDispersion(simulationOutput, alternative = "less", plot = FALSE) # only underdispersion
 testDispersion(simulationOutput, alternative = "greater", plot = FALSE) # only overdispersion
 
-# DHARMa also implements the popular Pearson-chisq test that is also on the glmmWiki by Ben Bolker
+# DHARMa also implements the popular Pearson chi2 test, described in the GLMM FAQ by Ben Bolker
 # The issue with this test is that it requires the df of the model, which are not well defined
 # for GLMMs. It is biased towards underdispersion, with bias getting larger with the number
 # of RE groups. In doubt, only test for overdispersion
 testDispersion(simulationOutput, type = "PearsonChisq", alternative = "greater")
 
-# if refit = TRUE, a different test on simulated Pearson residuals will calculated (see help)
+# if refit = TRUE, a different test on simulated Pearson residuals is used (see help)
 # (n = 20 here and below only to save run time, use at least the default of 250 in practice)
 simulationOutput2 <- simulateResiduals(fittedModel = fittedModel, refit = TRUE, seed = 12, n = 20)
 testDispersion(simulationOutput2)

@@ -146,6 +146,38 @@ test_that("runBenchmarks", {
 
 })
 
+test_that("runBenchmarks results are reproducible (#704)", {
+
+  returnStatistics = function(control = 0) c(runif(1), rnorm(1, control))
+  runSims = function(...) runBenchmarks(returnStatistics, controlValues = c(0, 1), nRep = 5, ...)$simulations
+
+  # seed argument, or set.seed() before the call; replicates and calls differ
+  expect_identical(runSims(seed = 1), runSims(seed = 1))
+  set.seed(1); out1 = runSims(); out2 = runSims()
+  set.seed(1); expect_identical(runSims(), out1)
+  expect_false(any(out1[, 1] %in% out2[, 1]))
+  expect_equal(anyDuplicated(out1[, 1]), 0)
+  expect_error(runSims(seed = FALSE), "seed must be a number or NULL")
+
+  # random state of the session is restored
+  set.seed(1); x = runif(1)
+  set.seed(1); runSims(seed = 5)
+  expect_identical(runif(1), x)
+
+  # same results on a cluster
+  skip_on_cran()
+  expect_identical(suppressMessages(runSims(seed = 1, parallel = 2)), runSims(seed = 1))
+  out = suppressMessages(runBenchmarks(function() runif(2), nRep = 5, seed = 1, parallel = 2))
+  expect_identical(out$simulations, runBenchmarks(function() runif(2), nRep = 5, seed = 1)$simulations)
+
+  expect_message(runSims(parallel = 1), "by hand to 1")
+
+  # also with other random number generators
+  kind = RNGkind("L'Ecuyer-CMRG"); on.exit(RNGkind(kind[1]))
+  expect_identical(suppressMessages(runSims(seed = 1, parallel = 2)), runSims(seed = 1))
+
+})
+
 test_that("PIT residuals are exactly uniform, outliers are the outer cells (#653)", {
 
   set.seed(123)

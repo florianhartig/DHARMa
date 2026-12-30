@@ -12,13 +12,13 @@ simulateResiduals(fittedModel, n = 250, simulateREs = c("conditional",
 \arguments{
 \item{fittedModel}{a fitted model of a class supported by DHARMa.}
 
-\item{n}{number of simulations. The smaller the number, the higher the stochastic error on the residuals. Also, for very small n, discretization artefacts can influence the tests (for method = "traditional" or refit = TRUE, see \link{getQuantile}). Default is 250, which is a relatively safe value. You can consider increasing to 1000 to stabilize the simulated values.}
+\item{n}{number of simulations. The smaller the number, the higher the stochastic error on the residuals. Also, for very small n, discretization artifacts can influence the tests (for method = "traditional" or refit = TRUE, see \link{getQuantile}). Default is 250, which is a relatively safe value. You can consider increasing to 1000 to stabilize the simulated values.}
 
-\item{simulateREs}{decides which REs / hierarchical levels should be re-simulated. If \code{conditional}, simulations are done conditional on all fitted random effects (default). If \code{unconditional}, all REs or hierarchical levels are re-simulated. Setting \code{user-specified} allows supplying package-specific arguments to decide which REs are to be re-simulated. If none are supplied, the defaults of the respective fitted model object is used. See details and further comments in \link{getSimulations}.}
+\item{simulateREs}{decides which REs / hierarchical levels should be re-simulated. If \code{conditional}, simulations are done conditional on all fitted random effects (default). If \code{unconditional}, all REs or hierarchical levels are re-simulated. Setting \code{user-specified} allows supplying package-specific arguments to decide which REs are to be re-simulated. If none are supplied, the defaults of the respective fitted model object are used. See details and further comments in \link{getSimulations}.}
 
 \item{refit}{if FALSE, new data will be simulated and scaled residuals will be created by comparing observed data with new data. If TRUE, the model will be refitted on the simulated data (parametric bootstrap), and scaled residuals will be created by comparing observed with refitted residuals.}
 
-\item{integerResponse}{if TRUE, noise will be added to the residuals to maintain uniform expectations for integer responses (such as Poisson or Binomial). If NULL (default), it is TRUE if all simulated values are whole numbers. Only used for method = "traditional" or refit = TRUE (see \link{getQuantile}); the default PIT residuals do not need it.}
+\item{integerResponse}{if TRUE, uniform noise is added to the observed and simulated values (with refit = TRUE, to the observed and refitted residuals) before the scaled residuals are calculated, to obtain uniform residuals for integer responses (such as Poisson or binomial). If NULL (default), it is TRUE if all simulated values are whole numbers. Only used for method = "traditional" or refit = TRUE (see \link{getQuantile}); the default PIT residuals do not need it.}
 
 \item{plot}{if TRUE, \link{plot.DHARMa} will be directly run after the residuals have been calculated.}
 
@@ -41,7 +41,7 @@ There are a number of important considerations when simulating from a more compl
 
 \strong{Re-simulating random effects / hierarchical structure}: in a hierarchical or RE model, we have several stochastic processes on top of each other. For example, in a typical Poisson GLMM, we have a lower level normal distribution (random effect), whose result enters at the next hierarchical level into a Poisson distribution. For other hierarchical models such as state-space models, similar considerations apply. When simulating new data in such a situation, we have to decide if we want to re-simulate all stochastic levels (unconditional), only the top level conditional on all other levels (conditional), or if we want to re-simulate a specific subset of REs while conditioning on the others. As of DHARMa 0.5.0, the default was changed to simulating conditionally on all fitted REs. If this is not what you want, you can switch simulateREs to either "unconditional", or "user-specified", which allows to condition on a user-specified set of REs. With "user-specified", if no additional arguments are set, this results in the package behavior previous to version 0.5.0. Note that the syntax to change the behavior is different for each package. Also, specific packages may lack certain functionalities. For further details, please see vignette("DHARMaSupportedPackages", package = "DHARMa"), \link{getSimulations} and refer to the help of the different simulate functions (e.g. ?simulate.merMod).
 
-\strong{When to use conditional and unconditional simulations}: in principle, the residuals of a correctly specified model are flat regardless which hierarchical levels are re-simulated (for an exception, see \emph{Residual autocorrelation} below). The options differ in what they test:\tabular{llll}{
+\strong{When to use conditional and unconditional simulations}: in principle, the residuals of a correctly specified model are flat regardless of which hierarchical levels are re-simulated (for an exception, see \emph{Residual autocorrelation} below). The options differ in what they test:\tabular{llll}{
    simulateREs \tab Re-simulated \tab Advantage \tab Drawback \cr
    "conditional" (default) \tab observation level only \tab often more power, e.g. for dispersion \tab RE distribution not tested \cr
    "unconditional" \tab all levels, incl. REs \tab tests the whole model structure \tab less power for upper levels \cr
@@ -54,7 +54,7 @@ Unconditional simulations test, e.g., whether REs are correlated with a predicto
 \strong{Refitting or not}: a third issue is how residuals are calculated. simulateResiduals has two options that are controlled by the refit parameter:
 \enumerate{
 \item if refit = FALSE (default), new data is simulated from the fitted model, and residuals are calculated by comparing the observed data to the new data.
-\item if refit = TRUE, a parametric bootstrap is performed, meaning that the model is refit on the new data, and residuals are created by comparing observed residuals against refitted residuals. As for refit = FALSE, the simulated responses are stored on the scale of the observed response; the simulations in the format used for the refits are returned by \link{getSimulations} (type = "refit"). I advise against using this method per default (see more comments in the vignette), unless you are really sure that you need it.
+\item if refit = TRUE, a parametric bootstrap is performed, meaning that the model is refit on the new data, and residuals are created by comparing observed residuals against refitted residuals. As for refit = FALSE, the simulated responses are stored on the scale of the observed response; the simulations in the format used for the refits are returned by \link{getSimulations} (type = "refit"). I advise against using this method by default (see more comments in the vignette), unless you are really sure that you need it.
 }
 
 \strong{Residuals per group}: In many situations, it can be useful to look at residuals per group, e.g. to see how much the model over / underpredicts per plot, year or subject. To do this, use \link{recalculateResiduals}, together with a grouping variable (see also help). If the groups are a random effect of the model, use \code{simulateREs = "unconditional"}, see \link{recalculateResiduals}.
@@ -123,13 +123,13 @@ simulationOutput3 <- simulateResiduals(fittedModel = fittedModel,
                                        re.form = ~(1|group))
 plot(simulationOutput3, quantreg = FALSE)
 
-# one of the possible test, for other options see ?testResiduals / vignette
+# one of the possible tests, for other options see ?testResiduals / vignette
 testDispersion(simulationOutput1)
 
 # the calculated residuals can be accessed via
 residuals(simulationOutput1)
 
-# transform residuals to other pdf, see ?residuals.DHARMa for details
+# transform residuals to another distribution, see ?residuals.DHARMa for details
 residuals(simulationOutput1, quantileFunction = qnorm, outlierValues = c(-7,7))
 
 # get residuals that are outside the simulation envelope
@@ -141,7 +141,7 @@ outliers(simulationOutput1)
 # group is a random effect of the model, so we use the unconditional simulations
 simulationOutput4 = recalculateResiduals(simulationOutput2, group = ~group)
 plot(simulationOutput4, quantreg = FALSE)
-# we see one residual point per RE
+# we see one residual point per group (RE level)
 
 # with group as variable in your environment
 # (one value per residual or per row of the data)

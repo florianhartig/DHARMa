@@ -3,12 +3,12 @@
 testData = createData(sampleSize = 50, randomEffectVariance = 0)
 fittedModel <- glm(observedResponse ~ Environment1, data = testData, family = "poisson")
 
-# in DHARMA, using the simulate.glm function of glm 
+# in DHARMa, using the simulate function for glm
 sims = simulateResiduals(fittedModel)
 plot(sims, quantreg = FALSE)
 
 # Doing the same with a handcoded simulate function. 
-# of course this code will only work with a 1-par glm model
+# of course this code only works for a Poisson GLM with the predictor Environment1
 simulateMyfit <- function(n=10, fittedModel){
   int = coef(fittedModel)[1]
   slo = coef(fittedModel)[2]

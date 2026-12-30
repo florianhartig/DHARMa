@@ -15,10 +15,10 @@ testResiduals(simulationOutput, plot = TRUE)
 a list with the results of \link{testUniformity} (uniformity), \link{testDispersion} (dispersion) and \link{testOutliers} (outliers), each an object of class htest.
 }
 \description{
-Calls uniformity, dispersion and outliers tests.
+Calls uniformity, dispersion and outlier tests.
 }
 \details{
-This function is a wrapper for the various test functions implemented in DHARMa. Currently, this function calls the functions \link{testUniformity}, \link{testDispersion}, and \link{testOutliers}. All other tests (see the table below) have to be called by hand.
+This function is a wrapper for \link{testUniformity}, \link{testDispersion} and \link{testOutliers}. All other tests (see the table below) have to be called separately.
 \subsection{Overview of the tests}{\tabular{lll}{
    Test \tab What it checks \tab Plot (plot = TRUE) \cr
    \code{\link[=testUniformity]{testUniformity()}} \tab overall distribution (KS test) \tab QQ plot, left panel of \code{plot()} \cr
@@ -54,7 +54,7 @@ testResiduals(simulationOutput)
 # KS test for correct distribution of residuals
 testUniformity(simulationOutput)
 
-# KS test for correct distribution within and between groups
+# uniformity within groups (KS tests) and equal variances between groups (Levene test)
 # group specified as formula (recommended)
 testCategorical(simulationOutput, ~group)
 
@@ -76,10 +76,10 @@ countOnes <- function(x) sum(x == 1)  # testing for number of 1s
 testGeneric(simulationOutput, summary = countOnes) # 1-inflation
 testGeneric(simulationOutput, summary = countOnes, alternative = "less") # 1-deficit
 
-means <- function(x) mean(x) # testing if mean prediction fits
+means <- function(x) mean(x) # testing if the mean of the data fits
 testGeneric(simulationOutput, summary = means)
 
-spread <- function(x) sd(x) # testing if mean sd fits
+spread <- function(x) sd(x) # testing if the sd of the data fits
 testGeneric(simulationOutput, summary = spread)
 }
 \seealso{

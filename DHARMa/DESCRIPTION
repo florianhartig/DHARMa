@@ -11,7 +11,7 @@ Description: Uses a simulation-based approach to create readily
   mixed models for repeated measures from 'mmrm';
   generalized additive models ('gam' from 'mgcv'); 'glm' (including 'negbin' from 'MASS', but excluding
   quasi-distributions) and 'lm' model classes. Moreover, externally created simulations,
-  e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'STAN',
+  e.g. posterior predictive simulations from Bayesian software such as 'JAGS', 'Stan',
   or 'BUGS' can be processed as well. The resulting residuals are standardized to
   values between 0 and 1 and can be interpreted as intuitively as residuals from a
   linear regression. The package also provides a number of plot and test functions
@@ -33,7 +33,7 @@ Imports:
     sfsmisc
 Suggests:
     knitr,
-    testthat (>= 3.1.5),
+    testthat (>= 3.1.8),
     rmarkdown,
     KernSmooth,
     MASS,

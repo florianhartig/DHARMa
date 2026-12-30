@@ -10,7 +10,9 @@ This release was tested without apparent problems under:
 * GitHub Actions - Windows / macOS / Ubuntu (release), Ubuntu (devel, oldrel-1), Windows (devel)
 * http://win-builder.r-project.org/ - devel / release / oldrelease
 
-Reverse dependencies: we checked all 30 CRAN packages that depend on, import or suggest DHARMa, comparing DHARMa 0.5.1 and 0.6.0 (using the r-devel/recheck GitHub Action on Ubuntu). The only package affected is performance, whose tests compare results of seeded simulations with stored values; these values change by design in 0.6.0. We informed the performance maintainers on 18.11.2026 and 13.12.2026 (https://github.com/easystats/performance/issues/1008); performance X.Y.Z, released to CRAN on DD.MM.YYYY, passes its tests with DHARMa 0.6.0.
+Suggested package outside CRAN: this version adds support for models fitted with INLA, which is not on CRAN and therefore listed as "not in mainstream repositories" in the CRAN incoming checks. It is available from the repository given in Additional_repositories (https://inla.r-inla-download.org/R/stable), as described in the CRAN Repository Policy. INLA is used conditionally: the code for INLA models checks if it is installed, its tests are skipped otherwise, and no example or vignette runs it.
+
+Reverse dependencies: we checked all NN CRAN packages that depend on, import or suggest DHARMa, comparing DHARMa 0.5.1 and 0.6.0 (using the r-devel/recheck GitHub Action on Ubuntu). The only package affected is performance [TO BE CONFIRMED BY THE FINAL RUN], whose tests compare results of seeded simulations with stored values; these values change by design in 0.6.0. We informed the performance maintainers on 18.11.2026 and 13.12.2026 (https://github.com/easystats/performance/issues/1008); performance X.Y.Z, released to CRAN on DD.MM.YYYY, passes its tests with DHARMa 0.6.0.
 
 
 # Version 0.5.1

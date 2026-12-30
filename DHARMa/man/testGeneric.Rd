@@ -32,7 +32,7 @@ This function applies a user-defined summary to the simulated / observed data of
 
 The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries that are >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). The observed summary is thus counted as one of the nSim + 1 values, so that the p-value is never 0. If observed and simulated data are exchangeable (correct model with known parameters), the type I error rate is at most the nominal level; for fitted models, this holds only approximately. With few simulations, p < 0.05 cannot be reached: this needs at least 20 simulations for one-sided and 40 for two-sided tests.
 
-The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary (x - predictions), as done in \link{testDispersion}.
+The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary(x - predictions), as done in \link{testDispersion}.
 }
 \note{
 The summary function is applied to the response on the scale of \link{getObservedResponse}, which may not always be what you want.
@@ -56,7 +56,7 @@ testResiduals(simulationOutput)
 # KS test for correct distribution of residuals
 testUniformity(simulationOutput)
 
-# KS test for correct distribution within and between groups
+# uniformity within groups (KS tests) and equal variances between groups (Levene test)
 # group specified as formula (recommended)
 testCategorical(simulationOutput, ~group)
 
@@ -78,10 +78,10 @@ countOnes <- function(x) sum(x == 1)  # testing for number of 1s
 testGeneric(simulationOutput, summary = countOnes) # 1-inflation
 testGeneric(simulationOutput, summary = countOnes, alternative = "less") # 1-deficit
 
-means <- function(x) mean(x) # testing if mean prediction fits
+means <- function(x) mean(x) # testing if the mean of the data fits
 testGeneric(simulationOutput, summary = means)
 
-spread <- function(x) sd(x) # testing if mean sd fits
+spread <- function(x) sd(x) # testing if the sd of the data fits
 testGeneric(simulationOutput, summary = spread)
 }
 \seealso{
