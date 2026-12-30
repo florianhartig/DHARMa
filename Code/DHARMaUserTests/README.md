@@ -10,7 +10,7 @@ From the repository root, one script at a time:
 source("Code/DHARMaUserTests/01_standardWorkflows.R")
 ```
 
-The scripts load the package source with `devtools::load_all("DHARMa")`. Plots (PNG) and a log (`*_log.csv`) are written to a temporary folder, or to the folder in the environment variable `DHARMA_USERTEST_OUT`. Each script takes one to three minutes. They need devtools, lme4, glmmTMB and mgcv; parts of `04_advanced.R` also use GLMMadaptive, lmerTest, gamm4, spaMM and mmrm (skipped if not installed).
+The scripts load the package source with `devtools::load_all("DHARMa")`. Plots (PNG) and a log (`*_log.csv`) are written to a temporary folder, or to the folder in the environment variable `DHARMA_USERTEST_OUT`. Each script takes up to three minutes. They need devtools, lme4, glmmTMB and mgcv; parts of `04_advanced.R` also use GLMMadaptive, lmerTest, gamm4, spaMM and mmrm (skipped if not installed).
 
 | Script | User | Content |
 |---|---|---|

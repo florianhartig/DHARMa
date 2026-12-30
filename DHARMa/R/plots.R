@@ -530,9 +530,9 @@ plotResidualsAll <- function(simulationOutput, predictorNames, predictorType = c
 
 # internal function of plotResiduals, plots one panel per predictor or group level
 plotResidualsPanels <- function(simulationOutput, predictorNames, predictorType = c("predictor", "groupLevel"), form = NULL, quantreg = NULL,
-                             rank = TRUE, asFactor = NULL, smoothScatter = NULL, jitterPoints = NULL,
+                             rank = TRUE, asFactor = NULL, smoothScatter = NULL,
                              quantiles = c(0.25, 0.5, 0.75),
-                             absoluteDeviation = FALSE, ...){
+                             absoluteDeviation = FALSE, jitterPoints = NULL, ...){
 
   opar = par(no.readonly = TRUE)
   on.exit(par(opar))
