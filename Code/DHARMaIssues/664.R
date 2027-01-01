@@ -9,7 +9,7 @@
 # Run from the repository root with the package of the branch installed:
 #   Rscript Code/DHARMaIssues/664.R
 # R 4.6.2, glmmTMB 1.1.15.2, DHARMa 0.6.0; results at the end of this file. Run time
-# 6 minutes with 4 threads on a Mac M5 Pro, over 1 h on slower computers.
+# about 20 minutes with 4 threads on a Mac M5 Pro, over 1 h on slower computers.
 
 Sys.setenv(OMP_NUM_THREADS = "1")
 suppressMessages({library(DHARMa); library(glmmTMB)})
@@ -74,8 +74,8 @@ cat("\npoisson, known parameters, 300 data sets\n")
 summ(res)
 
 # 3. Poisson, mean counts of 1 and 5, 4 x 50 and 1 x 100 observations, and
-#    1 x 150 and 1 x 300 with SD 1: fitted model as in 1, and known
-#    parameters as in 2; seeds 1-500 for each setting
+#    with SD 1, 1 x 150 (correlation 0.9) and 1 x 300 (0.7 and 0.9):
+#    fitted model as in 1, and known parameters as in 2; seeds 1-500 for each setting
 cl = parallel::makeCluster(4)
 for(design in list(c(4, 50, 0.7, 0.7), c(1, 100, 0.7, 0.7), c(1, 150, 0.9, 1), c(1, 300, 0.7, 1), c(1, 300, 0.9, 1))) for(mu in c(1, 5)){
   G = design[1]; Tn = design[2]; N = G * Tn; phi = design[3]; s = design[4]
@@ -143,12 +143,14 @@ parallel::stopCluster(cl)
 #   (DW > 2): with known parameters, the temporal test rejects 8-14 % of the
 #   correct models with SD 0.7 (24-53 % with SD 1). Estimating the parameters
 #   makes the test more conservative and compensates this for SD 0.7 (2-8 %),
-#   but not for SD 1 (14-39 % with "fitted", 4-17 % with "estimated").
+#   but not for SD 1 (14-39 % with "fitted"; with "estimated" 4-8 % for 250
+#   and 8-17 % for 1000 simulations).
 #   testUniformity() rejects less than 5 % in fitted models, except with
 #   "estimated", 250 simulations and 300 observations (5-8 %).
-# - Before ties were broken at random (runs of 2026-12-13 and 2026-12-26), the
-#   temporal test with "fitted" rejected 13-26 % for a mean count of 1, with
-#   known parameters 12-21 % (mean counts of 1 to 5). With SD 1,
+# - Before ties were broken at random (runs of 2026-12-13 and 2026-12-26; SD 1:
+#   2027-01-01, e77954b), the temporal test rejected with SD 0.7 13-26 %
+#   ("fitted", mean count of 1) and 12-21 % (known parameters, mean counts of
+#   1 to 5). With SD 1,
 #   "fitted" rejected 9 / 17 % (mean count 1 / 5; correlation 0.9, 150
 #   observations), 20 / 38 % (0.9, 300) and 25 / 19 % (0.7, 300): for a mean
 #   count of 1, the two errors had opposite signs.
