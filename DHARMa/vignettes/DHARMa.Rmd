@@ -100,6 +100,8 @@ knitr::include_graphics("ECDFmotivation.png")
 
 The key advantage of this definition is that the so-defined residuals always have the same, known distribution, independent of the fitted model, if the model is correctly specified. To see this, note that, if the observed data was created from the same data-generating process that we simulate from, all values of the cumulative distribution should appear with equal probability. That means we expect the distribution of the residuals to be flat, regardless of the model structure (Poisson, binomial, random effects and so on).
 
+**What exactly is tested?** DHARMa checks whether the observed data look like data simulated from the fitted model with all its estimated parameters. Latent variables in hierarchical models, such as random effects, are treated as parameters, too; by default, they are kept at their fitted values (for exceptions, see [Conditional vs. unconditional simulations](#conditional-vs.-unconditional-simulations)). A significant test therefore indicates that the data deviate from the fitted model. Often, the reason is a misspecified model, but the estimates can also deviate from the true values in a correctly specified model, for example because random effects are shrunk towards zero or absorb part of the residual variation. Whether such a deviation matters depends on the purpose of the model, see [General remarks](#general-remarks-on-interpreting-residual-patterns-and-tests).
+
 ## Exact definition and properties of the residuals
 
 If k of the nSim simulations are smaller than the observed value and t are equal to it, DHARMa calculates the residual as
