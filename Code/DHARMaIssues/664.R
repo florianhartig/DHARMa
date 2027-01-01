@@ -74,10 +74,10 @@ cat("\npoisson, known parameters, 300 data sets\n")
 summ(res)
 
 # 3. Poisson, mean counts of 1 and 5, 4 x 50 and 1 x 100 observations, and
-#    1 x 150 with correlation 0.9 and SD 1: fitted model as in 1, and known
+#    1 x 150 and 1 x 300 with SD 1: fitted model as in 1, and known
 #    parameters as in 2; seeds 1-500 for each setting
 cl = parallel::makeCluster(4)
-for(design in list(c(4, 50, 0.7, 0.7), c(1, 100, 0.7, 0.7), c(1, 150, 0.9, 1))) for(mu in c(1, 5)){
+for(design in list(c(4, 50, 0.7, 0.7), c(1, 100, 0.7, 0.7), c(1, 150, 0.9, 1), c(1, 300, 0.7, 1), c(1, 300, 0.9, 1))) for(mu in c(1, 5)){
   G = design[1]; Tn = design[2]; N = G * Tn; phi = design[3]; s = design[4]
   b0 = log(mu) - log(sinh(1)) - s^2 / 2   # mean of exp(z) is sinh(1)
   Sig = kronecker(diag(G), s^2 * phi^abs(outer(1:Tn, 1:Tn, "-")))
@@ -127,23 +127,30 @@ parallel::stopCluster(cl)
 #   5, 4 x 50            0.060/0.002   0.042/0.014       0.038/0.004        0.140/0.044
 #   1, 1 x 100           0.020/0.000   0.030/0.002       0.034/0.004        0.082/0.030
 #   5, 1 x 100           0.026/0.000   0.036/0.002       0.034/0.000        0.114/0.038
-#   correlation 0.9, SD 1:
+#   SD 1, correlation 0.9:
 #   1, 1 x 150           0.140/0.000   0.076/0.014       0.078/0.006        0.236/0.060
 #   5, 1 x 150           0.166/0.000   0.050/0.016       0.092/0.000        0.362/0.138
+#   1, 1 x 300           0.306/0.000   0.068/0.052       0.148/0.008        0.450/0.084
+#   5, 1 x 300           0.392/0.000   0.062/0.082       0.166/0.012        0.526/0.118
+#   SD 1, correlation 0.7:
+#   1, 1 x 300           0.272/0.000   0.054/0.070       0.110/0.008        0.458/0.026
+#   5, 1 x 300           0.200/0.000   0.044/0.084       0.094/0.034        0.300/0.060
 #
 # - Gaussian: tests on rotated residuals are strongly conservative (0-1.5 %),
 #   as in 527.R; the residuals are uniform (sd 0.289 = sqrt(1/12)).
 # - Poisson: the rotated responses are uncorrelated, but not independent, and
 #   the quantile residuals calculated from them are negatively autocorrelated
 #   (DW > 2): with known parameters, the temporal test rejects 8-14 % of the
-#   correct models (24-36 % with correlation 0.9 and SD 1). Estimating the
-#   parameters makes the test more conservative and compensates this (2-8 %),
-#   but not for correlation 0.9 and SD 1 (14-17 % with "fitted", 5-9 % with
-#   "estimated"). Uniformity is not affected in fitted models.
+#   correct models with SD 0.7 (24-53 % with SD 1). Estimating the parameters
+#   makes the test more conservative and compensates this for SD 0.7 (2-8 %),
+#   but not for SD 1 (14-39 % with "fitted", 4-17 % with "estimated").
+#   testUniformity() rejects less than 5 % in fitted models, except with
+#   "estimated", 250 simulations and 300 observations (5-8 %).
 # - Before ties were broken at random (runs of 2026-12-13 and 2026-12-26), the
 #   temporal test with "fitted" rejected 13-26 % for a mean count of 1, with
-#   known parameters 12-21 % (mean counts of 1 to 5). With correlation 0.9 and SD 1, "fitted" rejected
-#   9 % for a mean count of 1 and 17 % for 5: for a mean count of 1, the two
-#   errors had opposite signs.
+#   known parameters 12-21 % (mean counts of 1 to 5). With SD 1,
+#   "fitted" rejected 9 / 17 % (mean count 1 / 5; correlation 0.9, 150
+#   observations), 20 / 38 % (0.9, 300) and 25 / 19 % (0.7, 300): for a mean
+#   count of 1, the two errors had opposite signs.
 # - Documentation: "conservative" only for Gaussian models; for non-Gaussian
 #   models, results are approximate.
