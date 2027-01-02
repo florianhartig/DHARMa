@@ -16,6 +16,7 @@ Steps marked [maintainer] need e-mails sent to the maintainer; all other steps c
   * Are all documentation files, including README.md, vignettes, updated? Does the startup message (`DHARMa/R/startup.R`) mention the changes users most need to know?
 * Prepare the submission (the steps below up to the upload, and fixes requested by CRAN) on a branch `v<version>-cranSubmission` with a pull request. Do not change `DHARMa/` on `master` (pull requests or direct commits) until the submission is accepted, so that the tagged version equals the submitted one
 * Run the user-perspective tests in Code/DHARMaUserTests (see the README there) and fix or file the problems found
+* Run `Rscript Code/DHARMaPerformance/calibrationCheck.R cran,. 1000 11` and explain in the submission pull request what changes for the worse or is unclear compared with the last CRAN version (4 hours on a fast computer with at least 11 cores, see the header of the script)
 * Update DESCRIPTION files -> date, version number, etc.
 * Make sure a local `R CMD check --as-cran` on the tarball from `R CMD build DHARMa` (needs pandoc for the vignettes) produces no errors, warnings or notes
   * `devtools::document("DHARMa")` produces no new changes (check with `git status`)
