@@ -81,7 +81,7 @@ getSimulations(object, nsim = 1, simulateREs = c("conditional",
 \item{mgcViz}{whether simulations should be created with mgcViz (if mgcViz is available). Not used for Gaussian \code{bam(rho = )} models with identity link, whose AR1 errors are simulated by DHARMa. Without mgcViz, only families that can be simulated by the stats package (e.g. gaussian, poisson, binomial, Gamma) are supported.}
 }
 \value{
-a matrix with simulations (type = "normal"), or a data.frame with one simulation per column in the format needed to refit the model (type = "refit").
+a matrix with simulations (type = "normal"), or a data.frame with one simulation per column in the format needed to refit the model (type = "refit"). If conditional simulations are not available for a glmmTMB model, the attribute "simulateREs" is "unconditional".
 }
 \description{
 Wrapper to simulate from a fitted model.

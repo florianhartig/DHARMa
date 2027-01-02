@@ -118,7 +118,7 @@ getObservedResponse <- function (object, ...) {
 #' @param type if simulations should be prepared for getQuantile or for refit.
 #' @param ... additional parameters to be passed on, usually to the simulate function of the respective model class.
 #'
-#' @return a matrix with simulations (type = "normal"), or a data.frame with one simulation per column in the format needed to refit the model (type = "refit").
+#' @return a matrix with simulations (type = "normal"), or a data.frame with one simulation per column in the format needed to refit the model (type = "refit"). If conditional simulations are not available for a glmmTMB model, the attribute "simulateREs" is "unconditional".
 #' @example inst/examples/wrappersHelp.R
 #'
 #' @seealso [getObservedResponse], [getRefit], [getFixedEffects], [getFitted]
@@ -242,7 +242,7 @@ getFitted <- function (object, ...) {
 #'
 #' For most models, this is identical to [getFitted]. The exceptions are binomial, beta-binomial and Conway-Maxwell-binomial models with more than one trial per observation (k/n models), specified either as cbind(successes, failures) or as proportions with the number of trials provided via weights. For these models, [getObservedResponse] and [getSimulations] return the number of successes, whereas [getFitted] returns the predicted proportions. getFittedResponse returns the predicted proportions multiplied by the number of trials, i.e. the expected number of successes.
 #'
-#' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (observed or simulated response minus the average of the fitted response and the mean of the observed and simulated response), and as default predictor in [plotResiduals] and [testQuantiles].
+#' [simulateResiduals] stores the fitted response as fittedPredictedResponse, which is used e.g. by [testDispersion] (refit = FALSE) to calculate the raw residuals (see its help), and as default predictor in [plotResiduals] and [testQuantiles].
 #'
 #' @param object a fitted model.
 #' @param ... additional parameters to be passed on, usually to [getFitted].
@@ -521,6 +521,133 @@ getTrials <- function(object){
     if("(weights)" %in% colnames(x)) out = out * x$`(weights)`
   }
   return(out)
+}
+
+# Uncertainty of the linear predictor eta (including REs) given the data and the variance parameters, for the default test in testDispersion() (#663).
+# Returns the variance of eta, the variance of the mean relative to its square, and getVariance(A), the variances of t(A) %*% eta for a sparse matrix A.
+# NULL if not available, or if the simulations are not conditional on the REs. grouped: whether getVariance() is needed for groups of observations.
+getLinearPredictor <- function(object, simulationOutput, grouped = FALSE){
+  object = unpadModel(object)
+  package = c(lm = "stats", merMod = "lme4", glmmTMB = "glmmTMB", HLfit = "spaMM", MixMod = "GLMMadaptive")
+  package = package[inherits(object, names(package), which = TRUE) > 0]
+  if(length(package) == 0 || any(is.infinite(simulationOutput$simulatedResponse))) return(NULL)
+  requireNamespace(if(inherits(object, "gam")) "mgcv" else package[1], quietly = TRUE) # methods for models from saveRDS()
+  n = simulationOutput$nObs
+  fam = getFamily(object)
+  getMean = fam$linkinv # mean of the response (without trials and zero-inflation) for given eta
+  if(isTRUE(fam$zero_truncated)) getMean = function(eta) fam$linkinv(eta, mu_truncated = TRUE) # spaMM
+  quadratic = function(V, B) Matrix::colSums(B * (V %*% B)) # diagonal of t(B) %*% V %*% B
+  # fixed effects with design matrix X and covariance matrix V, REs with design matrix Z, sparse Hessian H and derivative with respect to the fixed effects
+  joint = function(X, V, Z = NULL, H = NULL, derivative = NULL){
+    if(is.null(H)) return(function(A) quadratic(V, Matrix::crossprod(X, A)))
+    cholesky = Matrix::Cholesky(Matrix::forceSymmetric(H), LDL = FALSE)
+    function(A){
+      B = Matrix::crossprod(Z, A)
+      out = Matrix::colSums(Matrix::solve(cholesky, Matrix::solve(cholesky, B, system = "P"), system = "L")^2)
+      if(is.null(derivative)) out else out + quadratic(V, Matrix::crossprod(X, A) + Matrix::crossprod(derivative, B))
+    }
+  }
+  out = tryCatch({
+    out = if(inherits(object, "gam") && (is.matrix(object$linear.predictors) || startsWith(object$family$family, "Zero inflated"))) NULL
+    else if(inherits(object, "lm")){ # also glm, gam
+      X = Matrix::Matrix(model.matrix(object)) # sparse if most entries are 0 (REs with many levels)
+      if(!inherits(object, "gam")) X = X[, !is.na(coef(object)), drop = FALSE]
+      list(eta = if(is.null(object$linear.predictors)) fitted(object) else object$linear.predictors, # lm: fitted
+           getVariance = joint(X, if(inherits(object, "gam")) vcov(object) else vcov(object, complete = FALSE)))
+    } else if(inherits(object, "merMod")){
+      get = function(name) lme4::getME(object, name)
+      LambdatZt = get("Lambdat") %*% get("Zt")
+      list(eta = predict(object, type = "link"), getVariance = function(A){
+        CL = Matrix::solve(get("L"), Matrix::solve(get("L"), LambdatZt %*% A, system = "P"), system = "L")
+        CR = Matrix::solve(t(get("RX")), Matrix::crossprod(get("X"), A) - Matrix::crossprod(get("RZX"), CL))
+        (if(lme4::isLMM(object) || utils::packageVersion("lme4") < "2.1-0") sigma(object)^2 else 1) * (Matrix::colSums(CL^2) + Matrix::colSums(CR^2)) # since lme4 2.1-0, glmer() includes the dispersion parameter in the weights
+      })
+    } else if(inherits(object, "glmmTMB")){
+      # before spHess(), which crashes R for models from saveRDS() or parallel workers unless predict() has restored them
+      eta = predict(object, type = "link")
+      if(fam$family == "ordbeta") return(NULL) # the mean depends on further parameters
+      if(startsWith(fam$family, "truncated")){
+        phi = predict(object, type = "disp")
+        logP0 = switch(fam$family, truncated_poisson = function(mu) -mu, truncated_nbinom1 = function(mu) -mu / phi * log1p(phi), truncated_nbinom2 = function(mu) -phi * log1p(mu / phi))
+        if(is.null(logP0)) return(NULL)
+        getMean = function(eta) fam$linkinv(eta) / -expm1(logP0(fam$linkinv(eta)))
+      }
+      env = object$obj$env
+      lastPar = env$last.par
+      on.exit(env$last.par <- lastPar) # changed by env$f()
+      par = env$last.par.best
+      type = names(par)
+      random = env$random # NULL without REs; also contains the fixed effects with REML = TRUE
+      X = glmmTMB::getME(object, "X")
+      fixed = env$map[["beta"]] # not $beta, which also matches betadisp
+      if(!is.null(fixed)) X = X[, !is.na(fixed), drop = FALSE] # fixed by the user
+      Z = H = derivative = V = NULL
+      if(length(random) > 0){
+        H = env$spHess(par, random = TRUE)
+        Z = Matrix::Matrix(0, n, length(random), sparse = TRUE)
+        if("b" %in% type) Z[, type[random] == "b"] = glmmTMB::getME(object, "Z")
+        if("beta" %in% type[random]) Z[, type[random] == "beta"] = X
+      }
+      if(!"beta" %in% type[random]){
+        beta = which(type == "beta")
+        hessian = vapply(beta, function(i){
+          step = replace(numeric(length(par)), i, 1e-4)
+          as.vector(env$f(par + step, order = 1) - env$f(par - step, order = 1)) / 2e-4
+        }, numeric(length(par)))
+        if(length(random) > 0) derivative = -Matrix::solve(H, hessian[random, , drop = FALSE])
+        V = vcov(object)$cond[colnames(X), colnames(X), drop = FALSE] # without coefficients of redundant predictors (NA)
+        if(anyNA(V)) V = solve(hessian[beta, , drop = FALSE] + if(length(random) > 0) as.matrix(Matrix::crossprod(hessian[random, , drop = FALSE], derivative)) else 0) # singular fits
+      }
+      list(eta = eta, getVariance = joint(X, V, Z, H, derivative))
+    } else if(inherits(object, "HLfit")){
+      if(grouped && n > 5000) stop("spaMM needs too much memory for grouped residuals with more than 5000 observations")
+      getVar = function(cov) suppressMessages(spaMM::get_predVar(object, variances = list(linPred = TRUE, disp = FALSE, cov = cov)))
+      list(eta = predict(object, type = "link")[, 1], getVariance = function(A){
+        if(length(A@x) == ncol(A)) as.vector(Matrix::crossprod(A^2, getVar(FALSE))) else quadratic(getVar(TRUE), A) # one observation per column: no covariances needed
+      })
+    } else if(inherits(object, "MixMod")){
+      if(!is.null(object$Terms$termsX_zi)) return(NULL)
+      if(length(object$Terms$termsZ) > 1) stop("not available for nested random effects")
+      X = model.matrix(object$Terms$termsX, object$model_frames$mfX)
+      Z = model.matrix(object$Terms$termsZ[[1]], object$model_frames$mfZ[[1]])
+      q = ncol(Z)
+      id = match(as.character(object$id[[1]]), names(object$post_vars))
+      eta = as.vector(X %*% object$coefficients + rowSums(Z * object$post_modes[id, seq_len(q), drop = FALSE])) # predict() sorts the data differently and fails for NAs
+      offset = model.offset(object$model_frames$mfX)
+      if(!is.null(offset)) eta = eta + offset
+      Z = Matrix::sparseMatrix(i = rep(seq_len(n), q), j = (rep(id, q) - 1) * q + rep(seq_len(q), each = n), x = as.vector(Z), dims = c(n, q * length(object$post_vars)))
+      H = Matrix::bdiag(lapply(object$post_vars, function(V) solve(V[seq_len(q), seq_len(q), drop = FALSE])))
+      variance = apply(simulationOutput$simulatedResponse, 1, var)
+      slope = getTrials(object) * (object$family$linkinv(eta + 1e-4) - object$family$linkinv(eta - 1e-4)) / 2e-4
+      weight = ifelse(variance > 0, slope^2 / variance, 0)
+      list(eta = eta, getVariance = joint(X, vcov(object, parm = "fixed-effects"), Z, H, -Matrix::solve(H, Matrix::crossprod(Z, weight * X))))
+    } else NULL
+    if(is.null(out) || length(out$eta) != n) return(NULL)
+    blocks = split(seq_len(n), ceiling(seq_len(n) / 2000)) # less memory
+    out$variance = unlist(lapply(blocks, function(i) as.vector(out$getVariance(Matrix::sparseMatrix(i = i, j = seq_along(i), x = 1, dims = c(n, length(i)))))), use.names = FALSE)
+    if(!all(is.finite(out$variance))) stop("not finite, e.g. because the model did not converge")
+    out
+  }, error = function(e){
+    message("DHARMa::testDispersion: the uncertainty of the model predictions could not be calculated (", conditionMessage(e), "). The test uses an approximation instead, see ?testDispersion.")
+    NULL
+  })
+  if(is.null(out)) return(NULL)
+  eta = as.vector(out$eta)
+  if(identical(simulationOutput$simulateREs, "user-specified")){ # simulations that are not conditional on the REs follow the fitted values instead of the predictions
+    response = as.vector(if(inherits(object, "glmmTMB")) predict(object, type = "response") else getMean(eta))
+    coefs = coef(lm(rowMeans(simulationOutput$simulatedResponse) ~ 0 + simulationOutput$fittedPredictedResponse + I(getTrials(object) * response)))
+    if(isTRUE(coefs[2] < coefs[1])) return(NULL)
+  }
+  out$link = fam$link
+  out$variance = pmax(out$variance, 0) # can be negative for models that did not converge
+  # mean and variance of the mean for normally distributed eta
+  z = seq(-8, 8, length.out = 65)
+  density = dnorm(z) / sum(dnorm(z))
+  means = vapply(z, function(z) as.vector(getMean(eta + z * sqrt(out$variance))), numeric(n))
+  out$relativeVariance = pmax(as.vector(means^2 %*% density) / as.vector(means %*% density)^2 - 1, 0) # rounding errors
+  # inverse links: infinite at eta = 0, therefore only the linear approximation
+  if(fam$link %in% c("inverse", "1/mu^2")) out$relativeVariance = out$variance / eta^2 / (if(fam$link == "inverse") 1 else 4)
+  out
 }
 
 #' @rdname getResiduals
@@ -919,7 +1046,7 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
 
   out = NULL
 
-  if(utils::packageVersion("glmmTMB") < "1.1.10") stop("DHARMa: simulations of glmmTMB models require glmmTMB >= 1.1.10; please update glmmTMB.") # earlier versions ignore simCode
+  if(utils::packageVersion("glmmTMB") < "1.1.11") stop("DHARMa: simulations of glmmTMB models require glmmTMB >= 1.1.11; please update glmmTMB.") # versions before 1.1.10 ignore simCode, 1.1.10 has no subset argument for refits
 
   # REs of the conditional and zero-inflation model; glmmTMB::set_simcodes() changes only the first (#700)
   # REs of dispformula (termsdisp) are always re-simulated: keeping them causes false overdispersion for many groups, in particular small ones
@@ -946,7 +1073,6 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
     blockNames = lapply(unlist(originalTerms, recursive = FALSE), function(x) names(x$blockCode))
     if(any(c("propto", "rr") %in% blockNames)) {
       fallbackMessage("propto() or rr() terms")
-      simulateREs = "unconditional"
     } else out = tryCatch(
       {
         setSimcodes(1)
@@ -954,14 +1080,14 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
       },
       error = function(e){
         fallbackMessage("smooth terms or certain (spatial) covariance structures")
-        setSimcodes(2)
-        out = simulate(object, nsim = nsim, ...)
+        NULL
       }
     )
   }
+  fallback = simulateREs == "conditional" && is.null(out)
 
   # unconditional
-  if(simulateREs == "unconditional") {
+  if(simulateREs == "unconditional" || fallback) {
     setSimcodes(2)
     out = simulate(object, nsim = nsim, ...)
   }
@@ -988,6 +1114,7 @@ getSimulations.glmmTMB <- function (object, nsim = 1, simulateREs = c("condition
     }
   }
 
+  if(fallback) attr(out, "simulateREs") = "unconditional" # used by simulateResiduals(): testDispersion() corrects only conditional simulations (#663)
   return(out)
 }
 
@@ -1060,6 +1187,7 @@ getPartialRefit.HLfit <- function(object, newresp, ...) {
   if(inherits(object, "fitmv") || !identical(object$how$fnname, "fitme")) stop("DHARMa: refits with fixed parameters (testDispersion with type = \"partialRefit\") are only available for spaMM models fitted with fitme().", call. = FALSE)
   # spaMM ignores COMP_nu in fixed; with nu fixed via the family, the test was still biased in a check (#663)
   if(object$family$family == "COMPoisson") stop("DHARMa: refits with fixed parameters (testDispersion with type = \"partialRefit\") are not available for spaMM COMPoisson models.", call. = FALSE)
+  if(!is.matrix(newresp)) newresp = cbindRefitResponse(list(newresp), object)[[1]] # #663 (simulations for cbind() responses are numbers of successes, as needed by update_resp() in getRefit())
   fitted = spaMM::get_fittedPars(object) # variance, correlation and family parameters (e.g. NB_shape), and fixed effects in etaFix
   getRefit.lm(object, newresp, fixed = fitted[names(fitted) != "etaFix"], etaFix = list(beta = spaMM::fixef(object)), ...)
 }

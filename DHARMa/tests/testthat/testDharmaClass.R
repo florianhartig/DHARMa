@@ -23,6 +23,8 @@ test_that("createDHARMa works", {
 
   # method is stored, as testOutliers(type = "bootstrap") uses it (#634)
   expect_equal(sim$method, "PIT")
+  expect_warning(createDHARMa(simulatedResponse, truth, fittedPredictedResponse = pred[1:5]), "one value per observation")
+
   expect_message(sim3 <- createDHARMa(simulatedResponse = simulatedResponse, observedResponse = truth,
                       fittedPredictedResponse = pred, integerResponse = T,
                       method = "traditional"), "no longer recommended")

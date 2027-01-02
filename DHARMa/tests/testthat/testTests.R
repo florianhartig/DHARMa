@@ -379,6 +379,251 @@ test_that("testDispersion is not biased by shrunk random effects (#663)", {
 })
 
 
+test_that("testDispersion is less biased for negative binomial mixed models (#663, #707)", {
+  set.seed(1)
+  testData = data.frame(group = factor(rep(1:1000, each = 3)), x = runif(3000, -1, 1))
+  testData$y = rnbinom(3000, mu = exp(1.5 + testData$x + rnorm(1000, sd = 0.5)[testData$group]), size = 2)
+  fittedModel = glmmTMB::glmmTMB(y ~ x + (1 | group), family = glmmTMB::nbinom2, data = testData)
+  expect_lt(testDispersion(simulateResiduals(fittedModel), plot = FALSE)$statistic, 1.1) # 1.24 without the correction
+})
+
+
+test_that("testDispersion does not flag correct binary and Bayesian mixed models as underdispersed (#663)", {
+  set.seed(1)
+  g = factor(rep(1:200, 10))
+  x = runif(2000, -1, 1)
+  testData = data.frame(x, g, y = rbinom(2000, 1, plogis(x + rnorm(200)[g])))
+  fittedModel = lme4::glmer(y ~ x + (1|g), data = testData, family = binomial)
+  simulationOutput = simulateResiduals(fittedModel)
+  x = testDispersion(simulationOutput, plot = FALSE) # 0/1 data contain no information about dispersion
+  expect_equal(c(unname(x$statistic), x$p.value), c(1, 1))
+  # also if the random effects change the means only slightly
+  testData = data.frame(x = runif(1000, -1, 1), g = factor(rep(1:500, 2)))
+  testData$y = rbinom(1000, 1, plogis(testData$x + rnorm(500, sd = 0.2)[testData$g]))
+  smallGroups = simulateResiduals(lme4::glmer(y ~ x + (1|g), data = testData, family = binomial))
+  expect_equal(testDispersion(smallGroups, plot = FALSE)$p.value, 1)
+  # 0/1 data summed over different random effects
+  expect_gt(testDispersion(recalculateResiduals(simulationOutput, group = rep(1:200, each = 10)), plot = FALSE)$p.value, 0.05)
+
+  # simulations from the exact posterior of a linear mixed model (SD of random effects and errors 1)
+  re = rnorm(1000)
+  g = rep(1:1000, 5)
+  y = re[g] + rnorm(5000)
+  posteriorMean = tapply(y, g, sum) / 6
+  sims = replicate(100, rnorm(1000, posteriorMean, sqrt(1/6))[g] + rnorm(5000))
+  x = testDispersion(createDHARMa(sims, y, fittedPredictedResponse = rep(0, 5000)), plot = FALSE)
+  expect_gt(x$p.value, 0.05)
+  # a constant difference to the fitted values does not matter, a single value is recycled
+  expect_equal(testDispersion(createDHARMa(sims, y, fittedPredictedResponse = 2), plot = FALSE)$statistic, x$statistic)
+})
+
+
+test_that("testDispersion adds the squared standard errors of the predictions (#663)", {
+  ratio = function(x) unname(testDispersion(x, plot = FALSE)$statistic)
+  spread = function(res, fitted, correction = 0){ # of the observed data, relative to the simulations
+    squares = colSums((cbind(res$observedResponse, res$simulatedResponse) - fitted)^2)
+    unname(squares[1] + correction) / mean(squares[-1])
+  }
+  set.seed(1)
+  testData = createData(sampleSize = 200, family = poisson(), numGroups = 20)
+  testData$normal = rnorm(200)
+  # linear models: n - p in the residual variance
+  fittedModel = lm(normal ~ Environment1 + group, data = testData)
+  res = simulateResiduals(fittedModel)
+  expect_equal(ratio(res), spread(res, fitted(fittedModel), sum(predict(fittedModel, se.fit = TRUE)$se.fit^2)), tolerance = 0.02)
+  expect_equal(ratio(res), 1, tolerance = 0.02)
+  # unconditional simulations: variance around the fitted values
+  fittedModel = lme4::glmer(observedResponse ~ Environment1 + (1|group), family = poisson, data = testData)
+  res = simulateResiduals(fittedModel, simulateREs = "unconditional")
+  plain = function(res, fitted = res$fittedPredictedResponse){
+    v = apply(cbind(res$observedResponse, res$simulatedResponse) - fitted, 2, var)
+    unname(v[1] / mean(v[-1]))
+  }
+  expect_equal(ratio(res), plain(res))
+  # user-specified simulations: detected from the simulations
+  expect_equal(ratio(simulateResiduals(fittedModel, simulateREs = "user-specified", re.form = NULL)), ratio(simulateResiduals(fittedModel)))
+  res = simulateResiduals(fittedModel, simulateREs = "user-specified", re.form = NA)
+  expect_equal(ratio(res), plain(res))
+  # other aggregations than sum and mean: variance around the average of fitted values and means; sum and mean are equal for groups of equal size
+  res = simulateResiduals(fittedModel)
+  group = rep(1:50, 4)
+  grouped = function(f) suppressMessages(recalculateResiduals(res, group = group, aggregateBy = f))
+  x = grouped(median)
+  expect_equal(ratio(x), plain(x, (x$fittedPredictedResponse + rowMeans(cbind(x$observedResponse, x$simulatedResponse))) / 2))
+  expect_equal(ratio(grouped(mean)), ratio(grouped(sum)))
+  expect_equal(ratio(grouped(function(x) sum(x))), ratio(grouped(sum)))
+  expect_equal(ratio(recalculateResiduals(res, sel = 1:200)), ratio(res))
+  # a large constant fitted value causes no rounding errors
+  sim = matrix(rpois(2000, 3), 20)
+  ratio = function(fitted) unname(testDispersion(createDHARMa(sim, 0:19, rep(fitted, 20)), plot = FALSE)$statistic)
+  expect_equal(ratio(1e8), ratio(0), tolerance = 1e-6)
+  # identical simulations
+  expect_lt(testDispersion(createDHARMa(matrix(0, 20, 100), c(1, rep(0, 19)), rep(0, 20)), alternative = "greater", plot = FALSE)$p.value, 0.05)
+})
+
+
+test_that("uncertainty of the predictions is the same in all packages (#663)", {
+  set.seed(1)
+  testData = data.frame(x = runif(200), z = runif(200), g = factor(sample(rep(1:50, 4))), trials = 5)
+  testData$y = rpois(200, exp(rnorm(50, sd = 0.8)[testData$g]))
+  testData$k = rbinom(200, 5, plogis(rnorm(50)[testData$g]))
+  groups = Matrix::sparseMatrix(i = 1:200, j = rep(1:20, 10), x = 1) # groups contain several random effects
+  uncertainty = function(model){
+    x = getLinearPredictor(model, suppressMessages(simulateResiduals(model, n = 50)))
+    list(x$variance, as.vector(x$getVariance(groups)))
+  }
+  glmer = lme4::glmer(y ~ x + (1|g), testData, family = poisson)
+  expected = uncertainty(glmer)
+  expect_equal(expected[[1]], unname(suppressWarnings(predict(glmer, se.fit = TRUE))$se.fit^2), tolerance = 1e-3)
+  models = list(glmmTMB::glmmTMB(y ~ x + (1|g), testData, family = poisson))
+  if(requireNamespace("spaMM", quietly = TRUE)) models = c(models, list(spaMM::fitme(y ~ x + (1|g), data = testData, family = poisson())))
+  for(model in models) expect_equal(uncertainty(model), expected, tolerance = 0.02)
+  # other estimation methods: similar
+  models = list(glmmTMB::glmmTMB(y ~ x + (1|g), testData, family = poisson, REML = TRUE), mgcv::gam(y ~ x + s(g, bs = "re"), data = testData, family = poisson, method = "REML"))
+  for(model in models) expect_equal(uncertainty(model), expected, tolerance = 0.05)
+  if(requireNamespace("GLMMadaptive", quietly = TRUE)){ # sorts the data by group
+    model = GLMMadaptive::mixed_model(y ~ x, ~ 1 | g, testData, poisson())
+    expect_equal(uncertainty(model)[[1]], expected[[1]][order(testData$g)], tolerance = 0.05)
+  }
+  # estimated dispersion parameter: not counted twice
+  testData$gamma = rgamma(200, 2, 2 / exp(rnorm(50, sd = 0.8)[testData$g]))
+  expect_equal(uncertainty(lme4::glmer(gamma ~ x + (1|g), testData, family = Gamma("log"))), uncertainty(glmmTMB::glmmTMB(gamma ~ x + (1|g), testData, family = Gamma("log"))), tolerance = 0.2)
+  # truncated and zero-inflated models: mean of the response, and conditional simulations are recognized
+  testData$positive = qpois(runif(200, exp(-1), 1), 1) # truncated Poisson
+  testData$zi = testData$y * rbinom(200, 1, plogis(1 + 2 * testData$z))
+  for(model in suppressWarnings(list(glmmTMB::glmmTMB(positive ~ x + (1|g), testData, family = glmmTMB::truncated_poisson()),
+                                     glmmTMB::glmmTMB(positive ~ x + (1|g), testData, family = glmmTMB::truncated_nbinom2()),
+                                     glmmTMB::glmmTMB(zi ~ x + (1|g), testData, family = poisson, ziformula = ~z)))){
+    predictor = getLinearPredictor(model, simulateResiduals(model, n = 50))
+    expect_false(is.null(predictor))
+    if(model$modelInfo$family$family != "poisson") expect_lt(max(predictor$relativeVariance / predictor$variance), 1) # small means hardly depend on eta
+  }
+  # without random effects, with redundant predictors and missing values
+  testData$x[3] = NA
+  model = glm(cbind(k, trials - k) ~ x + I(2 * x) + z, family = binomial, data = testData, na.action = na.exclude)
+  se = na.omit(suppressWarnings(predict(model, se.fit = TRUE)$se.fit))
+  res = simulateResiduals(model, n = 50)
+  expect_equal(getLinearPredictor(model, res)$variance, as.vector(se)^2)
+  model = suppressMessages(glmmTMB::glmmTMB(cbind(k, trials - k) ~ x + I(2 * x) + z, family = binomial, data = testData))
+  expect_equal(getLinearPredictor(model, simulateResiduals(model, n = 50))$variance, as.vector(se)^2, tolerance = 1e-3)
+  # singular fit: vcov() is NaN
+  testData$y = qpois(rep(c(0.1, 0.4, 0.6, 0.9), 50), 3)
+  model = suppressWarnings(glmmTMB::glmmTMB(y ~ 1 + (1|g), testData, family = poisson))
+  expect_equal(getLinearPredictor(model, simulateResiduals(model, n = 50))$variance, rep(1 / sum(testData$y), 200), tolerance = 0.01)
+  # inverse link: means close to the pole of the link do not count
+  model = glm(y ~ f, family = Gamma(), data = data.frame(f = factor(rep(1:10, 5)), y = rgamma(50, 2)))
+  predictor = getLinearPredictor(model, simulateResiduals(model, n = 50))
+  expect_equal(unname(predictor$relativeVariance), unname(predict(model, type = "response", se.fit = TRUE)$se.fit^2 / fitted(model)^2), tolerance = 1e-3)
+  # fixed effects fixed by the user
+  model = glmmTMB::glmmTMB(y ~ x + z + (1|g), testData, family = poisson, map = list(beta = factor(c(1, NA, 2))), start = list(beta = c(0, 0.5, 0)))
+  expect_false(is.null(getLinearPredictor(model, simulateResiduals(model, n = 50))))
+  # dispersion fixed by the user
+  model = glmmTMB::glmmTMB(y ~ x + (1|g), testData, family = glmmTMB::nbinom2, map = list(betadisp = factor(NA)), start = list(betadisp = 2))
+  expect_silent(predictor <- getLinearPredictor(model, simulateResiduals(model, n = 50)))
+  expect_false(is.null(predictor))
+  # not available: message, and variance around the fitted values
+  local_mocked_bindings(vcov = function(...) stop("no covariance"))
+  model = glm(y ~ z, family = poisson, data = testData)
+  res = simulateResiduals(model, n = 50)
+  expect_message(x <- testDispersion(res, plot = FALSE), "no covariance")
+  expect_true(is.finite(x$statistic))
+})
+
+
+test_that("testDispersion does not depend on simulateREs if it has no effect on the simulations (#663)", {
+  set.seed(1)
+  testData = data.frame(x = runif(200), g = factor(rep(1:100, 2)))
+  testData$y = rpois(200, exp(testData$x + rnorm(100, sd = 0.5)[testData$g]))
+  testData$h = rep(1:20, each = 10)
+  testData$z = rnorm(200, testData$x, exp(rnorm(20)[testData$h]))
+  statistic = function(model, simulateREs) unname(testDispersion(suppressWarnings(simulateResiduals(model, simulateREs = simulateREs)), plot = FALSE)$statistic)
+  for(model in list(glm(y ~ x, poisson, testData), glmmTMB::glmmTMB(y ~ x, testData, family = poisson), spaMM::fitme(y ~ x, data = testData, family = poisson()), glmmTMB::glmmTMB(z ~ x, testData, dispformula = ~ 1 + (1|h)), mgcv::gam(y ~ x + s(g, bs = "re"), data = testData, family = poisson, method = "REML"))){
+    expect_equal(statistic(model, "unconditional"), statistic(model, "conditional"))
+  }
+  # fitted probabilities of 1 up to rounding errors
+  testData = data.frame(x = runif(300, -2, 4), g = rep(1:30, 10), trials = 10)
+  testData$k = rbinom(300, 10, binomial("cloglog")$linkinv(testData$x))
+  model = suppressWarnings(glm(cbind(k, trials - k) ~ x, binomial("cloglog"), testData))
+  expect_silent(x <- testDispersion(recalculateResiduals(simulateResiduals(model), group = testData$g), plot = FALSE))
+  expect_true(is.finite(x$statistic))
+})
+
+test_that("testDispersion works for saved glmmTMB models in a new session (#663)", { # calculating the uncertainty of the predictions could crash R
+  skip_on_cran()
+  path = system.file("Meta", package = "DHARMa") # empty if loaded with load_all()
+  skip_if(path == "", "needs the installed package")
+  set.seed(1)
+  testData = data.frame(y = rpois(100, 3), g = factor(rep(1:20, 5)))
+  simulationOutput = simulateResiduals(glmmTMB::glmmTMB(y ~ 1 + (1|g), testData, family = poisson), n = 50)
+  file = tempfile(fileext = ".rds")
+  saveRDS(simulationOutput, file)
+  cluster = parallel::makePSOCKcluster(1)
+  on.exit(parallel::stopCluster(cluster))
+  result = parallel::clusterCall(cluster, function(file, lib, paths){
+    .libPaths(paths)
+    loadNamespace("DHARMa", lib.loc = lib)
+    DHARMa::testDispersion(readRDS(file), plot = FALSE)$statistic
+  }, file, dirname(dirname(path)), .libPaths())[[1]]
+  expect_equal(result, testDispersion(simulationOutput, plot = FALSE)$statistic)
+})
+
+
+test_that("testDispersion for zero-inflated mixed models (#663)", {
+  # the approximated variance is extremely large (1e8) for a group with only zeros
+  set.seed(56)
+  g = rep(1:100, each = 5)
+  testData = data.frame(x = runif(500, -1, 1), g = factor(g))
+  invisible(rnorm(7500))
+  eta = 1 + testData$x + rnorm(100, sd = 0.7)[g] + rnorm(500, sd = 0.6)
+  invisible(sample(1:5, 500, TRUE))
+  testData$y = rpois(500, exp(eta)) * rbinom(500, 1, 0.7)
+  fittedModel = suppressWarnings(glmmTMB::glmmTMB(y ~ x + (1|g), testData, family = poisson, ziformula = ~1))
+  x = testDispersion(simulateResiduals(fittedModel), plot = FALSE)
+  expect_true(x$statistic > 1 && x$statistic < 3)
+  expect_lt(x$p.value, 0.05)
+})
+
+
+test_that("testDispersion finds extreme overdispersion and handles extreme fitted values and infinite simulations (#663)", {
+  set.seed(1)
+  g = factor(rep(1:50, 4))
+  x = runif(200, -1, 1)
+  testData = data.frame(x, g, y = rpois(200, exp(1 + x + rnorm(50, sd = 0.5)[g])))
+  fittedModel = lme4::glmer(y ~ x + (1|g), data = testData, family = poisson)
+  simulationOutput = simulateResiduals(fittedModel)
+  simulationOutput$observedResponse[1:2] = 500
+  x = testDispersion(simulationOutput, plot = FALSE)
+  expect_gt(x$statistic, 100)
+  expect_lt(x$p.value, 0.05)
+  expect_lt(testDispersion(simulationOutput, alternative = "greater", plot = FALSE)$p.value, 0.05)
+  expect_gt(testDispersion(simulationOutput, alternative = "less", plot = FALSE)$p.value, 0.95)
+  # badly estimated models with extremely small or large fitted values
+  extreme = simulationOutput
+  extreme$fittedPredictedResponse = simulationOutput$fittedPredictedResponse * 1e-156
+  expect_lt(testDispersion(extreme, plot = FALSE)$p.value, 0.05)
+  extreme$fittedPredictedResponse[1:3] = c(1e160, 1e-156, 0)
+  expect_lt(testDispersion(extreme, plot = FALSE)$p.value, 0.05)
+  simulationOutput$simulatedResponse[1, 1] = Inf
+  expect_true(is.na(testDispersion(simulationOutput, plot = FALSE)$p.value))
+})
+
+
+test_that("testDispersion works for beta-binomial GLMMs with different numbers of trials (#663)", {
+  set.seed(1)
+  g = rep(1:200, 2)
+  trials = sample(30, 400, replace = TRUE)
+  p = plogis(rnorm(200, sd = 4)[g])
+  k = rbinom(400, trials, rbeta(400, p, 1 - p))
+  fittedModel = suppressWarnings(glmmTMB::glmmTMB(cbind(k, trials - k) ~ 1 + (1|g), data = data.frame(k, trials, g = factor(g)), family = glmmTMB::betabinomial()))
+  simulationOutput = simulateResiduals(fittedModel)
+  # the variance depends on the number of trials, p = 0.008 if only the mean is considered
+  expect_gt(testDispersion(simulationOutput, plot = FALSE)$p.value, 0.1)
+  # the trials follow the order of the groups
+  recalculated = suppressMessages(recalculateResiduals(simulationOutput, group = 400:1))
+  expect_equal(testDispersion(recalculated, plot = FALSE)$p.value, testDispersion(simulationOutput, plot = FALSE)$p.value)
+})
+
+
 test_that("testDispersion(type = \"partialRefit\") (#663)", {
   set.seed(123)
   testData = createData(sampleSize = 200, numGroups = 50, family = poisson())
@@ -396,6 +641,11 @@ test_that("testDispersion(type = \"partialRefit\") (#663)", {
                  as.vector(residuals(fittedModel, type = "pearson")), tolerance = 1e-5)
     x = testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit", plot = FALSE)
     expect_true(is.finite(x$statistic) && x$p.value >= 0 && x$p.value <= 1)
+  }
+  if(requireNamespace("spaMM", quietly = TRUE)){ # cbind() response: refits to the numbers of successes
+    fittedModel = spaMM::fitme(cbind(k, 5 - k) ~ Environment1 + (1|group), family = binomial(), data = testData)
+    expect_equal(as.vector(residuals(getPartialRefit(fittedModel, testData$k), type = "pearson")), as.vector(residuals(fittedModel, type = "pearson")), tolerance = 1e-5)
+    expect_gt(testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit", plot = FALSE)$p.value, 0.05)
   }
   grouped = recalculateResiduals(simulateResiduals(models[[1]], n = 20), group = testData$group)
   expect_true(is.finite(testDispersion(grouped, type = "partialRefit", plot = FALSE)$statistic))

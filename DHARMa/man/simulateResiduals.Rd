@@ -49,7 +49,7 @@ There are a number of important considerations when simulating from a more compl
 }
 
 
-Unconditional simulations test, e.g., whether REs are correlated with a predictor, but re-simulating the lower-level REs creates more variability and correlation in the residuals, which can reduce power and in some cases inflate type I error rates. In particular, dispersion tests can give different results for conditional and unconditional simulations. With conditional simulations and few observations per RE level, residuals of correct models concentrate around 0.5. The default was switched to conditional in DHARMa 0.5.0, which we consider safer, but it can make sense to overrule it for specific tests.
+Unconditional simulations test, e.g., whether REs are correlated with a predictor, but re-simulating the lower-level REs creates more variability and correlation in the residuals, which can reduce power and in some cases inflate type I error rates. In particular, dispersion tests can give different results for conditional and unconditional simulations. With conditional simulations and few observations per RE level, residuals of correct models concentrate around 0.5; \link{testUniformity} and \link{testQuantiles} can then be significant, see section "Mixed models" in \link{testQuantiles}. The default was switched to conditional in DHARMa 0.5.0, which we consider safer, but it can make sense to overrule it for specific tests.
 
 \strong{Refitting or not}: a third issue is how residuals are calculated. simulateResiduals has two options that are controlled by the refit parameter:
 \enumerate{

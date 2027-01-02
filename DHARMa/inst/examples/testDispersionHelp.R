@@ -7,7 +7,6 @@ fittedModel <- glmer(observedResponse ~ Environment1 + (1|group),
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 
 # default DHARMa dispersion test using simulations conditional on fitted REs
-# (often conservative for mixed models, see type = "partialRefit" below)
 testDispersion(simulationOutput)
 testDispersion(simulationOutput, alternative = "less", plot = FALSE) # only underdispersion
 testDispersion(simulationOutput, alternative = "greater", plot = FALSE) # only overdispersion
@@ -24,7 +23,7 @@ simulationOutput2 <- simulateResiduals(fittedModel = fittedModel, refit = TRUE, 
 testDispersion(simulationOutput2)
 
 # for mixed models (lme4, glmmTMB, spaMM): refits with all parameters except the
-# random effects fixed, slower but more powerful, and more accurate for rare events and many groups
+# random effects fixed, slower, e.g. to check a significant default test
 testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit")
 
 # dispersion per group (needed e.g. for binomial 0/1 data, see vignette); do not group by a
