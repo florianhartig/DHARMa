@@ -53,5 +53,5 @@ All tests were run with `DHARMa::testDispersion()`. The main text cites DHARMa 0
 
 ## Relevance for DHARMa
 
-* The paper evaluated the default test before 0.6.0. Since 0.6.0 (#663), the default test uses the mean of the fitted values and the simulations as predictions, and `type = "partialRefit"` was added; neither is covered by the paper. Notes and simulations: `Code/DHARMaIssues/663.md`.
-* The help of `testDispersion()` cites the paper for the bias of `type = "PearsonChisq"`, its limits with small data, the conservative default test, and the good calibration and power of `refit = TRUE`.
+* The paper evaluated the default test before 0.6.0. Since 0.6.0 (#663), the default test measures the scatter around the predictions including random effects and accounts for their standard errors, and `type = "partialRefit"` was added; neither is covered by the paper. Notes and simulations: `Code/DHARMaIssues/663.md`.
+* The help of `testDispersion()` cites the paper for the bias of `type = "PearsonChisq"`, its limits with small data, and the good calibration and power of `refit = TRUE`.

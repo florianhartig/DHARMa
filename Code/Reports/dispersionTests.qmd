@@ -1,0 +1,484 @@
+---
+title: "Dispersion tests in DHARMa"
+subtitle: "How they developed, how reliable they are, and why DHARMa 0.6.0 uses the current versions"
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    fig-width: 9
+    fig-height: 6
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+library(ggplot2)
+res = read.csv("dispersionTests_results.csv")
+pearson = c(PearsonChisq = "chi2,\ntwo-sided", PearsonGreater = "chi2,\none-sided", refitUncond = "full refits,\nnew REs", refit = "full refits,\nfixed REs", partialRefit = "partial\nrefits")
+variance = c(iqr = "IQR\n(0.1.4)", v020 = "new REs\n(0.2.0)", v050 = "fixed REs\n(0.5.0)", v051 = "trials fix\n(0.5.1)", midpoint = "midpoint\n(rejected 1)", default = "current\n(0.6.0)")
+designs = c("no REs, 100 obs.", "20 groups x 5", "100 groups x 3", "100 groups x 10"); mixed = designs[-1]
+res$flagged = res$over + res$under
+# numbers for the text
+pick = function(test, data = "correct", model = unique(res$model), design = mixed, value = "flagged", f = mean) {
+  v = res[res$test == test & res$data == data & res$model %in% model & res$design %in% design, value]
+  format(round(f(v, na.rm = TRUE)), trim = TRUE)
+}
+heat = function(data, tests, value = "flagged", colours = c("#2166AC", "white", "#B2182B")) {
+  d = res[res$data == data & res$test %in% names(tests), ]
+  d$label = ifelse(d$fits == 0, "-", round(d[[value]]))
+  d$fill = if (value == "flagged") d$over - d$under else d[[value]] * (if (value == "under") -1 else 1)
+  d$fill[d$fits == 0] = NA
+  d$test = factor(tests[d$test], tests); d$design = factor(d$design, designs)
+  d$model = factor(d$model, rev(unique(res$model)))
+  ggplot(d, aes(test, model, fill = fill)) + geom_tile(color = "grey80") +
+    geom_text(aes(label = label, color = !is.na(fill) & abs(fill) > 60), size = 3.2) +
+    scale_color_manual(values = c("black", "white"), guide = "none") + facet_wrap(~design, ncol = 2) +
+    scale_fill_gradientn(colours = colours, limits = c(-100, 100), breaks = c(-95, 0, 95), labels = c("100 (under)", "0", "100 (over)"), na.value = "grey95", name = "% flagged as over- or underdispersed  ") +
+    labs(x = NULL, y = NULL) + theme_minimal(base_size = 11) + theme(panel.grid = element_blank(), axis.text.x = element_text(size = 7.5), legend.position = "bottom", legend.key.width = unit(1.5, "cm"))
+}
+nData = max(res$fits)
+```
+
+## Summary {#sec-summary}
+
+A dispersion test asks whether data scatter more (overdispersion) or less (underdispersion) around the predictions of a model than the model assumes. DHARMa contains two families of such tests. **Tests based on Pearson residuals** divide each residual by the standard deviation that the model predicts for this observation, so that the squares have a known average size if the model is correct. **Tests based on the variance of raw residuals** do not standardise, but compare the scatter of the observed data around the predictions with the scatter of data simulated from the model.
+
+Both ideas are simple and work well for models without random effects (REs). Most changes since 2020 were attempts to make them work for mixed models, too. The difficulty is always the same: the REs are estimated from the same data that are tested, and the estimates are shrunk towards zero. A test that ignores this flags correct models. @tbl-glance shows the variants that remain in version 0.6.0 and when to use them.
+
+| Test in 0.6.0 | How to run it | Strengths and weaknesses | When to use it |
+|:---|:-----|:------|:------|
+| **Default** (variance) | `testDispersion(res)` | fast, good power, few false positives; flags some correct models if the data contain little information (rare events, very strong dispersion); little power if the model estimates the dispersion itself | most models, with or without REs; for 0/1 data, group the data first with `recalculateResiduals()` |
+| **Partial refits** (Pearson) | `testDispersion(res, type = "partialRefit")` | fewest false positives for mixed models, but slower, conservative and only for lme4, glmmTMB and spaMM; flags some correct models for binary data with very small groups, very rare counts and lognormal models | to check a significant default test for very strong dispersion or lognormal models with small groups: they rarely show false overdispersion there, but can show false underdispersion for lognormal models, and if they are not significant, the model can still be wrong |
+| **Full refits** (Pearson) | `simulateResiduals(model, refit = TRUE)`, then `testDispersion()` | accounts for the estimation of all parameters, but very slow; refits can fail | small data sets and enough time (see Leite et al. 2025) |
+| **Chi2 test** (Pearson) | `testDispersion(res, type = "PearsonChisq")` | fastest, no simulations; wrong for rare events, biased for mixed models | models without REs and not too small expected counts; mixed models only to test for overdispersion (`alternative = "greater"`) |
+
+: The dispersion tests in DHARMa 0.6.0. `res` is the result of `simulateResiduals(model)`. {#tbl-glance tbl-colwidths="[14,24,33,29]"}
+
+If the default test is significant for rare events in many small groups, fit the model more accurately (`lme4::glmer(..., nAGQ = 25)`, for models with one RE term) and repeat the test. In all cases, the size of the ratio matters more than the p-value: with many observations, a ratio of 1.05 can be significant without consequences for the results.
+
+@sec-ideas introduces the two families and their history, @sec-pearson and @sec-variance explain their variants and what was wrong with the earlier ones. @sec-comparison compares all of them in simulations, and @sec-why summarises why DHARMa uses the current versions and what we learned on the way.
+
+## Two ideas and their history {#sec-ideas}
+
+Let $y_i$ be the observed response of observation $i = 1, \dots, n$, $\hat\mu_i$ the prediction of the fitted model including the estimated REs, and $\hat f_i$ the prediction without REs, i.e. for an average group. In models without REs, both are the same.
+
+**Pearson residuals** put all observations on the same scale:
+
+$$r_i = \frac{y_i - \hat\mu_i}{\sqrt{\widehat{\text{var}}(y_i)}}, \qquad X^2 = \sum_i r_i^2$$
+
+In a Poisson model, for example, the variance equals the mean, so that a difference of 3 is large if 1 is expected, and small if 100 is expected. In a correct model, each squared residual is 1 on average, and the sum is therefore close to the number of observations, minus a correction for the parameters that were fitted to the data. The test needs two things: a formula for the variance, which not all packages provide for all distributions, and a reference that says how large $X^2$ is for a correct model. The variants of this family differ only in this reference: a chi2 distribution, or refits to simulated data.
+
+**The variance of raw residuals** is compared between observed and simulated data. For each simulated data set $y^{(s)}$, $s = 1, \dots, S$, the same quantity is calculated as for the observed data:
+
+$$T = \text{var}(y - \hat f), \qquad T^{(s)} = \text{var}(y^{(s)} - \hat f), \qquad \text{ratio} = \frac{T}{\text{mean of all } T^{(s)}}$$
+
+The simulations are the reference, so that no formula for the variance and no distribution of $T$ is needed. This works for every model from which new data can be simulated. The price is that observations with a large variance dominate the result, whereas Pearson residuals give all observations a similar weight. The variants of this family differ in how the REs are treated in the simulations, and in the point around which the scatter is measured.
+
+In both families, a ratio above 1 indicates overdispersion and a ratio below 1 underdispersion. The tests with simulations or refits all calculate the p-value in the same way, by counting how many of the simulated values are at least as extreme as the observed one. In the default two-sided test, this is
+
+$$p = \min\Big(1,\; 2 \min\Big(\frac{1 + \#\{T^{(s)} \ge T\}}{S + 1},\; \frac{1 + \#\{T^{(s)} \le T\}}{S + 1}\Big)\Big)$$
+
+(before 0.6.0 without the two ones in the numerator and the one in the denominator, which could give p = 0).
+
+The first release contained only Pearson tests. A variance-based default test came with version 0.2.0 and replaced them for most users. Since then, each version has solved one problem of this test, and some have created a new one (@fig-time).
+
+```{r}
+#| label: fig-time
+#| fig-height: 6.2
+#| fig-cap: "Variants of the two families over time, with their main strength and weakness (dates of the CRAN releases; 0.6.0 is not yet released; 0.5.1 only fixed bugs, see @sec-v020, and is not shown). Red: default test for residuals without refits."
+t0 = function(x) as.Date(x)
+releases = data.frame(v = c("0.1.0", "0.1.4", "0.2.0", "0.3.4", "0.5.0", "0.6.0"), d = t0(c("2016-08-26", "2017-03-08", "2018-06-05", "2021-03-23", "2026-06-01", "2027-01-15")))
+end = t0("2027-07-01")
+bars = data.frame(
+  family = rep(c("Pearson residuals", "Variance of raw residuals"), c(4, 4)),
+  name = c("chi2 test", "full refits, new REs", "full refits, fixed REs", "partial refits", "IQR of scaled residuals", "variance, new REs", "variance, fixed REs", "scatter around predictions + SE²"),
+  from = t0(c("2016-08-26", "2016-08-26", "2026-06-01", "2027-01-15", "2017-03-08", "2018-06-05", "2026-06-01", "2027-01-15")),
+  to = c(t0("2018-06-05"), t0("2026-06-01"), end, end, t0("2018-06-05"), t0("2026-06-01"), t0("2027-01-15"), end),
+  reason = c("simple and fast, but biased for mixed models", "no assumption about the df, but slow", "same simulations as the residuals, but false positives for 0/1 data and nbinom2", "faster than full refits, but conservative",
+    "no refits needed, but low power", "more power than the IQR, but little in mixed models", "much more power, but false positives in mixed models", "removes most of these, but needs standard errors"),
+  default = rep(c(FALSE, TRUE), c(4, 4)))
+bars$x = bars$from; late = bars$from > t0("2025-01-01"); bars$x[late] = bars$to[late]
+bars = rbind(bars, data.frame(family = "Pearson residuals", name = "chi2 test", from = t0("2021-03-23"), to = end, reason = "", default = FALSE, x = end))
+bars$name = factor(bars$name, rev(unique(bars$name)))
+ggplot(bars) + geom_vline(data = releases, aes(xintercept = d), color = "grey85") +
+  geom_segment(aes(x = from, xend = to, y = name, yend = name, color = default), linewidth = 4) +
+  geom_text(aes(x, name, label = reason, hjust = ifelse(x == from, 0, 1)), vjust = -1, size = 3.2, color = "grey25") +
+  geom_text(data = cbind(releases, family = "Pearson residuals"), aes(d, Inf, label = v), vjust = -0.5, hjust = c(0.7, 0.2, 0.5, 0.5, 0.9, 0.1), size = 3.2) +
+  scale_color_manual(values = c("grey55", "#B2182B"), guide = "none") + facet_grid(family ~ ., scales = "free_y", switch = "y") + coord_cartesian(clip = "off") +
+  scale_x_date(date_breaks = "2 years", date_labels = "%Y") + labs(x = NULL, y = NULL) + theme_minimal(base_size = 12) +
+  theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(), strip.placement = "outside", plot.margin = margin(22, 20, 4, 4))
+```
+
+"New REs" and "fixed REs" are the two ways to simulate from a mixed model, and they are the key to most of the changes. With *new REs* (unconditional simulations), each simulation draws new group effects from their estimated distribution, as if other groups had been sampled. With *fixed REs* (conditional simulations), each simulation keeps the group effects that were estimated for the observed groups, and only the observations within the groups are new.
+
+## Tests based on Pearson residuals {#sec-pearson}
+
+### The chi2 test (0.1.0 to 0.1.6, and since 0.3.4) {#sec-chi2}
+
+The oldest and simplest variant uses a theoretical reference. If the expected counts are not too small, $X^2$ approximately follows a chi2 distribution, whose mean is the number of residual degrees of freedom (df), i.e. the number of observations minus the number of fitted parameters:
+
+$$\text{ratio} = \frac{X^2}{\text{df}}, \qquad p_\text{over} = P(\chi^2_\text{df} \ge X^2)$$
+
+The test needs no simulations and is fast, and it has good power. Its two assumptions are also its two weaknesses. First, $X^2$ does not follow a chi2 distribution if the expected counts are small. For rare Poisson counts without REs, the two-sided test flags `r pick("PearsonChisq", model = "Poisson, rare", design = designs[1])` % of the correct models. Second, the df are not known for mixed models. The usual df count only the variance of the REs, i.e. one parameter for a random intercept, no matter whether there are 5 or 500 groups. The estimated group effects follow the data much more closely than this suggests, so that $X^2$ is smaller than the df also in correct models. The two-sided test therefore finds underdispersion in `r pick("PearsonChisq", value = "under", model = c("Poisson", "binomial, 10 trials"))` % of the correct Poisson and binomial (10 trials) mixed models in our simulations.
+
+The first version of the test only looked for overdispersion and thus avoided most of these false positives, at the cost of power. It was removed in version 0.2.0, because it was hard to extend to other packages and the new simulation-based test had similar power ([#62](https://github.com/florianhartig/DHARMa/issues/62)). It returned in version 0.3.4 ([#242](https://github.com/florianhartig/DHARMa/issues/242)), after discussions about the low power of the default test in mixed models ([#201](https://github.com/florianhartig/DHARMa/issues/201)). It then got the same argument `alternative` as the other tests, with "two-sided" as the default, and a message that recommends `alternative = "greater"` for mixed models.
+
+### Full refits (since 0.1.0) {#sec-refit}
+
+Full refits replace the chi2 distribution by a parametric bootstrap. For each of the $S$ simulated data sets, the model is fitted again, and its Pearson residuals $r_i^{(s)}$ are calculated. The observed $X^2$ is compared with the values from the refits:
+
+$$\text{ratio} = \frac{\sum_i r_i^2}{\text{mean over } s \text{ of } \sum_i \big(r_i^{(s)}\big)^2}$$
+
+Neither a distribution nor df are needed, because the refitted models follow their data in the same way as the original model does. This solves both problems of the chi2 test. The price is time: the model has to be fitted $S$ times (250 by default), and single refits can fail. This is why refits have never been the default of `simulateResiduals()`, and why a faster test without refits was developed ([@sec-variance]).
+
+The test itself has not changed since 2016, but the simulated data have. Until version 0.4.7, they were simulated with new REs. Since 0.5.0, the REs are fixed by default, as in all other simulations. The simulated data then contain the shrunk group effects, and the refits shrink them a second time. In our simulations, the share of correct negative binomial models that are flagged increases from `r pick("refitUncond", model = "negative binomial", design = "100 groups x 3")` to `r pick("refit", model = "negative binomial", design = "100 groups x 3")` % with 100 groups of 3 observations, and that of 0/1 models from `r pick("refitUncond", model = "binomial, 0/1", design = "100 groups x 10")` to `r pick("refit", model = "binomial, 0/1", design = "100 groups x 10")` % with 100 groups of 10 (with 3 observations per group, this error is not yet visible). For the other models, the differences are small.
+
+### Partial refits (since 0.6.0) {#sec-partial}
+
+Partial refits keep the idea of the full refits, but estimate only what causes the problem in mixed models. Data are simulated with new REs. Then, only the REs are estimated again for each simulated data set, while the fixed effects, the RE variances and the dispersion parameter stay at their fitted values (for exceptions, see `?getPartialRefit`). Statistic and ratio are the same as for the full refits.
+
+In this way, the REs of simulated and observed data are shrunk in the same way, without any assumption about df, and estimating the REs alone is faster and fails less often than fitting the whole model. The disadvantage follows from the same simplification. The fixed effects of the observed model were fitted to the observed data, but those of the partial refits were not. The observed $X^2$ is therefore slightly too small in comparison, which makes the test conservative for overdispersion. An error in the estimated RE variance also has its full effect on the test.
+
+## Tests based on the variance of raw residuals {#sec-variance}
+
+### From the IQR to the variance with new REs (0.1.4 to 0.4.7) {#sec-v020}
+
+The first test without refits (0.1.4 to 0.1.6) used the scaled residuals, which are uniform between 0 and 1 for a correct model. Overdispersion leads to too many values near 0 and 1, and therefore to a larger interquartile range (IQR). But the IQR reacts only weakly to overdispersion. The function displayed a warning that even the uniformity test was more powerful, and the test was replaced in the next release.
+
+Version 0.2.0 introduced the idea that is used until today: the scatter of the observed data around the prediction $\hat f_i$ is compared with the scatter of the simulated data. The simulations used new REs, and the predictions contained no REs (formula in @sec-ideas; until version 0.3.3, standard deviations instead of variances were compared, with the same p-values). Observed and simulated data are then treated alike: both contain group effects that are unknown to the prediction.
+
+For models without REs, this test remained the default until version 0.5.1, and the current test differs from it by a correction for the number of parameters and by the removal of noise (@sec-current). For mixed models, it gives few false positives, but it cannot find much either. The scatter around $\hat f_i$ consists of the differences between the groups and the scatter within the groups, and only the latter says something about dispersion. In the simulations, the differences between groups change each time, and with them $T^{(s)}$. This noise covers moderate overdispersion. Of the overdispersed Poisson data sets with 100 groups of 10 observations, only `r pick("v020", "overdispersed", "Poisson", "100 groups x 10", "over")` % were found. Users noticed this soon, and since 2020, the help recommended to try simulations with fixed REs as well.
+
+Two details had to be corrected later. For glmmTMB models, the predictions contained the REs until version 0.2.6, because glmmTMB could not calculate predictions without them. The observed data were then compared with a prediction that had been fitted to them, and the simulated data, with new REs, were not. The test reported underdispersion for `r pick("v020tmb", value = "under")` % of all correct mixed models in our simulations. For `gam()` models with REs of mgcv, a similar mistake remained until version 0.5.0: mgcv always simulates with fixed REs, and the scatter was measured around the prediction *with* REs. In a small check with the old versions (100 groups of 5 observations), all 20 correct linear models were flagged as underdispersed. Version 0.5.1 corrected this ([#544](https://github.com/florianhartig/DHARMa/issues/544)), but `gam()` models then had the same bias towards overdispersion as other mixed models (@sec-v050). And for binomial models with several trials, the fitted proportion (e.g. 0.3) instead of the expected number of successes (e.g. 3 of 10) was subtracted until version 0.5.0, so that the differences between the observations explained by the model remained in both variances ([#557](https://github.com/florianhartig/DHARMa/issues/557)).
+
+### Fixed REs: more power, but false positives (0.5.0 and 0.5.1) {#sec-v050}
+
+Version 0.5.0 changed the default simulations of mixed models to fixed REs ([#149](https://github.com/florianhartig/DHARMa/issues/149), [#117](https://github.com/florianhartig/DHARMa/issues/117)). The noise by new group effects disappears, and the power increases: the same overdispersed Poisson data as above are now found in `r pick("v051", "overdispersed", "Poisson", "100 groups x 10", "over")` % of the cases.
+
+But observed and simulated data are no longer treated alike. Mixed models shrink the estimated group effects towards zero, because extreme group means are partly due to chance (@fig-shrink). The observed data scatter around the *true* group means, the simulated data around the *shrunk* ones, which are closer to the prediction $\hat f_i$ for an average group. The observed variance around $\hat f_i$ is then larger than the simulated one, although the model is correct.
+
+```{r}
+#| label: fig-shrink
+#| fig-height: 3.8
+#| fig-cap: "Why fixed REs cause false positives: linear mixed model with 12 groups of 4 observations (group effects and residuals with standard deviation 1). The estimated group means (red) are closer to the overall mean (dashed) than the observed ones (black), so that data simulated from the model (red dots) scatter less around the dashed line than the observed data (black dots), although the model is correct."
+set.seed(5); G = 12; m = 4; b = rnorm(G); y = rep(b, each = m) + rnorm(G * m); means = tapply(y, rep(1:G, each = m), mean); centre = mean(means); shrunk = centre + m / (m + 1) * (means - centre); o = order(means)
+sim = rep(shrunk, each = m) + rnorm(G * m)
+d = data.frame(group = rep(match(1:G, o), each = m), y = c(y, sim), what = rep(c("observed data", "data simulated with fixed REs"), each = G * m))
+dm = data.frame(group = match(1:G, o), y = c(means, shrunk), what = rep(c("observed data", "data simulated with fixed REs"), each = G))
+side = function(w) ifelse(w == "observed data", -0.15, 0.15)
+ggplot(d, aes(group + side(what), y, color = what)) + geom_hline(yintercept = centre, linetype = 2) + geom_point(size = 1, alpha = 0.6) +
+  geom_segment(data = dm, aes(x = group + side(what) - 0.14, xend = group + side(what) + 0.14, yend = y), linewidth = 1.3) +
+  scale_color_manual(values = c("observed data" = "black", "data simulated with fixed REs" = "#B2182B"), name = NULL) +
+  scale_x_continuous(breaks = 1:G) + labs(x = "group, sorted by observed mean (lines: group means)", y = "response") + theme_minimal(base_size = 12) + theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+For a linear mixed model with $m$ observations per group, RE variance $\sigma_b^2$ and residual variance $\sigma^2$, the expected ratio of a correct model can be calculated:
+
+$$\text{expected ratio} \approx \frac{\sigma_b^2 + \sigma^2}{\lambda \sigma_b^2 + \sigma^2}, \qquad \lambda = \frac{m \sigma_b^2}{m \sigma_b^2 + \sigma^2}$$
+
+$\lambda$ is the factor by which the group effects are shrunk. With two observations per group and equal variances, the expected ratio is 1.2. It does not depend on the number of groups, but the test becomes more sensitive with more groups, so that large data sets were flagged most often. In the simulations of this report, `r pick("v051", model = "linear", design = "100 groups x 3")` % of the correct linear models with 100 groups of 3 observations were flagged ([#663](https://github.com/florianhartig/DHARMa/issues/663)).
+
+### Two rejected versions: the midpoint (development versions) {#sec-midpoint}
+
+The first correction ("rejected 1" in the figures) changed the point around which the scatter is measured. Around the prediction without REs, the observed data scatter too much. Around the mean of the simulations $m_i$, which contains the shrunk REs, they scatter too little, because the REs were fitted to them. In linear mixed models, both errors cancel exactly in the middle:
+
+$$T = \text{var}(y - c), \qquad c_i = \frac{\hat f_i + m_i}{2}$$
+
+This is simple and solves the problem for linear models. In other distributions, the variance changes with the mean, and a second error remains: if a true group mean is higher than its shrunk estimate, its variance is higher as well. If this relationship is curved, the errors of the single groups do not cancel. Binomial models were therefore flagged as underdispersed, and negative binomial and Gamma models still as overdispersed.
+
+The second version ("rejected 2") therefore subtracted the part of the scatter that belongs to the change of the variance with the mean. It was nearly correct on average for all these distributions. Two problems remained. For rare events in many small groups, it flagged up to 96 % of the correct models as underdispersed (@fig-versions), because its simulated values varied too little. And it had less power than necessary, because the midpoint mixes the scatter within the groups, which the test should measure, with the differences between the groups, which it should not. Neither version was released as the default. In 0.6.0, the midpoint is only used for simulations with fixed REs from a fitted model whose standard errors are not available (@sec-fallback).
+
+### The current test: scatter around the predictions and their standard errors (0.6.0) {#sec-current}
+
+The current test returns to the most obvious point of reference, the prediction of the model for each observation, including the REs. Nothing else should be needed to find out whether the data scatter more than the distribution allows. There is one obstacle: the predictions were fitted to the observed data, but not to the simulated data. They are therefore closer to the observed data than the true means are, and the observed scatter is too small (@fig-steps, second row).
+
+**The idea.** How much is missing is known from linear regression. There, the residual sum of squares is not divided by $n$, but by $n - p$, because $p$ fitted parameters absorb a part of the scatter. This part is equal to the sum of the squared standard errors of the predictions. The same idea works for mixed models, with the standard errors that include the uncertainty of the REs. They are large if a group has few observations, and close to zero if it has many. The test adds them to the observed scatter:
+
+$$\underbrace{\sum_i (y_i - m_i)^2 + \sum_i (1 - k)\, SE_i^2}_{\text{observed data}} \qquad \text{is compared with} \qquad \underbrace{\sum_i (y_i^{(s)} - m_i)^2}_{\text{simulated data}}$$
+
+$m_i$ is the mean of the simulated values (and the observed value) of observation $i$, i.e. the prediction including the REs, and $SE_i$ its standard error. Nothing is added to the simulated data, because they scatter around their true means: $m_i$ *is* the mean from which they were simulated. For the same reason, the test needs no correction if the predictions are the true means. Then, $SE_i = 0$, and observed and simulated data are treated alike.
+
+```{r}
+#| label: fig-idea
+#| fig-height: 3.2
+#| fig-cap: "The idea for one group with three observations (black). The prediction (red line) is fitted to the data and therefore closer to them than the true mean (dashed). The uncertainty of the prediction (red band: ± 1 standard error) says how far the true mean is expected to be away, and is added to the scatter of the observed data. Simulated data (right) scatter around the prediction itself."
+p = data.frame(what = c("observed data", "data simulated from the model"), m = 5.6); p$what = factor(p$what, p$what)
+points = data.frame(what = rep(p$what, each = 3), x = rep(1:3, 2), y = c(4.9, 7.4, 5.9, 3.9, 6.9, 5.1))
+ggplot(points, aes(x, y)) + geom_rect(data = p[1, ], aes(xmin = 0.6, xmax = 3.4, ymin = m - 0.75, ymax = m + 0.75), inherit.aes = FALSE, fill = "#B2182B", alpha = 0.15) +
+  geom_hline(data = p[1, ], aes(yintercept = 5), linetype = 2) + geom_segment(aes(xend = x, y = 5.6, yend = y), color = "grey50") +
+  geom_segment(data = p, aes(x = 0.6, xend = 3.4, y = m, yend = m), color = "#B2182B", linewidth = 1.2, inherit.aes = FALSE) + geom_point(size = 3) + facet_wrap(~what) +
+  geom_text(data = data.frame(what = p$what[1], y = c(5.95, 4.7), label = c("prediction m", "true mean")), aes(3.45, y, label = label, color = label), hjust = 0, size = 3.6, inherit.aes = FALSE) +
+  scale_color_manual(values = c("#B2182B", "black"), guide = "none") + coord_cartesian(xlim = c(0.5, 4.3)) + labs(x = NULL, y = "response") + theme_minimal(base_size = 12) + theme(axis.text.x = element_blank(), panel.grid = element_blank())
+```
+
+**The factor** $1 - k$**.** In many distributions, the variance depends on the mean, $V(\mu) = a + b\mu + k\mu^2$ (@fig-variance-function). If the prediction is uncertain, so is the variance that we expect. Errors in both directions cancel if the variance increases linearly with the mean, as in Poisson models ($k = 0$). If the relationship is curved, they do not, and the average expected variance differs from $V(m_i)$ by $k\, SE_i^2$ (derivation in @sec-details). The user does not have to know these formulas, and the test does not use them. It estimates $b$ and $k$ from the simulations, by a regression of the variance of the simulated values of each observation on their mean. What it does need from the fitted model are the standard errors of the predictions, the link function and the number of trials (@sec-fallback).
+
+```{r}
+#| label: fig-variance-function
+#| fig-height: 3.3
+#| fig-cap: "Why the curvature of the variance function matters. Line: variance V(μ) of a distribution with mean μ. If the true mean is uncertain (red points: two equally plausible values around the prediction m), the average of their variances (red diamond) is equal to V(m) for a straight line, smaller for a concave and larger for a convex line. Black point: V(m). The difference is k SE²."
+f = list("Gaussian: V = σ², k = 0" = function(m) rep(3, length(m)), "Poisson: V = μ, k = 0" = function(m) m, "binomial, K trials:\nV = μ - μ²/K, k = -1/K" = function(m) m - m^2 / 10,
+  "negative binomial (nbinom2):\nV = μ + μ²/θ, k = 1/θ" = function(m) m + m^2 / 3, "Gamma: V = φμ², k = φ" = function(m) 0.5 * m^2)
+mu = seq(0, 10, 0.1); mid = 5; se = 3
+lines = do.call(rbind, lapply(names(f), function(i) data.frame(name = i, mu = mu, V = f[[i]](mu)))); ends = do.call(rbind, lapply(names(f), function(i) data.frame(name = i, mu = mid + c(-se, se), V = f[[i]](mid + c(-se, se)))))
+average = aggregate(V ~ name, ends, mean); average$mu = mid; average$at = sapply(average$name, function(i) f[[i]](mid))
+for (d in c("lines", "ends", "average")) assign(d, transform(get(d), name = factor(name, names(f))))
+ggplot(lines, aes(mu, V)) + geom_line(linewidth = 0.8) + geom_line(data = ends, color = "#B2182B", linetype = 2) + geom_point(data = ends, color = "#B2182B", size = 2) +
+  geom_point(data = average, aes(y = at), size = 2.5) + geom_point(data = average, color = "#B2182B", size = 3.2, shape = 18) + facet_wrap(~name, nrow = 1, scales = "free_y") + expand_limits(y = 0) +
+  scale_x_continuous(breaks = mid, labels = "m") + labs(x = "mean μ", y = "variance V(μ)") + theme_minimal(base_size = 11) + theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.line = element_line(color = "grey70"))
+```
+
+@fig-steps shows that this works. All models in this figure are correct, so that the difference between observed and simulated scatter should be 0. Around the prediction without REs, it is positive, around the prediction with REs negative. With the standard errors, it is close to 0.
+
+```{r}
+#| label: fig-steps
+#| fig-height: 3
+#| fig-cap: "How the correction works: mean difference between observed and simulated scatter for correct mixed models with 500 groups of 3 observations (true fixed effects and RE variance, REs predicted from the data). 0: no difference, as it should be."
+centre = read.csv("dispersionTests_centre.csv")
+steps = c(without = "around the prediction without REs (0.5.1)", with = "around the prediction with REs", se = "the same, plus squared standard errors (0.6.0)")
+d = subset(centre, data == "correct" & REs == "predicted" & groups == 500 & size == 3 & test %in% names(steps)); d$step = factor(steps[d$test], rev(steps)); d$model = factor(d$model, unique(d$model))
+ggplot(d, aes(difference, step, fill = step)) + geom_vline(xintercept = 0) + geom_col(width = 0.65) + geom_text(aes(label = sprintf("%+.1f %%", difference), hjust = ifelse(difference < 0, 1.1, -0.1)), size = 3.3) +
+  facet_wrap(~model) + scale_fill_manual(values = c("black", "#2166AC", "#B2182B"), guide = "none") + scale_x_continuous(expand = expansion(mult = 0.6)) +
+  labs(x = "difference between observed and simulated scatter (%)", y = NULL) + theme_minimal(base_size = 11) + theme(panel.grid.major.y = element_blank())
+```
+
+**Less noise, more power.** The sum of squares also varies for a reason that has nothing to do with dispersion: if the simulated values are by chance larger than expected, they usually scatter more as well. The linear term $L = \sum_i V'(m_i)(y_i - m_i)$ measures this. It is 0 on average for the simulations, so that subtracting a multiple of it does not change what the test measures, but removes noise. The complete statistic is
+
+$$T = \sum_i (y_i - m_i)^2 - \lambda L \;\; \Big[ + \sum_i (1 - k + 2k\lambda)\, SE_i^2 \;\text{ for the observed data} \Big]$$
+
+$\lambda$ is the slope of a regression of the sum of squares on $L$ over all simulations, i.e. the value that removes most of the noise. It is about 1 for the distributions in @fig-variance-function with $V' \ne 0$, and close to 0 for zero-inflated models, for which $L$ contains no useful information.
+
+**Ratio and p-value.** The p-value counts how many simulated $T^{(s)}$ are at least as extreme as the observed $T$ (@sec-ideas). The reported ratio is
+
+$$\text{ratio} = 1 + \frac{T - \text{mean of all } T^{(s)}}{\text{mean of all simulated sums of squares}}$$
+
+**Models without REs** are tested in the same way. For a linear regression, adding the standard errors is equivalent to dividing by $n - p$. The ratio is then always close to 1, also for wrong models, because the residual variance is estimated from the same data. The same holds, less strictly, for other models that estimate a dispersion parameter. The standard errors also solve an old problem of GLMs with many predictors: earlier versions flagged 20 % of the correct binomial GLMs with 16 predictors and 100 observations as underdispersed (@fig-versions).
+
+### Should a test be corrected for the fit? {#sec-reference}
+
+The previous sections are mainly a history of the point around which the scatter is measured. To separate the effect of this choice from errors of the fit, @fig-centre uses models whose fixed effects and RE variance are set to their true values. In the left part, the REs are also the true ones. In the right part, they are predicted from the data, as in every fitted model.
+
+```{r}
+#| label: fig-centre
+#| fig-height: 5.6
+#| fig-cap: "Percentage of correct models that are flagged, with true fixed effects and RE variance (200 data sets each, random intercept with standard deviation 0.7; all variants calculated from their formulas). Red: flagged as overdispersed, blue: as underdispersed."
+ref = c(newREs = "around f,\nnew REs\n(0.2.0)", without = "around f,\nfixed REs\n(0.5.1)", with = "around m,\nfixed REs", middle = "midpoint\n(rejected 1)", corrected = "midpoint +\nvariance\n(rejected 2)", se = "around m\n+ SE²\n(0.6.0)")
+d = subset(centre, data == "correct"); d$test = factor(ref[d$test], ref); d$REs = factor(ifelse(d$REs == "true", "true REs", "REs predicted from the data"), c("true REs", "REs predicted from the data"))
+d$row = paste0(d$model, ", ", d$groups, " x ", d$size); d$row = factor(d$row, rev(unique(d$row))); d$fill = d$over - d$under
+ggplot(d, aes(test, row, fill = fill)) + geom_tile(color = "grey80") + geom_text(aes(label = round(over + under), color = abs(fill) > 60), size = 3.2) + facet_wrap(~REs) +
+  scale_color_manual(values = c("black", "white"), guide = "none") + scale_fill_gradientn(colours = c("#2166AC", "white", "#B2182B"), limits = c(-100, 100), breaks = c(-95, 0, 95), labels = c("100 (under)", "0", "100 (over)"), name = "% flagged  ") +
+  labs(x = NULL, y = NULL) + theme_minimal(base_size = 11) + theme(panel.grid = element_blank(), legend.position = "bottom", legend.key.width = unit(1.5, "cm"))
+```
+
+The left part shows that every version of the test is correct if all parameters including the REs are correct. All larger deviations come from the prediction of the REs, and their direction depends only on the point of reference: too much scatter around the prediction without REs, too little around the prediction with REs. Neither of them says anything about the distribution that the model assumes, which is what a dispersion test should check.
+
+This leads to the question whether a test should be corrected for a known property of the fit at all. We use the following rule.
+
+- **With the true parameters, including the true REs, a test must be neutral.** Otherwise, the test itself is wrong and has to be changed. All variants in the left part fulfil this.
+- **If it reacts to estimated parameters, the question is what the test is meant to show.** The dispersion test asks whether the data vary as much as the distribution allows. That fitted predictions are close to the data they were fitted to is not a violation of this assumption. It occurs in every model, and a test that does not account for it measures the number of groups instead of the dispersion. Linear regression follows the same logic with $n - p$.
+- **A test that reacts to predictions that are really wrong is not corrected, but explained.** If a fit is so inaccurate that the predictions are far from the true means, the data do scatter more around them, and the test may show it. `testUniformity()` and `testQuantiles()` ask whether the residuals are uniform. With many small groups, they are not, and version 0.6.0 displays a message in this case ([#707](https://github.com/florianhartig/DHARMa/issues/707)).
+
+In this report, *false positives* are therefore all significant results for data that were simulated from the fitted type of model. Whether they are errors of the test or show a problem of the fit is discussed where it matters.
+
+### Objects without a fitted model: createDHARMa() {#sec-fallback}
+
+`createDHARMa()` imports simulations from any software. It knows the observed data, the simulations and the fitted values, but not the model. The variance function would not be a problem, because it is estimated from the simulations. But the standard errors (and the link function and the number of trials) are missing, and they cannot be derived from the simulations. For these objects, `testDispersion()` therefore still uses the formula in @sec-ideas, i.e. the test of version 0.5.1. The same holds for simulations with new REs and for Bayesian models, whose simulations already use draws from the posterior.
+
+```{r}
+#| label: fig-create
+#| fig-height: 4.4
+#| fig-cap: "Default test for the same Poisson models and data, after simulateResiduals() (black) and after createDHARMa() (red), 300 data sets each (GLMs: 100 observations; mixed models: random intercept with SD 0.7; overdispersion: additional noise with SD 0.3 on the link scale). f: predictions without REs, m: predictions with REs. Dotted line: 5 %."
+create = read.csv("dispersionTests_createDHARMa.csv")
+how = c(model = "simulateResiduals()", glm = "createDHARMa()", new = "createDHARMa(), new REs, f", fixedWithout = "createDHARMa(), fixed REs, f", fixedWith = "createDHARMa(), fixed REs, m")
+create$how = factor(how[create$test], rev(how)); create$design = factor(create$design, unique(create$design))
+d = rbind(cbind(subset(create, data == "correct"), panel = "correct models:\n% flagged"), cbind(subset(create, data != "correct"), panel = "overdispersed data:\n% found"))
+d$value = ifelse(d$data == "correct", d$over + d$under, d$over)
+getCreate = function(t, des, dat, v) round(create[create$test == t & create$design == des & create$data == dat, v])
+ggplot(d, aes(value, how, color = test == "model")) + geom_vline(xintercept = 5, linetype = 3) + geom_segment(aes(x = 0, xend = value, yend = how), linewidth = 0.8) + geom_point(size = 2.5) +
+  geom_text(aes(x = value + 5, label = ifelse(data == "correct" & value > 5, paste(round(value), ifelse(over > under, "over", "under")), round(value))), hjust = 0, size = 3.2, color = "black") + facet_grid(design ~ panel, scales = "free_y", space = "free_y") + scale_color_manual(values = c("#B2182B", "black"), guide = "none") +
+  scale_x_continuous(limits = c(0, 135), breaks = c(0, 50, 100)) + labs(x = NULL, y = NULL) + theme_minimal(base_size = 11) + theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(), strip.text.y = element_text(angle = 0, hjust = 0))
+```
+
+@fig-create shows the consequences. For GLMs with few predictors, false positives are similar, but the test finds less (`r getCreate("glm", "GLM, 2 predictors", "overdispersed", "over")` instead of `r getCreate("model", "GLM, 2 predictors", "overdispersed", "over")` %), because the noise is not removed and the fitted parameters are not counted. With many predictors, the test loses nearly all power and flags `r getCreate("glm", "GLM, 16 predictors", "correct", "under")` % of the correct models as underdispersed.
+
+For mixed models, no combination is as good as the test with the fitted model. Simulations with new REs, which the help recommends, give few false positives, but hardly any power. With fixed REs and predictions without REs, correct models are flagged as overdispersed if there are many groups (`r getCreate("fixedWithout", "100 groups x 3", "correct", "over")` % with 100 and `r getCreate("fixedWithout", "300 groups x 3", "correct", "over")` % with 300 groups here, 74 % with 1000 groups in @fig-versions). With predictions that include the REs, nearly all correct models are flagged as underdispersed. With fixed REs, the same has to be expected if no fitted values are given, because the mean of the simulations is then used instead. All this concerns REs from a point estimate. For simulations from posterior draws of the REs, the help recommends the predictions without REs. If the package is supported, `simulateResiduals()` should be preferred.
+
+If a model is supported, but its standard errors are not available (some model classes and families, or `recalculateResiduals()` with other functions than sum or mean), and the simulations use fixed REs, the scatter is measured around the midpoint (@sec-midpoint). This removes most of the bias, but correct models can still be flagged (e.g. `gaulss` models in mgcv).
+
+## How reliable are the tests? {#sec-comparison}
+
+All variants were applied to the same simulated data: seven types of models and four designs, `r nData` data sets each. One design has no REs, the others a random intercept with standard deviation 0.7 on the link scale. "Poisson, rare" has a mean of about 0.1. All models were fitted with glmmTMB. The earlier variants were recalculated from their formulas, which give the same results as the old versions of the package (`dispersionTests_oldVersions.R`). A good test flags about 5 % of the correct models or fewer, and as many as possible of the others. With `r nData` data sets, results between about 2 and 8 % are compatible with 5 %.
+
+### Correct models: false positives {#sec-false}
+
+```{r}
+#| label: fig-pearson
+#| fig-cap: "Pearson family: percentage of correct models that are flagged (p ≤ 0.05). Red: flagged as overdispersed, blue: as underdispersed. Partial refits do not exist for models without REs."
+heat("correct", pearson)
+```
+
+The two-sided chi2 test flags most correct mixed models (@fig-pearson). Because it underestimates how closely the REs follow the data, the error is always in the direction of underdispersion, and the one-sided test for overdispersion avoids it. Without REs, it is reliable, except for rare events and for Gamma models in glmmTMB, whose Pearson residuals are not divided by the estimated dispersion parameter. Full refits solve the problem if the data are simulated with new REs. With fixed REs, the default since 0.5.0, two exceptions appear, 0/1 data and negative binomial models. Partial refits have no such exception.
+
+```{r}
+#| label: fig-variance
+#| fig-cap: "Variance family: percentage of correct models that are flagged, from the oldest to the current variant. Colours as in the previous figure. In these simulations, 0.5.1 differs from 0.5.0 only for binomial models with several trials; it also corrected the predictions of gam() models (@sec-v020)."
+heat("correct", variance)
+```
+
+In the variance family (@fig-variance), each step from left to right solved a problem of the previous one and added another one, until the current version. The IQR and the variance with new REs give few false positives. Fixed REs introduce them for linear and binomial models with few observations per group. The midpoint removes these, but flags 0/1 data instead. The current test flags `r pick("default", f = max)` % or less of the correct mixed models in this comparison. These designs have at most 100 groups. With more groups, the differences are much larger (@fig-versions).
+
+### Overdispersed and underdispersed data: power and run time {#sec-power}
+
+In overdispersed data, additional noise was added to each observation on the link scale. Underdispersed data are more regular than the model expects. Linear models and 0/1 data are missing in the first case: in linear models, additional noise cannot be distinguished from the residual variance, and in 0/1 data, it has no effect on the variance.
+
+```{r}
+#| label: fig-over
+#| fig-cap: "Percentage of overdispersed data sets that are flagged as overdispersed. High values only count if the same variant gives few false positives for correct models."
+#| fig-height: 5.4
+both = c(PearsonGreater = "chi2,\none-sided", refit = "full\nrefits", partialRefit = "partial\nrefits", iqr = "IQR\n(0.1.4)", v020 = "new REs\n(0.2.0)", v051 = "fixed REs\n(0.5.1)", default = "current\n(0.6.0)")
+heat("overdispersed", both, "over")
+```
+
+```{r}
+#| label: fig-under
+#| fig-height: 3.6
+#| fig-cap: "Percentage of underdispersed data sets that are flagged as underdispersed. Such data were simulated only for Poisson and binomial models."
+heat("underdispersed", both[-1], "under")
+```
+
+Three results are important. First, new REs cost most of the power of the variance tests in mixed models: for Poisson data with 100 groups of 10 observations, the share of detected data sets increases from `r pick("v020", "overdispersed", "Poisson", "100 groups x 10", "over")` to `r pick("v051", "overdispersed", "Poisson", "100 groups x 10", "over")` % with fixed REs. Second, the current test finds more than its predecessors in small groups: `r pick("default", "overdispersed", "Poisson", "100 groups x 3", "over")` instead of `r pick("v051", "overdispersed", "Poisson", "100 groups x 3", "over")` % for Poisson data with 100 groups of 3 observations. Third, version 0.5.1 could hardly find underdispersion in Poisson mixed models and in small groups, because its tendency towards overdispersion hid it (`r pick("v051", "underdispersed", "Poisson", value = "under")` % of the underdispersed Poisson data sets on average). The current test finds `r pick("default", "underdispersed", "Poisson", value = "under")` %.
+
+In mixed models, the current test and the partial refits now have similar power, except for underdispersion in small Poisson data sets, which the refits find more often (99 instead of 72 % with 20 groups of 5 observations). The refits find more for negative binomial and Gamma models with 10 observations per group, because Pearson residuals give all observations a similar weight, whereas in the variance tests, a few observations with large expected values dominate. The current test finds more for rare events. For negative binomial and Gamma data with few observations per group, no test has much power, because a model with a larger dispersion parameter can describe the additional noise.
+
+@fig-path summarises the previous figures for mixed models. A perfect test would be in the upper left corner, left of the dotted line.
+
+```{r}
+#| label: fig-path
+#| fig-height: 5
+#| fig-cap: "False positives and power for mixed models, averaged over the three designs with REs and the five types of models with overdispersed data. Dotted line: 5 % false positives. The arrows follow the default test through the versions of DHARMa. The two-sided chi2 test is not shown, because it flags most correct models."
+noisy = subset(res, data == "overdispersed" & design %in% mixed); ok = subset(res, data == "correct" & design %in% mixed & model %in% unique(noisy$model))
+short = c(PearsonChisq = "chi2, two-sided", PearsonGreater = "chi2, one-sided", refitUncond = "full refits, new REs", refit = "full refits, fixed REs", partialRefit = "partial refits", iqr = "IQR (0.1.4)", v020 = "new REs (0.2.0)", v050 = "fixed REs (0.5.0)", v051 = "fixed REs, trials fix (0.5.1)", midpoint = "midpoint (rejected 1)", default = "current (0.6.0)")
+p = data.frame(test = names(short), x = tapply(ok$flagged, ok$test, mean)[names(short)], y = tapply(noisy$over, noisy$test, mean)[names(short)])
+p = p[p$test != "PearsonChisq", ]; p$family = ifelse(p$test %in% names(pearson), "Pearson residuals", "variance of raw residuals")
+path = p[match(names(variance), p$test), ]; n = nrow(path)
+ggplot(p, aes(x, y, color = family)) + geom_vline(xintercept = 5, linetype = 3) +
+  geom_segment(data = cbind(path[-n, ], x2 = path$x[-1], y2 = path$y[-1]), aes(xend = x2, yend = y2), arrow = arrow(length = unit(2.5, "mm")), alpha = 0.5) +
+  geom_point(size = 2.5) + ggrepel::geom_text_repel(aes(label = short[test]), size = 3.4, seed = 1, show.legend = FALSE, box.padding = 0.5, max.overlaps = Inf) +
+  scale_color_manual(values = c("grey30", "#B2182B"), name = NULL) + labs(x = "% of correct models flagged", y = "% of overdispersed data sets found") +
+  theme_minimal(base_size = 12) + theme(legend.position = "top")
+```
+
+The path of the default test shows the history in one picture. The first versions are on the left, with few false positives, but low power. Fixed REs moved the test upwards and to the right. The current test is back on the left and on average more powerful than all earlier versions. Only for negative binomial and Gamma models with 3 observations per group did version 0.5.1 find more, but it also flagged more correct models.
+
+```{r}
+time = with(res[res$design %in% mixed, ], tapply(seconds, list(test, design), mean)); seconds = function(test) paste(round(range(time[test, ])), collapse = " to ")
+```
+
+The default test and the chi2 test take less than 0.05 seconds in all designs, without the simulations, which are needed for the residuals anyway. With 100 simulations, the partial refits take `r seconds("partialRefit")` seconds for the mixed models and the full refits `r seconds("refit")` seconds (means per design, Mac mini M5 Pro, one core). For very large models, the standard errors need more time: with 100 000 observations and 10 000 groups, the default test takes about 9 seconds ([663.md](../DHARMaIssues/663.md)).
+
+### The default test for a wide range of models {#sec-versions}
+
+The comparison above uses one package and at most 100 groups. @fig-versions shows version 0.5.1, the two rejected versions and the current one for other packages, distributions and larger data sets, with the real implementation of each version.
+
+```{r}
+#| label: fig-versions
+#| fig-height: 7.5
+#| fig-cap: "Percentage of data sets flagged by the versions of the default test, 500 data sets each. Left: all significant results for correct models, to the right of 0 if most of them indicate overdispersion, to the left if underdispersion; middle and right: overdispersed and underdispersed data that were flagged as such (not simulated for all models). Dotted lines: 5 %. Groups x observations per group; SD of the REs 0.7; number in brackets: size parameter of nbinom2, shape of Gamma models. Rejected 1: midpoint, rejected 2: midpoint with variance function."
+files = c("0.5.1" = "v0.5.1", "rejected 1" = "master", "rejected 2" = "branch", "0.6.0" = "new")
+versions = lapply(files, function(f) read.csv(paste0("../DHARMaIssues/663_standardError_", f, ".csv")))
+label = c(GLM_n60_9predictors = "Poisson GLM, 60 obs., 9 predictors", GLMbin_n100_16pred = "binomial GLM, 5 trials, 100 obs., 16 predictors", GAM_smooths = "Poisson GAM, 200 obs., 3 smooths", lme4 = "Poisson, lme4, 100 x 4", pois_100x3 = "Poisson, 100 x 3",
+  pois_1000x3 = "Poisson, 1000 x 3", pois_crossed = "Poisson, crossed REs", pois_rare_1000x2 = "Poisson, rare, 1000 x 2", pois_rare_300x5 = "Poisson, rare, 300 x 5", bin1_100x10 = "0/1 data, 100 x 10", bin2_1000x2 = "binomial, 2 trials, 1000 x 2", bin2_rare_1000x2 = "binomial, 2 trials, rare, 1000 x 2",
+  bin10_200x3 = "binomial, 10 trials, 200 x 3", gauss_100x3 = "linear, 100 x 3", nbinom1_200x4 = "nbinom1, 200 x 4", nbinom2_1000x3 = "nbinom2 (2), 1000 x 3", nbinom2_3000x5 = "nbinom2 (2), 3000 x 5", nbinom2_strong_300x3 = "nbinom2 (0.3), 300 x 3", Gamma_1000x3 = "Gamma (2), 1000 x 3", Gamma_strong_500x3 = "Gamma (0.5), 500 x 3", lognormal_200x3 = "lognormal, 200 x 3", ziPois_100x5 = "zero-inflated Poisson, 100 x 5", ziRE_200x5 = "REs in zero-inflation part, 200 x 5", ziRE_500x4 = "REs in zero-inflation part, 500 x 4", Gamma_lme4_200x5 = "Gamma (2), lme4, 200 x 5")
+new = versions[["0.6.0"]]
+d = do.call(rbind, lapply(names(files), function(v) cbind(versions[[v]], version = v))); d = d[d$name %in% names(label), ]
+kinds = c("correct models (left: under, right: over)", "overdispersed data", "underdispersed data"); d$kind = factor(ifelse(d$noise == 0, kinds[1], ifelse(d$noise > 0, kinds[2], kinds[3])), kinds)
+d$value = ifelse(d$noise == 0, (d$over + d$under) * ifelse(d$under > d$over, -1, 1), ifelse(d$noise > 0, d$over, d$under)); d$version = factor(d$version, names(files))
+d$model = factor(label[d$name], rev(label))
+range = merge(subset(d, version == "0.5.1"), subset(d, version == "0.6.0"), by = c("model", "kind", "noise"))
+limits = data.frame(kind = factor(kinds[c(1, 1, 2, 3)], kinds), x = c(-5, 5, 5, 5))
+ggplot(d, aes(value, model)) + geom_vline(data = limits, aes(xintercept = x), linetype = 3) + geom_segment(data = range, aes(x = value.x, xend = value.y, yend = model), color = "grey75", linewidth = 0.8) +
+  geom_point(aes(color = version, shape = version, size = version)) + facet_grid(~kind, scales = "free_x", space = "free_x") + scale_x_continuous(breaks = seq(-100, 100, 50), labels = abs) + scale_color_manual(values = c("#B2182B", "#8C8C8C", "#8C8C8C", "black"), name = NULL) +
+  scale_shape_manual(values = c(16, 2, 4, 16), name = NULL) + scale_size_manual(values = c(2.6, 1.6, 1.6, 2.6), name = NULL) + labs(x = "% of data sets flagged", y = NULL) +
+  theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "top", panel.spacing = unit(5, "mm"))
+summary = sapply(versions, function(v) c(flagged = mean((v$over + v$under)[v$noise == 0]), many = sum((v$over + v$under)[v$noise == 0] > 10), power = mean(v$over[v$noise > 0])))
+nCorrect = sum(new$noise == 0)
+```
+
+Over all `r nCorrect` types of correct models that we simulated (@fig-versions shows `r sum(new$noise == 0 & new$name %in% names(label))` of them), version 0.5.1 flagged `r round(summary["flagged", 1])` % of the data sets, and the current test `r round(summary["flagged", 4])` %. The number of types with more than 10 % decreased from `r summary["many", 1]` to `r summary["many", 4]`. At the same time, the current test finds more overdispersed data sets (`r round(summary["power", 4])` instead of `r round(summary["power", 1])` %), although a part of the earlier detections were only the tendency to flag every model. In @fig-versions, version 0.5.1 found more overdispersed data sets for `nbinom2`, for binomial data with 10 trials and for rare events, but it also flagged 44 to 97 % of the correct models there. Only for `nbinom1` did it find more with few false positives.
+
+### What can still go wrong {#sec-rare}
+
+If nearly all observations are 0, two observations per group say hardly anything about the group. This was the most difficult case for all versions. @fig-rare compares the current test with two earlier versions, with *drawn REs*, sampled for each simulation from their distribution given the data, and with a one-sided version of rejected 2 that only looks for *overdispersion*.
+
+```{r}
+#| label: fig-rare
+#| fig-height: 3.2
+#| fig-cap: "Rare events: percentage of correct models that are flagged (open circles) and of overdispersed data sets that are found (filled), for fitted models, 200 data sets each. A good test has the open circle left of the dotted line (5 %) and the filled one far to the right. Groups x observations per group; K: number of trials; rejected 2: midpoint with variance function. All variants are calculated from their formulas; for 0.6.0, a simplified version is used (known variance function, λ = 1, uncertainty of the REs only)."
+rare = subset(read.csv("dispersionTests_rare.csv"), grepl("rare", name)); tests = c(v051 = "0.5.1", current = "rejected 2", drawn = "drawn REs", greater = "rejected 2,\nonly over", se = "0.6.0")
+rare = rare[rare$test %in% names(tests), ]; rare$flagged = rare$over + rare$under
+rare$row = paste0(ifelse(rare$fam == "pois", "Poisson", paste0("binomial, K = ", rare$K)), ", ", rare$G, " x ", rare$m); rare$test = factor(tests[rare$test], tests)
+fitted = merge(subset(rare, how == "fit" & data == "correct"), subset(rare, how == "fit" & data == "over"), by = c("row", "test", "m"), suffixes = c("", ".over"))
+fitted$row = factor(sub(", (?=[0-9]+ x)", "\n", fitted$row, perl = TRUE), c("Poisson\n300 x 5", "binomial, K = 10\n300 x 3", "Poisson\n1000 x 2", "binomial, K = 2\n1000 x 2", "Poisson\n200 x 2")); fitted$test = factor(fitted$test, rev(tests))
+ggplot(fitted, aes(y = test)) + geom_vline(xintercept = 5, linetype = 3) + geom_segment(aes(x = flagged, xend = over.over, yend = test), color = "grey75", linewidth = 0.8) +
+  geom_point(aes(over.over, shape = "overdispersed data found"), size = 2) + geom_point(aes(flagged, shape = "correct models flagged"), size = 3.2) + facet_wrap(~row, nrow = 1) +
+  scale_shape_manual(values = c("correct models flagged" = 1, "overdispersed data found" = 16), name = NULL) + scale_x_continuous(limits = c(0, 100), breaks = c(0, 50, 100)) +
+  labs(x = "% of data sets", y = NULL) + theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "top", panel.spacing = unit(4, "mm"))
+powerSmall = range(subset(fitted, m == 2 & test == "0.6.0")$over.over); falseTrue = round(range(subset(rare, how == "true" & data == "correct" & test == "0.6.0")$flagged))
+```
+
+Drawn REs and the one-sided version of rejected 2 flag fewer correct models than the current test. But drawn REs lose nearly all power, and the one-sided test needs a special rule for rare events and cannot find underdispersion. The current test needs no such rule and keeps more power than drawn REs, but with two observations per group, it finds only `r round(powerSmall[1])` to `r round(powerSmall[2])` % of the overdispersed data sets.
+
+The remaining false positives have two causes. First, glmmTMB and lme4 use the Laplace approximation, which overestimates the RE variance for such data. In binomial models with 2 trials and 1000 groups of 2 observations, the median of the estimated standard deviation was 0.97 instead of 0.7, and 37 % of the correct models were flagged. With a more accurate fit of the same data (`lme4::glmer(..., nAGQ = 25)`), the median was 0.70, and 5 % were flagged ([663_accurateFit.R](../DHARMaIssues/663_accurateFit.R)). Second, the standard errors correct the mean of the statistic, but not its variation: the simulations treat the predicted REs as known. Therefore, `r falseTrue[1]` to `r falseTrue[2]` % of the models in @fig-rare are flagged even with the true fixed effects and RE variance.
+
+Other cases remain, all with many small groups:
+
+- **Negative binomial models with moderate dispersion** and thousands of groups: about 10 % are flagged (@fig-versions).
+- **Very strong dispersion** (negative binomial models with a size parameter of 0.3, Gamma models with a shape of 0.5): 14 to 22 % are flagged as underdispersed and 5 to 8 % as overdispersed. A more accurate fit does not help here. The data contain so little information about each group that the standard errors describe its uncertainty only roughly.
+- **Lognormal models** in glmmTMB with strong dispersion: 41 % are flagged as overdispersed. The predictions are far from the true means in these data, so that the data really scatter more around them than they should.
+- **REs in the zero-inflation part** of a model: 10 to 19 % are flagged as underdispersed.
+- **Gamma models in lme4**: 13 % are flagged as underdispersed with log link, because lme4 overestimates the dispersion parameter. With inverse or identity link, most are flagged.
+
+Version 0.6.0 displays a message in most of these cases, but not for overdispersion in negative binomial and Gamma models, for REs in the zero-inflation part and for grouped residuals.
+
+The opposite problem are models that estimate a dispersion parameter, e.g. linear, beta or beta-binomial models. The parameter adapts to the data, so that the ratio is usually close to 1, also for wrong models. For such models, `testUniformity()` and `testQuantiles()` can show whether the distribution or its variance is wrong.
+
+## Why these variants, and what we learned {#sec-why}
+
+The default test has to be fast, because it is part of every residual plot, and it has to work for all models that can be simulated. Only the variance family fulfils both conditions, because it needs neither refits nor Pearson residuals. Within this family, only the scatter around the predictions with REs and their standard errors has both power and few false positives in mixed models; where the standard errors are not available, the test uses simpler versions (@sec-fallback). The other three tests are kept as independent checks with different weaknesses (@tbl-glance).
+
+For future changes of the tests, we draw the following conclusions:
+
+1. *The point of reference decides the result.* Observed and simulated data must be treated alike. If one of them contains information about the groups that the other does not contain, the test reacts to this difference (glmmTMB until 0.2.6, mgcv until 0.5.0, all mixed models in 0.5.0 and 0.5.1).
+2. *More power can be a false positive.* The simulations were changed to fixed REs in 0.5.0 to gain power. A part of the gain was the tendency to flag every mixed model, whether it was correct or not. Power is only meaningful together with the false positives of the same test for the same design.
+3. *False positives grow with the number of groups, not with the size of the ratio.* They are not visible in small examples. New variants must therefore be tested with many small groups.
+4. *A solution for linear models is not a solution for all models.* The midpoint is exact for linear models, and its error for binomial models was found only when other distributions, numbers of trials and groups were tested systematically.
+5. *An average that is correct is not enough.* The simulated values of the second rejected version varied too little for rare events, which gives false positives, and too much for common counts, which costs power. The current test is also corrected only on average. It is therefore conservative for some models and too sensitive if the data contain very little information.
+6. *Test the test separately from the fit.* With the true parameters, a test must be neutral. If it is not, the test has to be changed. If it reacts only to estimated parameters, the same data should be fitted with a more accurate method. For rare events, this showed that most of the remaining false positives of binomial models come from the overestimated RE variance, and a smaller part from the test.
+7. *Look for the textbook case.* The current test is the $n - p$ of linear regression, generalised to random effects and other distributions. Starting from this case would have avoided the two rejected versions.
+8. *Test every package with real code.* The same formula can fail for reasons that have nothing to do with statistics. One package sorts the data by group, another one includes the dispersion parameter in its weights, and in truncated models, the inverse link function does not give the mean of the response. Such errors only become visible if the same data are fitted with several packages, and if every supported type of model is simulated, also with unsorted groups and small means.
+
+## Technical details and scripts {#sec-details}
+
+**Why adding the standard errors (@sec-current) is correct.** Given the data, the true mean $\mu$ of an observation is uncertain, with mean $m$ and variance $SE^2$. What the test should measure is the excess of the scatter around the true mean over the variance that belongs to this mean, $(y - \mu)^2 - V(\mu)$. Averaged over the plausible values of $\mu$, the two terms are $(y - m)^2 + SE^2$ and $V(m) + k\,SE^2$. For simulated data, whose true mean is $m$, the same excess is $(y^{(s)} - m)^2 - V(m)$. $V(m)$ is the same in both and cancels. In the same way, $\lambda V'(\mu)(y - \mu)$ has the average $\lambda\,(V'(m)(y - m) - 2k\,SE^2)$.
+
+**Calculation of the standard errors.** They are calculated from the covariance matrices of the fitted models, for the linear predictor and with the variance parameters held at their estimates (`getLinearPredictor()` in the package). For truncated models, the mean of the truncated distribution is used. For lme4 models with one RE term, the result is the same as `predict(se.fit = TRUE)`; for glmmTMB, this function is too slow for large data, and the sparse Hessian matrix of the REs is used instead. The variance is transferred to the scale of the response by integration over a normal distribution (except for inverse links, which have no finite mean then). A linear approximation is too small for rare events: it gives about half of the correct value.
+
+**Limit of the standard errors.** $SE_i^2$ cannot be larger than the simulated variance of the observation. This would be the value if nothing but the observation itself contained information about its mean. Without this limit, groups that contain only zeros can have extremely large values (up to $10^8$ in zero-inflated models).
+
+**Grouped residuals.** After `recalculateResiduals()`, the predictions of a group are added up, and their standard error is calculated from the joint covariance matrix, because the errors of observations with the same RE are correlated.
+
+**Estimation of the variance function.** For binomial and beta-binomial data with $K_i$ trials, the terms $K_i\mu$ and $\mu^2/K_i$ are added to the regression. If the means of the observations differ by no more than the simulation error, $V'$ and $k$ are set to 0.
+
+**0/1 data.** For a single 0/1 observation, the mean determines the variance, so that the data contain no information about dispersion. The statistic of the current test then is (nearly) the same for all possible data, and the ratio is always close to 1.
+
+**Pearson residuals with a dispersion parameter.** Some packages do not divide by the estimated dispersion parameter, e.g. for linear and Gamma models in glmmTMB. This has no influence on the tests with refits, because observed and simulated data are affected alike, but makes the chi2 test meaningless for these models. For the linear models in @fig-pearson, it only works because the true residual variance is 1.
+
+**Scripts and further results**
+
+- `dispersionTests_centre.R`: points of reference (@sec-reference); `dispersionTests_rare.R`: rare events (@sec-rare); `dispersionTests_createDHARMa.R`: objects without a fitted model (@sec-fallback); results in the csv files with the same names.
+- `dispersionTests.R`: simulations of @sec-comparison, results in `dispersionTests_results.csv`; `dispersionTests_oldVersions.R`: comparison with the old versions of the package.
+- [663.md](../DHARMaIssues/663.md): development of the current test and the rejected alternatives; `663_standardError.R`: simulations of @sec-versions; [707_message.md](../DHARMaIssues/707_message.md): message for models with many REs.
+- Leite, Rettelbach & Hartig (2025), <https://doi.org/10.32942/X23M14>: comparison of the chi2 test, full refits and the default test for Poisson and binomial models, with versions before 0.6.0.
+- Release dates: [CRAN archive](https://cran.r-project.org/src/contrib/Archive/DHARMa/).

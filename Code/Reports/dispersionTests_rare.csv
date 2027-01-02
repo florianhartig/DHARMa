@@ -1,0 +1,369 @@
+"name","fam","G","m","b0","K","th","noise","how","data","test","over","under","events"
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","current",10.5,5.5,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","current",8,6.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","current",6.5,12,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","current",4.5,3.5,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","current",4.5,3.5,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","current",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","current",0,1,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","current",10,7,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","current",0,94.5,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","current",2,14.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","current",0,44,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","current",0,29,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","current",0.5,2,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","current",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","current",0,0.5,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","current",10,2,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","current",99.5,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","current",96,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","current",65.5,2.5,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","current",84.5,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","current",99.5,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","current",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","current",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","current",98,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","current",2,2.5,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","current",73.5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","current",1,5,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","current",22.5,0.5,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","current",95.5,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","current",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","current",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","current",51.5,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","current",0,100,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","current",0,100,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","current",0,87,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","current",0,43,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","current",0,87,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","current",0,94.5,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","current",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","current",0,100,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","current",0,99.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","current",0,44.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","current",0,99,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","current",0,99.5,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","current",0,94.5,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","current",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","se",8.5,4.5,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","se",6,4,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","se",5.5,10.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","se",3.5,4.5,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","se",2.5,1,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","se",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","se",0,3,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","se",4,11.5,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","se",0.5,23.5,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","se",4,8.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","se",0.5,9,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","se",0,38.5,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","se",1,3,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","se",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","se",0,3,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","se",4.5,10.5,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","se",99,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","se",96,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","se",66,1,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","se",83.5,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","se",99.5,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","se",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","se",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","se",99.5,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","se",39.5,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","se",82.5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","se",6,0.5,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","se",12.5,1,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","se",95.5,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","se",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","se",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","se",39,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","se",0,100,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","se",0,99.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","se",0,78.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","se",0,5,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","se",0,67.5,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","se",0,100,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","se",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","se",0,100,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","se",0,99.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","se",0,39.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","se",0,98.5,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","se",0,99.5,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","se",0,100,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","se",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","v051",75.5,0,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","v051",48.5,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","v051",24.5,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","v051",75,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","v051",58,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","v051",14,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","v051",99.5,0,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","v051",71,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","v051",99.5,0,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","v051",45.5,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","v051",5.5,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","v051",97.5,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","v051",58.5,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","v051",11,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","v051",100,0,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","v051",77.5,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","v051",100,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","v051",100,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","v051",94.5,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","v051",100,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","v051",100,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","v051",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","v051",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","v051",99.5,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","v051",100,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","v051",99,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","v051",28,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","v051",100,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","v051",100,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","v051",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","v051",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","v051",94,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","v051",8,0,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","v051",2,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","v051",0.5,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","v051",0,100,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","v051",0,90,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","v051",0,0,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","v051",0,99,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","v051",33,0,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","v051",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","v051",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","v051",52,0,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","v051",0,0,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","v051",0,0,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","v051",0,90,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","midpoint",58.5,0,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","midpoint",37,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","midpoint",18.5,0.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","midpoint",35,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","midpoint",14.5,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","midpoint",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","midpoint",0,7.5,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","midpoint",46,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","midpoint",85.5,0,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","midpoint",17.5,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","midpoint",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","midpoint",45,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","midpoint",5,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","midpoint",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","midpoint",0,4,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","midpoint",53,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","midpoint",100,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","midpoint",99.5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","midpoint",92.5,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","midpoint",100,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","midpoint",100,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","midpoint",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","midpoint",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","midpoint",100,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","midpoint",96.5,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","midpoint",93.5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","midpoint",6,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","midpoint",92,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","midpoint",97.5,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","midpoint",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","midpoint",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","midpoint",91.5,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","midpoint",3,0,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","midpoint",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","midpoint",0.5,0.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","midpoint",0,100,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","midpoint",0,100,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","midpoint",0,91.5,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","midpoint",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","midpoint",1.5,0,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","midpoint",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","midpoint",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","midpoint",6.5,9,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","midpoint",0,1,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","midpoint",0,94,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","midpoint",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","scaled",0.5,4.5,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","scaled",0,6.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","scaled",0,10.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","scaled",1.5,3.5,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","scaled",0,3.5,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","scaled",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","scaled",0,1,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","scaled",0,7,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","scaled",0,90,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","scaled",0,11,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","scaled",0,41,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","scaled",0,25.5,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","scaled",0,2,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","scaled",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","scaled",0,0.5,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","scaled",0,2,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","scaled",42,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","scaled",24,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","scaled",0,1.5,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","scaled",65.5,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","scaled",90,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","scaled",97,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","scaled",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","scaled",10,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","scaled",0,2.5,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","scaled",5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","scaled",0,3.5,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","scaled",8,0.5,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","scaled",65.5,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","scaled",96.5,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","scaled",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","scaled",0,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","scaled",0,100,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","scaled",0,100,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","scaled",0,87,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","scaled",0,43,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","scaled",0,87,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","scaled",0,94.5,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","scaled",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","scaled",0,100,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","scaled",0,99.5,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","scaled",0,44.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","scaled",0,99,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","scaled",0,99.5,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","scaled",0,94.5,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","scaled",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","drawn",1.5,2,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","drawn",1,1,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","drawn",2.5,2.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","drawn",1.5,1,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","drawn",0.5,1,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","drawn",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","drawn",0,0,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","drawn",1,0.5,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","drawn",0,3,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","drawn",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","drawn",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","drawn",0,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","drawn",0,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","drawn",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","drawn",0,0,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","drawn",0.5,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","drawn",100,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","drawn",97.5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","drawn",61.5,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","drawn",100,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","drawn",100,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","drawn",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","drawn",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","drawn",66.5,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","drawn",0,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","drawn",4,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","drawn",0,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","drawn",0,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","drawn",32,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","drawn",99.5,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","drawn",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","drawn",4.5,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","drawn",0,20.5,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","drawn",0,7,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","drawn",0,2.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","drawn",0,100,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","drawn",0,99.5,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","drawn",0,9.5,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","drawn",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","drawn",0,39.5,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","drawn",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","drawn",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","drawn",0,56,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","drawn",0,7,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","drawn",0,1,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","drawn",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","newREs",4,2.5,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","newREs",3,2,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","newREs",3.5,3,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","newREs",2,2.5,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","newREs",2,4.5,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","newREs",1.5,2,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","newREs",1.5,2,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","newREs",2.5,2.5,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","newREs",0,81,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","newREs",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","newREs",0,4.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","newREs",0,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","newREs",0,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","newREs",1.5,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","newREs",0,0,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","newREs",1.5,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","newREs",100,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","newREs",99,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","newREs",71,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","newREs",100,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","newREs",100,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","newREs",90,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","newREs",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","newREs",98,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","newREs",0,4,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","newREs",1.5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","newREs",0,1,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","newREs",0,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","newREs",12.5,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","newREs",10.5,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","newREs",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","newREs",8,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","newREs",0,23,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","newREs",0,12,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","newREs",0,3.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","newREs",0,100,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","newREs",0,99.5,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","newREs",0.5,14,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","newREs",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","newREs",0,48,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","newREs",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","newREs",0,0.5,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","newREs",0,84,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","newREs",0,9,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","newREs",2,0,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","newREs",0,100,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","correct","greater",14.5,0,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","correct","greater",12,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","correct","greater",10,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","correct","greater",6.5,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","correct","greater",6,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"true","correct","greater",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","correct","greater",0,0,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","correct","greater",15,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","correct","greater",0,0,0.075
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","correct","greater",3.5,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","correct","greater",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","correct","greater",1,0,0.116
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","correct","greater",2.5,0,0.26
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","correct","greater",0,0,4.081
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","correct","greater",0,0,2.997
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","correct","greater",15.5,0,4.081
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","over","greater",99.5,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","over","greater",97,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","over","greater",72.5,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","over","greater",92,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","over","greater",100,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"true","over","greater",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","over","greater",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"true","over","greater",100,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","over","greater",4,0,0.113
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","over","greater",83.5,0,0.113
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","over","greater",3,0,0.113
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","over","greater",31,0,0.134
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","over","greater",98,0,0.354
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","over","greater",100,0,4.63
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","over","greater",100,0,2.858
+"NB 500x3","nb",500,3,1,1,1,0.8,"fit","over","greater",68,0,5.577
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"true","under","greater",0,0,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"true","under","greater",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"true","under","greater",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"true","under","greater",0,0,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"true","under","greater",0,0,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"true","under","greater",0,0,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"true","under","greater",0,0,3.164
+"P rare 1000x2","pois",1000,2,-3,1,1,0.9,"fit","under","greater",0,0,0.074
+"P rare 300x5","pois",300,5,-3,1,1,0.9,"fit","under","greater",0,0,0.075
+"P rare 200x2","pois",200,2,-3,1,1,0.9,"fit","under","greater",0,0,0.076
+"B2 rare 1000x2","binom",1000,2,-3,2,1,0.9,"fit","under","greater",0,0,0.059
+"B10 rare 300x3","binom",300,3,-4,10,1,0.9,"fit","under","greater",0,0,0.167
+"P 500x3","pois",500,3,1,1,1,0.5,"fit","under","greater",0,0,3.98
+"B10 500x3","binom",500,3,0,10,1,0.5,"fit","under","greater",0,0,3.164

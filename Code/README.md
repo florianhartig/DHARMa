@@ -14,6 +14,7 @@ Scripts and material that are not part of the package. Except for `DHARMaTests/`
 | `DHARMaTeaching/` | course and workshop material |
 | `DHARMaTests/` | extended tests run with testthat, see the [README](DHARMaTests/README.md) there |
 | `DHARMaUserTests/` | user-perspective tests to run by hand before a release, see the [README](DHARMaUserTests/README.md) there |
+| `Reports/` | readable reports on the design and performance of residuals and tests, see the [README](Reports/README.md) there |
 | `Visualization/` | script for a figure in the vignette |
 
 ## Adding files
