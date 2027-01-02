@@ -642,3 +642,19 @@ test_that("binomial observations with 0 trials or prior weight 0 stop (#325)", {
   expect_error(suppressWarnings(simulateResiduals(brm(testData))), "0 trials")
   expect_no_error(checkZeroTrials(brm(testData[testData$N > 0, ])))
 })
+
+
+test_that("rotation: ties of counts are broken at random (#664)", {
+  # correct Poisson model with weak AR1 correlation and known parameters
+  set.seed(1)
+  n = 200
+  Sig = 0.1 * 0.3^abs(outer(1:n, 1:n, "-"))
+  V = exp(Sig) - 1 + diag(n) # mean 1
+  draw = function(k) matrix(rpois(n * k, exp(-0.05 + t(chol(Sig)) %*% matrix(rnorm(n * k), n))), n)
+  lag1 = replicate(20, {
+    y = as.vector(draw(1)); sims = draw(100)
+    r = suppressMessages(residuals(createDHARMa(sims, y, rotation = V, seed = FALSE)))
+    cor(r[-1], r[-n])
+  })
+  expect_lt(abs(mean(lag1)), 0.05) # was -0.2
+})

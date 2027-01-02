@@ -16,6 +16,7 @@ This is a major maintenance release with substantial improvements of core functi
 * Missing responses: tests, plots and `recalculateResiduals()` now omit these observations, with a message, instead of stopping or returning NA (#134).
 * Refits of models with `subset` or NA rows recomputed terms such as `poly()` on fewer rows than in the fit; terms are now the same as in the fit, so results change (#677).
 * `rotation = "estimated"`: residuals were too wide unless there were many more simulations than observations; residuals change (#665).
+* Rotated residuals (argument `rotation`) of counts and other integer responses: correct models were often rejected, in particular for small counts, because the rotation itself created autocorrelation of the residuals. Ties between observed and simulated values are now broken at random before the rotation; residuals change. A supplied matrix must be the covariance of the response, not a correlation matrix (#664).
 * `recalculateResiduals()` after `refit = TRUE` did not group the simulated responses, so that `testZeroInflation()` and `testGeneric()` could give p = 0 for correct models (#610, #637).
 * Smaller changes of results: integer responses are detected from the simulations instead of the name of the family (#627); `recalculateResiduals()` with only `rotation` (without `group` or `sel`) now rotates the residuals, before it was ignored (#665); NA values of a predictor are omitted with `rank = TRUE`, before they were ranked highest (#685).
 
