@@ -4,6 +4,9 @@
 \alias{getResponseCovariance}
 \alias{getResponseCovariance.default}
 \alias{getResponseCovariance.glmmTMB}
+\alias{getResponseCovariance.merMod}
+\alias{getResponseCovariance.HLfit}
+\alias{getResponseCovariance.phylolm}
 \alias{getResponseCovariance.bam}
 \alias{getResponseCovariance.mmrm}
 \title{Covariance of the response implied by a fitted model}
@@ -14,12 +17,18 @@ getResponseCovariance(fittedModel, ...)
 
 \method{getResponseCovariance}{glmmTMB}(fittedModel, ...)
 
+\method{getResponseCovariance}{merMod}(fittedModel, ...)
+
+\method{getResponseCovariance}{HLfit}(fittedModel, ...)
+
+\method{getResponseCovariance}{phylolm}(fittedModel, ...)
+
 \method{getResponseCovariance}{bam}(fittedModel, ...)
 
 \method{getResponseCovariance}{mmrm}(fittedModel, ...)
 }
 \arguments{
-\item{fittedModel}{a fitted model. Currently supported: \code{glmmTMB} models, \code{mgcv::bam} models with AR1 errors and \code{mmrm} models (see details).}
+\item{fittedModel}{a fitted model. Currently supported: \code{glmmTMB}, \code{lme4} (\code{lmer}, \code{glmer}, \code{glmer.nb}), \code{spaMM} (\code{HLfit}) and \code{phylolm} models, \code{mgcv::bam} models with AR1 errors and \code{mmrm} models (see details).}
 
 \item{...}{further arguments, currently not used.}
 }
@@ -27,18 +36,20 @@ getResponseCovariance(fittedModel, ...)
 a dense covariance matrix with one row and column per observation.
 }
 \description{
-Calculates the covariance matrix of the response that a fitted model implies: for \code{glmmTMB} models if all random effects are re-simulated, i.e. the covariance of unconditional simulations; for models with correlated errors (\code{mgcv::bam} with AR1 errors, \code{mmrm}), the covariance of these errors. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via \code{simulateResiduals(fittedModel, rotation = "fitted")} (for \code{glmmTMB} models with \code{simulateREs = "unconditional"}), which calls this function, or by passing the matrix to the \code{rotation} argument of \link{simulateResiduals}, \link{recalculateResiduals} or \link{createDHARMa}.
+Calculates the covariance matrix of the response that a fitted model implies: for \code{glmmTMB}, \code{lme4} and \code{spaMM} models if all random effects are re-simulated, i.e. the covariance of unconditional simulations; for \code{phylolm} models, the phylogenetic covariance; for models with correlated errors (\code{mgcv::bam} with AR1 errors, \code{mmrm}), the covariance of these errors. The main purpose is the rotation of residuals for models with temporal, spatial or phylogenetic correlation structures, via \code{simulateResiduals(fittedModel, rotation = "fitted")} (for \code{glmmTMB}, \code{lme4} and \code{spaMM} models with \code{simulateREs = "unconditional"}), which calls this function, or by passing the matrix to the \code{rotation} argument of \link{simulateResiduals}, \link{recalculateResiduals} or \link{createDHARMa}.
 }
 \details{
-For \code{glmmTMB} models, the function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an \code{ar1()}, \code{ou()}, \code{exp()}, \code{gau()}, \code{mat()} or \code{propto()} term together with random intercepts. The random effects are taken with their fitted (co)variances (\code{VarCorr()}), the fixed effects with their estimates. Random effects in \code{dispformula} are not integrated out, but enter with their fitted values, so that the covariance is then only approximate.
+For \code{glmmTMB}, \code{lme4} and \code{spaMM} models, the function returns the marginal covariance of the response (observations in the order of the residuals), including all random effects of the conditional model, e.g. an \code{ar1()}, \code{ou()}, \code{exp()}, \code{gau()}, \code{mat()} or \code{propto()} term (\code{glmmTMB}), an \code{ar1()} term (\code{lme4} >= 2.0), an \code{AR1()}, \code{Matern()}, \code{corrMatrix()} or other correlated random effect (\code{spaMM}), together with random intercepts. The random effects are taken with their fitted (co)variances, the fixed effects with their estimates. For \code{glmmTMB}, random effects in \code{dispformula} are not integrated out, but enter with their fitted values, so that the covariance is then only approximate.
 
 Let \eqn{\Sigma = Z G Z'} be the covariance of the random effects on the link scale, and \eqn{\eta} the linear predictor without random effects (including offsets). The covariance of the response is
 \itemize{
-\item Gaussian family with identity link: \eqn{\Sigma + \mathrm{diag}(\sigma_i^2)}{Sigma + diag(sigma_i^2)}, where \eqn{\sigma_i} is the residual standard deviation (which can vary with \code{dispformula}). This is exact.
-\item Poisson, negative binomial (\code{nbinom1}, \code{nbinom2}) and Gaussian families with log link: the moments of the log-normal distribution give \eqn{\mathrm{Cov}(y_i, y_j) = m_i m_j (e^{\Sigma_{ij}} - 1) + \delta_{ij} E[\mathrm{Var}(y_i | \eta_i + b_i)]}{Cov(y_i, y_j) = m_i m_j (exp(Sigma_ij) - 1) + delta_ij E[Var(y_i | eta_i + b_i)]} with \eqn{m_i = e^{\eta_i + \Sigma_{ii}/2}}{m_i = exp(eta_i + Sigma_ii / 2)}. This is exact as well.
+\item Gaussian family with identity link: \eqn{\Sigma + \mathrm{diag}(\sigma_i^2)}{Sigma + diag(sigma_i^2)}, where \eqn{\sigma_i^2} is the residual variance (which can vary between observations, e.g. with \code{dispformula} in \code{glmmTMB}). This is exact.
+\item Poisson, negative binomial (\code{glmmTMB}: \code{nbinom1}, \code{nbinom2}; \code{lme4}: \code{glmer.nb}) and Gaussian families with log link: the moments of the log-normal distribution give \eqn{\mathrm{Cov}(y_i, y_j) = m_i m_j (e^{\Sigma_{ij}} - 1) + \delta_{ij} E[\mathrm{Var}(y_i | \eta_i + b_i)]}{Cov(y_i, y_j) = m_i m_j (exp(Sigma_ij) - 1) + delta_ij E[Var(y_i | eta_i + b_i)]} with \eqn{m_i = e^{\eta_i + \Sigma_{ii}/2}}{m_i = exp(eta_i + Sigma_ii / 2)}. This is exact as well.
 }
 
-For \code{glmmTMB} models, other families and links, zero-inflation and prior weights are not supported. Use \code{rotation = "estimated"} instead (see \link{getQuantile}), which estimates the covariance from the observed and simulated data.
+For \code{phylolm} models, the covariance is \eqn{\sigma^2 V} plus the measurement-error variance, where \eqn{V} is the phylogenetic covariance under the evolutionary model with the fitted parameters: for BM, lambda, kappa, delta and EB the covariance of the transformed tree (see \link[phylolm:transf.branch.lengths]{phylolm::transf.branch.lengths}), for OU \eqn{e^{-\alpha(d_i + d_j - 2 t_{ij})} / (2\alpha)} (random root), minus \eqn{e^{-\alpha(d_i + d_j)} / (2\alpha)} for a fixed root, with root-to-tip distances \eqn{d_i} and shared path lengths \eqn{t_{ij}}. Note that \code{phylolm} simulates both OU models with a fixed root, so for \code{OUrandomRoot} the simulations used for the residuals have a smaller variance than this covariance. The tree is located as for the simulations of the model.
+
+For \code{glmmTMB}, \code{lme4}, \code{spaMM} and \code{phylolm} models, other families and links, zero-inflation, zero-truncation, prior weights, \code{spaMM} random-coefficient terms and non-Gaussian random effects (\code{rand.family}), and the \code{phylolm} model "trend" are not supported. Use \code{rotation = "estimated"} instead (see \link{getQuantile}), which estimates the covariance from the observed and simulated data.
 
 For Gaussian \code{mgcv::bam} models with identity link and AR1 errors (argument \code{rho}), the function returns the covariance of the errors, \eqn{\sigma^2 \rho^{|i - j|} / \sqrt{w_i w_j}}{sigma^2 rho^|i - j| / sqrt(w_i w_j)} for observations \eqn{i} and \eqn{j} (rows used in the fit, in the order of the data) of the same series (series start at \code{AR.start}) and 0 otherwise, with the marginal error variance \eqn{\sigma^2} and the prior weights \eqn{w}. Smooth terms, including random effects (\code{bs = "re"}), are kept fixed, as in the simulations for these models, so \code{simulateREs = "unconditional"} is not needed. If the first row of a series is not used in the fit (e.g. because of a missing value), mgcv joins this series with the previous one; to avoid this, remove such rows and set \code{AR.start} before fitting. The matrix has one row and column per observation, so the rotation can be slow and need much memory for large data sets (10000 observations: 0.8 GB for the matrix alone). As \code{rho} is not estimated by \code{bam}, \link{testTemporalAutocorrelation} on rotated residuals is conservative (see below) only if \code{rho} was estimated from the same data.
 
@@ -46,7 +57,7 @@ For \code{mmrm} models, the function returns the covariance of the errors, for a
 
 Note that the covariance on the link scale (\eqn{\Sigma}, e.g. extracted with \code{VarCorr()}) is not a substitute for the covariance of the response in non-Gaussian models: it implies too strong correlations, because the observation-level variance is missing, and rotating with it over-corrects, i.e. creates negative residual autocorrelation.
 
-Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson AR1 models, \link{testTemporalAutocorrelation} on rotated residuals rejected in 2-9 \% of the data sets with rotation = "fitted" for mean counts of 2.5 and 5, but in 13-26 \% for a mean count of 1 (rotation = "estimated": 3-6 \%), and in 12-21 \% with known parameters, instead of 5 \% (see \href{https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R}{Code/DHARMaIssues/664.R}). In simulations with correct phylogenetic Poisson models (100 species, ML and REML fits), \link{testPhylogeneticAutocorrelation} on rotated residuals rejected in 8-12 \% of the data sets instead of 5 \%, and \link{testUniformity} in 8-13 \% for mean counts of 5 and 50, but in 32-42 \% for a mean count of 1 (\href{https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R}{Code/DHARMaIssues/664_rotationPoisson.R}). Treat test results for non-Gaussian models therefore as approximate; for phylogenetic Poisson models with small counts, even a clearly significant uniformity test on rotated residuals can occur for a correct model (in simulations of Poisson AR1 models, the uniformity test did not reject too often).
+Two limitations apply to any rotation, also with this matrix. First, the covariance is calculated with the estimated parameters, which were fitted to the same data; for Gaussian models, this makes residual tests conservative, in the same way as for all DHARMa residuals that use estimated parameters. Second, for non-Gaussian responses the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them are not independent and can remain weakly negatively correlated. In simulations with correct Poisson models and rotation = "fitted", autocorrelation tests on rotated residuals rejected in 2-26 \% of the data sets instead of 5 \%, and \link{testUniformity} in up to 42 \% for phylogenetic models. The rates were highest for small counts (mean count 1) and also increased for a large random-effect variance (standard deviation of 1 on the log scale). rotation = "estimated" often gave rates closer to 5 \%, but did not solve the problem. Treat test results for non-Gaussian models therefore as approximate. The rates and scripts are in vignette("DHARMaForCovarianceStructures", package = "DHARMa"), section "Non-Gaussian models: approximate results".
 }
 \examples{
 \donttest{

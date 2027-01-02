@@ -155,8 +155,7 @@ The following statements were checked with scripts that are available for most p
 -   **Phylogenetic correlation**: the phylogenetic correlation is always re-simulated. The residuals therefore remain correlated, and tests such as `testUniformity()` can be significant for correct models. For `phylolm()` models, you can remove the correlation by rotating the residuals (see the code below). For binary `phyloglm()` models, rotation often does not solve the problem: these tests can still reject correct models too often, so interpret them with caution.
 
 ```{r, eval = FALSE}
-# at least 5 simulations per observation
-res <- simulateResiduals(fittedModel, n = max(250, 5 * nrow(dat)), rotation = "estimated")
+res <- simulateResiduals(fittedModel, rotation = "fitted")
 ```
 
 ## mmrm

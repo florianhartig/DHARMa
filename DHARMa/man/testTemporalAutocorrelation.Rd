@@ -5,25 +5,34 @@
 \title{Test for temporal autocorrelation}
 \usage{
 testTemporalAutocorrelation(simulationOutput, time,
-  alternative = c("two.sided", "greater", "less"), plot = TRUE)
+  alternative = c("two.sided", "greater", "less"), plot = TRUE,
+  type = c("Durbin-Watson", "Ljung-Box"), lag = NULL, fitdf = 0)
 }
 \arguments{
 \item{simulationOutput}{an object of class DHARMa, either created via \link{simulateResiduals} for supported models or by \link{createDHARMa} for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.}
 
 \item{time}{time variable, one value per residual, in the order of the residuals (after recalculateResiduals, values per observation are aggregated per group; values per group must be in the order of groupLevels). If specified as formula, e.g. time = ~time, NAs are handled automatically (recommended). A vector can also have one value per row of the data, see \link{testQuantiles}. A factor is used in the order of its levels; numbers that are sorted as text (1, 10, 2, ...) cause an error.}
 
-\item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see \link[lmtest:dwtest]{lmtest::dwtest}).}
+\item{alternative}{a character string specifying the alternative hypothesis: "greater" tests for positive, "less" for negative autocorrelation (see \link[lmtest:dwtest]{lmtest::dwtest}). Only used for type = "Durbin-Watson".}
 
 \item{plot}{whether to plot output.}
+
+\item{type}{the test: "Durbin-Watson" (default, autocorrelation at lag 1) or "Ljung-Box" (autocorrelation up to lag \code{lag}, see \link[stats:Box.test]{stats::Box.test}).}
+
+\item{lag}{for type = "Ljung-Box", the number of lags tested, smaller than the number of residuals. Default (NULL): 10, or a fifth of the number of residuals if this is smaller, but at least fitdf + 1.}
+
+\item{fitdf}{for type = "Ljung-Box", the degrees of freedom subtracted from \code{lag} (see \link[stats:Box.test]{stats::Box.test}), e.g. the number of correlation parameters of the model (1 for an AR1 model) when testing rotated residuals.}
 }
 \value{
-an object of class htest, as returned by \link[lmtest:dwtest]{lmtest::dwtest}, with the Durbin-Watson statistic DW (statistic), p.value, alternative, method and data.name.
+an object of class htest, as returned by \link[lmtest:dwtest]{lmtest::dwtest} (Durbin-Watson statistic DW) or \link[stats:Box.test]{stats::Box.test} (Ljung-Box statistic X-squared, with parameter df), with statistic, p.value, method and data.name (and alternative for the Durbin-Watson test).
 }
 \description{
 This function performs a standard test for temporal autocorrelation on the simulated residuals.
 }
 \details{
 The function performs a Durbin-Watson test on the uniformly scaled residuals, and plots the residuals against time. The DW test was originally designed for normal residuals. In simulations, I didn't see a problem with this setting though. The alternative is to transform the uniform residuals to normal residuals and perform the DW test on those.
+
+With type = "Ljung-Box", the function performs a Ljung-Box test on the scaled residuals ordered by time, which tests the autocorrelation at lags 1 to \code{lag} jointly. It detects autocorrelation that the Durbin-Watson test (lag 1) misses, e.g. a wrong decay of the correlation with time. It is one-sided (large values of the statistic indicate autocorrelation of either sign). For independent residuals, it rejects slightly too often: with the default for \code{lag}, in 5-7 \% of simulated data sets with 8 to 100 residuals, but with 10 lags in 9-10 \% of those with 15 to 30 residuals (see \href{https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_ljungBoxLag.R}{Code/DHARMaIssues/664_ljungBoxLag.R}). As for the Durbin-Watson test, the time steps are assumed to be equally spaced.
 
 Testing for temporal autocorrelation requires unique time values. If you have several observations per time value, there are two options. The first is to aggregate the residuals per time step with \link{recalculateResiduals}. In this case, time can be given as formula (e.g. time = ~time) or as vector with one value per observation; both are aggregated automatically. A vector with one value per time step must be in the order of the grouped residuals (see groupLevels in the output of \link{recalculateResiduals}). The second is to extract the residuals and test them separately for temporally repeated subgroups (e.g. locations or subjects). This must be done by hand, outside testTemporalAutocorrelation.
 }
@@ -34,7 +43,7 @@ For models with a temporal, spatial or phylogenetic covariance structure (e.g. a
 \item Unconditional residuals (simulateREs = "unconditional") still contain the autocorrelation described by the model, so the test rejects a correct model about as often as a model without the covariance structure. Because these residuals are not independent, other tests (e.g. uniformity) may also have inflated type I error. The same applies to the default residuals of Gaussian \code{mgcv::bam(rho = )} and \code{mmrm} models.
 }
 
-To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in \link{simulateResiduals} and \link{recalculateResiduals}, see \link{getQuantile}): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, or Gaussian \code{mgcv::bam(rho = )} and \code{mmrm}, whose simulations always contain the correlated errors, so that simulateREs is not needed; see \link{getResponseCovariance}); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. (For \code{bam(rho = )}, this test is conservative only if \code{rho} was estimated from the same data.) A non-significant result is therefore only weak evidence that the covariance structure is adequate. For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal (e.g. in simulations of Poisson AR1 models with a mean count of 1, correct models were rejected in 13-26 \% of the data sets with rotation = "fitted" and in 3-6 \% with rotation = "estimated", instead of 5 \%, see \link{getResponseCovariance}). Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
+To check whether the covariance structure accounts for the dependence in the data, use unconditional simulations and rotate the residuals with the covariance of the fitted model (parameter rotation in \link{simulateResiduals} and \link{recalculateResiduals}, see \link{getQuantile}): with rotation = "fitted", the covariance of the response implied by the fitted model (glmmTMB, lme4, spaMM; also phylolm, Gaussian \code{mgcv::bam(rho = )} and \code{mmrm}, whose simulations always contain the correlated errors, so that simulateREs is not needed; see \link{getResponseCovariance}); otherwise with a covariance matrix of the response, or with rotation = "estimated" and at least 5 simulations per residual. For Gaussian models, tests on rotated residuals are strongly conservative, because the covariance parameters are fitted to the same data: they absorb the lag-1 correlation of the residuals and fix the scale of the rotated residuals. (For \code{bam(rho = )}, this test is conservative only if \code{rho} was estimated from the same data.) A non-significant result is therefore only weak evidence that the covariance structure is adequate. An exception is the Ljung-Box test with \code{fitdf} = number of correlation parameters, which rejected about 6 \% of correct Gaussian AR1 models in simulations (\href{https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_bootstrap.R}{Code/DHARMaIssues/664_bootstrap.R}). For non-Gaussian models, the rotation removes the correlation of the rotated responses, but the quantile residuals calculated from them can remain weakly negatively correlated, so that the test can reject correct models more often than nominal, in particular for small counts or a large random-effect variance (see \link{getResponseCovariance}). This also applies to the Ljung-Box test and, for a large variance, also with rotation = "estimated". Also check the autocorrelation at larger lags, e.g. in the autocorrelation plot (plot = TRUE) or with a Ljung-Box test on the rotated residuals (type = "Ljung-Box", with fitdf = number of correlation parameters of the model). See vignette("DHARMaForCovarianceStructures", package = "DHARMa") for worked examples.
 }
 \examples{
 testData = createData(sampleSize = 40, family = gaussian(),

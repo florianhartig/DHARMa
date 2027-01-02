@@ -114,7 +114,7 @@ sar = chk("glmmTMB ar1, rotation = fitted", simulateResiduals(glmmTMB(y ~ x + ar
 chk("glmmTMB ar1, rotated residuals without autocorrelation", testTemporalAutocorrelation(sar, time = dt$t, plot = FALSE))
 chk("recalculateResiduals of rotated residuals without rotation gives a message", recalculateResiduals(sar, sel = 1:50))
 chk("lm on AR data, temporal autocorrelation", testTemporalAutocorrelation(simulateResiduals(lm(y ~ x, data = dt)), time = dt$t, plot = FALSE), expect = "detect")
-chk("rotation = fitted for glmer (not available)", simulateResiduals(mg, simulateREs = "unconditional", rotation = "fitted"), expect = "error")
+chk("rotation = fitted for glmer", simulateResiduals(mg, simulateREs = "unconditional", rotation = "fitted"))
 
 # observations with 0 trials (#701): a clear error, no problem after removing them
 d0 = data.frame(x = rnorm(200), g = factor(rep(1:20, 10)), size = rep(0:9, each = 20)); d0$k = rbinom(200, d0$size, plogis(d0$x + rnorm(20, sd = 0.5)[d0$g]))

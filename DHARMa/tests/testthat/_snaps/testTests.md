@@ -191,6 +191,10 @@
 
     list(statistic = 2.03762175906022, p.value = 0.605405102818111)
 
+---
+
+    list(statistic = 15.7026608639014, p.value = 0.00344523675398123)
+
 # test phylogenetic autocorrelation
 
     Code
