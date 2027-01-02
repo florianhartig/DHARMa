@@ -36,9 +36,11 @@ testResiduals <- function(simulationOutput, plot = TRUE){
   opar = par(mfrow = c(1,3))
   on.exit(par(opar))
   out = list()
-  out$uniformity = testUniformity(simulationOutput, plot = plot)
-  out$dispersion = testDispersion(simulationOutput, plot = plot)
-  out$outliers = testOutliers(simulationOutput, plot = plot)
+  onceManyREs({
+    out$uniformity = testUniformity(simulationOutput, plot = plot)
+    out$dispersion = testDispersion(simulationOutput, plot = plot)
+    out$outliers = testOutliers(simulationOutput, plot = plot)
+  })
   for(i in names(out)) out[[i]]$data.name = data.name
 
   #print(out) # do we need it?
@@ -67,7 +69,7 @@ testSimulatedResiduals <- function(simulationOutput){
 #' @param simulationOutput an object of class DHARMa, either created via [simulateResiduals] for supported models or by [createDHARMa] for simulations created outside DHARMa, or a supported model. Providing a supported model directly is discouraged, because simulation settings cannot be changed in this case.
 #' @param alternative the alternative hypothesis of [stats::ks.test]: "two.sided" (default), "less" = the residuals tend to be larger than expected (observations larger than simulated), "greater" = smaller than expected.
 #' @param plot if TRUE, also calls [plotQQunif].
-#' @details The function applies a [stats::ks.test] for uniformity on the simulated residuals.
+#' @details The function applies a [stats::ks.test] for uniformity on the simulated residuals. For mixed models with many random effects and few observations per level, it can be significant for correct models, see section "Mixed models" in [testQuantiles].
 #' @return an object of class htest, as returned by [stats::ks.test], with the KS statistic D (statistic), p.value, alternative, method and data.name.
 #' @author Florian Hartig
 #' @seealso [testResiduals], [testUniformity], [testOutliers], [testDispersion], [testZeroInflation], [testGeneric], [testTemporalAutocorrelation], [testSpatialAutocorrelation], [testPhylogeneticAutocorrelation], [testQuantiles], [testCategorical]
@@ -81,6 +83,7 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
   out <- suppressWarnings(ks.test(simulationOutput$scaledResiduals, 'punif', alternative = alternative))
   out$data.name = data.name
   if(plot == TRUE) plotQQunif(simulationOutput = simulationOutput, testOutliers = !is.null(simulationOutput$nSim), testDispersion = !is.null(simulationOutput$nSim)) # a residual vector has no simulations for these tests
+  else manyREsMessage(simulationOutput, out$p.value, "uniformity test") # plotQQunif() calls this function with plot = FALSE
   return(out)
 }
 
@@ -111,7 +114,17 @@ testUniformity <- function(simulationOutput, alternative = c("two.sided", "less"
 #'
 #' The p-value of each quantile (`pvals`) applies this procedure to this quantile alone; the overall p-value (`p.value`) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible (the random state of the session is restored afterwards); the smallest possible overall p-value is therefore 2/1001 (1/1001 if only the level part is used).
 #'
-#' Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for [testUniformity].
+#' ## Mixed models
+#'
+#' With conditional simulations (the default), the test can be significant for correct mixed models with many random effects and few observations per level: the fitted random effects absorb part of the variation, so that the residuals concentrate around 0.5. This is a property of the fit, not an error of the model: around the predictions including the random effects, the data of a correct model vary less than the simulations (underdispersion). The same holds for [testUniformity] and [testCategorical]. [testOutliers] can then be significant because there are too few outliers (no message is displayed).
+#'
+#' In simulations of correct models with a random intercept (standard deviation 1), the test was significant in 1 to 5 % of the data sets with 20 levels and 10 observations per level, but in 55 to 94 % with 300 levels and 3 observations per level. As a rule of thumb, the problem can occur if the number of random effects is larger than 3 times the square root of the number of observations (e.g. more than 90 for 900 observations). A random intercept has one random effect per level, a random intercept and slope two; several terms are added up. If a test is significant in this case and the residuals are concentrated around 0.5, a message is displayed (not with refit = TRUE, for residuals from [recalculateResiduals] or [createDHARMa], INLA models, `mgcv` smooths other than `bs = "re"`, and models with covariance structures or, in `glmmTMB`, smooth terms). The p-values are not changed. [testDispersion] displays a similar message, see there.
+#'
+#' A real problem, e.g. residuals with heavy tails, can cause the same pattern. To distinguish the two, compare with `simulateResiduals(..., simulateREs = "unconditional")` (not available for mgcv, not suitable for gamm4):
+#'
+#' * With up to about 5 observations per level and a random effect standard deviation up to 3 (on the link scale; for linear models, relative to the residual standard deviation), the tests are then rarely significant for correct models (at most 11 % of the data sets in simulations), so that a significant result more likely points to a real problem.
+#' * With a larger random effect variance or more observations per level, they can also be significant for correct models, because all residuals of a level share the same simulated random effect (`testQuantiles`: 24 to 62 % of the data sets for linear models with 10 to 30 observations per level and a random effect standard deviation of 3). A significant result is then not conclusive.
+#' * The tests can have less power, so that a non-significant result does not show that the model is correct.
 #'
 #' ## Predictor and missing values
 #'
@@ -194,6 +207,7 @@ testQuantiles <- function(simulationOutput, predictor = NULL, rank = TRUE,
     out$alternative = "both"
     out$pvals = pval[-1]
     out$p.value = pval[1]
+    manyREsMessage(simulationOutput, out$p.value, "quantile test")
     out$predictions = predictions
     out$qgamFits = quantileFits
 
@@ -310,7 +324,7 @@ quantileScoreTest <- function(res, pred, quantiles, maxDegree = 10, nRep = 1000)
 #'
 #' The bootstrap uses a fixed random seed and restores the random state of the session, so repeated calls give the same result. To see the Monte Carlo error, repeat [simulateResiduals] with different seeds.
 #'
-#' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. By default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion.
+#' Both binomial and bootstrap generate a null expectation, and then test for an excess or lack of outliers. By default, testOutliers() looks for both, so if you get a significant p-value, you have to check if you have too many or too few outliers. An excess of outliers is to be interpreted as too many values outside the simulation envelope. This could be caused by overdispersion, or by what we classically call outliers. A lack of outliers would be caused, for example, by underdispersion. For mixed models with many groups and conditional simulations (the default), correctly specified models can also have too few outliers, because the random effects were fitted to the observed data (in simulations with 300 groups of 3 observations, 34 % of the Gaussian and 15 % of the Poisson models were flagged, #707). With simulateREs = "unconditional" (see [simulateResiduals]), outliers can cluster within groups, which the binomial test does not account for, so that correct models can have too many or too few outliers.
 #'
 #' Note that for type = "bootstrap", the reported confidence interval is the 2.5% - 97.5% quantile range of the outlier frequencies simulated under H0, not a confidence interval for the observed outlier frequency.
 #'
@@ -468,7 +482,7 @@ testOutliers <- function(simulationOutput, alternative = c("two.sided", "greater
 #' @param ... additional arguments to boxplot. main, xlim, ylim and horizontal are ignored: the title shows the test results, and the y axis spans 0 to 1.
 #' @details The function tests for two common problems: are residuals within each group distributed according to model assumptions, and is the variance between groups heterogeneous.
 #'
-#'  The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red (color set by options(DHARMaSignalColor), see [plot.DHARMa]), and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant; as in [plotResiduals], only observations strictly outside the range of all simulations are marked. For information on definition and interpretation of outliers, see [testOutliers].
+#'  The test for within-group uniformity is performed via multiple KS-tests, with adjustment of p-values for multiple testing. If the plot is drawn, problematic groups are highlighted in red (color set by options(DHARMaSignalColor), see [plot.DHARMa]), and a corresponding message is displayed in the plot. Outliers are marked in star/asterisk form and highlighted in red if the outlier test is significant; as in [plotResiduals], only observations strictly outside the range of all simulations are marked. For information on definition and interpretation of outliers, see [testOutliers]. For mixed models with many random effects and few observations per level, the KS-tests can be significant for correct models, see section "Mixed models" in [testQuantiles].
 #'
 #'  The test for homogeneity of variances is done with a Levene test. A significant p-value means that group variances are not constant. In this case, you should consider modelling variances, e.g. via ~dispformula in glmmTMB.
 #'
@@ -501,6 +515,7 @@ testCategorical <- function(simulationOutput, catPred,
     out$uniformity$p.value[i] = out$uniformity$details[[i]]$p.value
   }
   out$uniformity$p.value.cor = p.adjust(out$uniformity$p.value)
+  manyREsMessage(simulationOutput, min(1, out$uniformity$p.value.cor, na.rm = TRUE), "uniformity test within groups")
 
   if(nlevels(catPred) > 1) out$homogeneity = leveneTest_formula(res ~ catPred)
 
@@ -568,21 +583,39 @@ testCategorical <- function(simulationOutput, catPred,
 #'
 #' | Test | Statistic | How to run | Run time | Known problems | Use |
 #' |:-----|:----------|:-----------|:---------|:---------------|:----|
-#' | default | variance of raw residuals vs. simulations | testDispersion(simulationOutput) | fast | often conservative (less power) for binomial and mixed models, but can flag correct negative binomial (quadratic variance), Gamma and Tweedie mixed models as overdispersed; with many random-effect (RE) groups, other correct mixed models can be flagged, too | all models |
-#' | partial refits | Pearson residuals vs. partial refits | testDispersion(simulationOutput, type = "partialRefit") | slow | binary data with very few observations per group; only for lme4, glmmTMB and spaMM (fitme) | mixed models: for more power (not for negative binomial and Gamma models with few observations per group), to check a significant default test of these models, or with many RE groups |
+#' | default | scatter of the data around the predictions vs. simulations | testDispersion(simulationOutput) | fast | no information for 0/1 data; rare events with many small groups can be flagged as underdispersed, lognormal mixed models as overdispersed | all models |
+#' | partial refits | Pearson residuals vs. partial refits | testDispersion(simulationOutput, type = "partialRefit") | slow | binary data with very few observations per group, very rare counts; only for lme4, glmmTMB and spaMM (fitme) | mixed models: to check a significant default test; negative binomial and Gamma models with about 10 or more observations per group, for more power |
 #' | refits | Pearson residuals vs. full refits | simulateResiduals(..., refit = TRUE), then testDispersion() | usually slowest | needs Pearson residuals; refits not available for all models | if run time allows |
 #' | PearsonChisq | Pearson residuals vs. chi2 distribution | testDispersion(simulationOutput, type = "PearsonChisq") | very fast | unreliable for small samples or low counts; biased towards underdispersion for mixed models | GLMs with enough data; mixed models only with alternative = "greater" |
 #'
 #' **Default test (type = "DHARMa", refit = FALSE)**
 #'
-#' This test uses [testGeneric] to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see [getFittedResponse]), i.e. for binomial models with more than one trial, the expected number of successes; and the mean of the observed and all simulated values of each observation. The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
+#' This test uses [testGeneric] to compare how strongly the observed data (red line) and the simulated data (histogram) scatter around the predictions of the model. Both are shown relative to the mean of the simulations, which is 1. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 #'
-#' For mixed models, the mean of both values is needed because fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations of linear, Poisson and binomial mixed models with up to 1000 RE groups and 2-10 observations per group, false positive rates of the test were close to or below the nominal level, except for rare events with many RE groups. The test has the following limitations:
+#' For responses y and predictions m, including random effects (REs), the scatter is
 #'
-#' * The test is often conservative, i.e. it has less power, for binomial models (Leite et al. 2025) and for mixed models. For mixed models (except negative binomial models with quadratic variance, Gamma models, and binomial GLMMs with many RE groups, see below), p-values of correctly specified models tend to be too large (e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. For more power, use type = "partialRefit".
-#' * Correctly specified negative binomial models with quadratic variance (e.g. `nbinom2` in glmmTMB, `glmer.nb`) and Gamma models with random effects have a ratio above 1, because their variance is smaller in simulations with shrunk random effects. In simulations with 3 observations per group, the mean ratio was 1.2-1.5 with 100 or more RE groups, and 2-9 % of the models were flagged as overdispersed with 100 RE groups, 7-22 % with 300 and 23-87 % with 1000. With 10 and 50 observations per group, the mean ratio was 1.1 and 1.03. Tweedie models with a power parameter near 2 are affected in the same way, models with linear variance (`nbinom1`) are not. Check a significant result with `type = "partialRefit"`, for which correct models have a ratio close to 1. For these families, however, that test is very conservative with few observations per group, so a non-significant result does not show that the model is correct.
-#' * With many RE groups (e.g. 1000 or more), other correctly specified mixed models can still be flagged: as overdispersed for rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1), and as underdispersed for beta models and for binomial models without rare events (in simulations with 2000 RE groups and 3 observations per group, the mean ratio was 0.98, and 6-16 % of the binomial models with 10 trials and 44 % of the beta models were flagged). With many RE groups, therefore also look at the size of the ratio, and use type = "partialRefit", except for binary data with very few observations per group (see below).
-#' * glmmTMB models with random effects in `ziformula` and many groups, in particular small ones, are often flagged as underdispersed even if they are correct. Use `alternative = "greater"` to test them for overdispersion.
+#' * simulated data: sum((y - m)^2)
+#' * observed data: sum((y - m)^2) + sum((1 - k) * SE^2)
+#'
+#' SE is the standard error of m. It is added because the model was fitted to the observed data: the predictions are closer to these data than to the true means, so that sum((y - m)^2) alone is too small. In a linear regression with n observations and p parameters, this is the same as dividing the residual sum of squares by n - p instead of n. In mixed models, the SE also contains the uncertainty of the REs, which is large for groups with few observations. If the predictions were the true means, the SE would be 0, and observed and simulated data would be treated alike.
+#'
+#' Two details:
+#'
+#' * k is the quadratic term of the variance function V(mean) = a + b * mean + k * mean^2 (e.g. k = 0 for Poisson, k = -1 / trials for binomial models). It is needed because an error of m also changes the variance that we expect. It is estimated from the simulations, so that no information about the distribution is needed.
+#' * To increase the power, the test subtracts a multiple of sum(V'(m) * (y - m)) from the scatter of observed and simulated data (V' = slope of V). For the simulations, this term is 0 on average, but it varies together with the sum of squares. The multiple (lambda) that removes most of this noise is estimated from the simulations. It is about 1 for e.g. Poisson and binomial models. The factor of SE^2 is then 1 - k + 2 * k * lambda.
+#'
+#' The SE is calculated for lm, glm, mgcv, lme4, glmmTMB, spaMM and GLMMadaptive models, with the variance parameters held at their fitted values. It is not available for mgcv models with several linear predictors or zero-inflated families, GLMMadaptive models with a zero part, the glmmTMB families `ordbeta`, `truncated_genpois` and `truncated_compois`, and grouped residuals of spaMM models with more than 5000 observations. For these and other models, unconditional simulations (simulateREs = "unconditional", except for mgcv models and models without REs or, in glmmTMB, with REs only in `dispformula`, where it has no effect, or glmmTMB models for which conditional simulations are not available), Bayesian models, objects created with [createDHARMa], and after [recalculateResiduals] with other functions than sum or mean, the test compares the variance of response - fitted value (fittedPredictedResponse, without REs, see [getFittedResponse]) between observed and simulated data. If the simulations are conditional on the REs, the average of the fitted value and m is used instead of the fitted value, which removes most of the bias by the shrinkage of the REs; correct models with REs can still be flagged (e.g. `gaulss` models in mgcv).
+#'
+#' The test has the following limitations (percentages: correct models with p < 0.05 in our simulations):
+#'
+#' * Binary (0/1) data contain no information about dispersion. The ratio is then 1 or close to 1, also for wrong models. To test such models, group the observations with [recalculateResiduals].
+#' * In models with an estimated residual variance or dispersion parameter (e.g. linear, beta or beta-binomial models), this parameter adapts to the data, so that the ratio is usually close to 1, also for wrong models.
+#' * Mixed models with few observations per group: the test is conservative, i.e. correct models are flagged in less than 5 % of the cases (e.g. Poisson models and binomial models with 10 trials: mostly 0-1 % with up to 3 observations per group, 2-5 % with 10 or more). The power to detect weak over- or underdispersion is therefore limited.
+#' * Rare events with many small groups: correct models can be flagged, mostly as underdispersed (e.g. Poisson models with a mean of about 0.07 and 2 observations per group: 4 % with 300 and 21 % with 1000 groups; binomial models with 2 trials and a success probability of about 0.07: 16 % and 39 %, and up to 78 % with fewer events). The main reason is that the Laplace approximation used by glmmTMB and lme4 overestimates the RE variance for such data. Check a significant result with a more accurate fit, e.g. `lme4::glmer(..., nAGQ = 25)` for models with a single RE term.
+#' * Negative binomial (quadratic variance, e.g. `nbinom2`) and Gamma mixed models with very strong dispersion and small groups can be flagged as underdispersed, and less often as overdispersed (14 and 8 % for `nbinom2` with a size parameter of 0.3 and 300 groups of 3 observations, 22 and 5 % for Gamma with a shape of 0.5 and 500 groups of 3).
+#' * Lognormal mixed models in glmmTMB with strong dispersion and small groups are often flagged as overdispersed (41 % with 200 groups of 3 and 59 % with 100 groups of 5 observations), because the predictions can be far from the true means in such data.
+#' * Gamma models in lme4 can be flagged as underdispersed, because lme4 overestimates their dispersion parameter: 13 % with log link (200 groups of 5 observations), and most models with inverse or identity link (100 groups of 4). In this case, compare with glmmTMB.
+#' * Models with REs in `ziformula` and many small groups can be flagged as underdispersed (10 % with 200 groups of 5 observations, 19 % with 500 groups of 4).
 #'
 #' **Partial refits (type = "partialRefit"), for mixed models**
 #'
@@ -592,31 +625,31 @@ testCategorical <- function(simulationOutput, catPred,
 #' 2. It refits the model to each of them with [getPartialRefit], i.e. with the parameters held at their fitted values, so that only the random effects are estimated again (for exceptions, e.g. the fixed effects of lme4 linear mixed models, see [getPartialRefit]).
 #' 3. It compares the sum of squared Pearson residuals of the fitted model with the same quantity from the refitted models.
 #'
-#' In simulations of linear, Poisson and binomial mixed models, p-values were close to uniform for correctly specified models, also for rare events and many RE groups, and in most settings, the test had more power than the default test (#663). The exception is binary data with very few (e.g. 2) observations per group: there, the random-effect variance can be badly estimated, and correctly specified models can be flagged as overdispersed. For negative binomial, Gamma and beta models, it is conservative with few observations per group, and for negative binomial and Gamma models, it can have less power than the default test.
+#' In simulations of linear, Poisson and binomial mixed models, p-values were close to uniform for correctly specified models, also with many RE groups, and the power was similar to that of the default test (#663). The exceptions are data with little information per group, for which the random-effect variance can be badly estimated: correctly specified models can be flagged as overdispersed for binary data with very few (e.g. 2) observations per group, and as underdispersed for very rare counts and lognormal models. For negative binomial, Gamma and beta models, it is conservative with few observations per group. For negative binomial and Gamma models, it had less power than the default test with 3 observations per group, but more with 10.
 #'
 #' The test is available for lme4, glmmTMB and spaMM models fitted with fitme. It needs the fitted model (i.e. it does not work with [createDHARMa]) and one refit per simulation, so it is much slower than the default test, but usually faster than refit = TRUE. Its results do not depend on the simulations stored in simulationOutput, because it makes new simulations with a fixed seed. Failed refits are removed from the comparison, with a warning. After [recalculateResiduals], Pearson residuals are aggregated as for refit = TRUE (see below).
 #'
 #' **Refits of the whole model (type = "DHARMa", refit = TRUE)**
 #'
-#' If the simulations were created with refit = TRUE, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. This is much slower than the default test, but was the most reliable general test in Leite et al. (2025, partial refits were not included): it was well calibrated, also with small data, and had more power than the default test for mixed models. Failed refits (NA Pearson residuals) are removed from the comparison.
+#' If the simulations were created with refit = TRUE, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. This is much slower than the default test, but was the most reliable general test in Leite et al. (2025, partial refits were not included): it was well calibrated, also with small data, and had more power for mixed models than the default test, which has been changed since then. In our simulations, it flagged correct mixed models as underdispersed for binary data with more observations per group (about 50 % with 100 groups of 10) and for `nbinom2` with few (about 20 % with 100 groups of 3). Failed refits (NA Pearson residuals) are removed from the comparison.
 #'
 #' After [recalculateResiduals], observed and refitted Pearson residuals are aggregated in the same way before squaring; if the aggregated observed residuals are all (close to) zero (e.g. grouping variable as fixed effect in a linear model, or as the only predictor in a GLM), the function warns and returns NA as statistic and p-value.
 #'
 #' **Chi2 test on Pearson residuals (type = "PearsonChisq")**
 #'
-#' This is the test described in https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#overdispersion. It works only if the fitted model provides df.residual and Pearson residuals, which is not the case for all models / packages, and it is unreliable for small samples or low counts (Leite et al. 2025).
+#' This is the test described in https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#overdispersion. It works only if the fitted model provides df.residual and Pearson residuals, which is not the case for all models / packages, and it is unreliable for small samples or low counts (Leite et al. 2025). Do not use it for models with an estimated dispersion parameter that is not included in the Pearson residuals (e.g. Gaussian and Gamma models in glmmTMB, `lm` and `glm`): the ratio then estimates this parameter.
 #'
 #' For mixed models, the test statistic is biased to lower values because of the naive calculation of the degrees of freedom of the random effects (Leite et al. 2025), and the test will therefore tend to be significant for underdispersion. For these models, use it only to test for overdispersion, i.e. with alternative = "greater".
 #'
 #' **Conditional or unconditional simulations**
 #'
-#' For type = "DHARMa", with refit = TRUE or FALSE, results depend on whether simulations are conditional on the fitted random effects (the default) or unconditional (random effects are re-simulated). Conditional simulations substantially increase the power of the test (for details see [simulateResiduals] and the DHARMa vignette).
+#' For type = "DHARMa", with refit = TRUE or FALSE, results depend on whether simulations are conditional on the fitted random effects (the default) or unconditional (random effects are re-simulated). Conditional simulations substantially increase the power of the test (for details see [simulateResiduals] and the DHARMa vignette). With many random effects compared to the number of observations (more than 3 times the square root of the number of observations, for underdispersion 1.5 times), a significant default test can also occur for correct models in some cases: overdispersion for lognormal models, and underdispersion for negative binomial (quadratic variance), Gamma and lognormal models and for rare events (less than 0.2 events per observation). A message points this out; see the limitations of the default test above.
 #'
-#' @return an object of class htest with the dispersion ratio (statistic: observed / mean simulated statistic; for type = "PearsonChisq", the sum of squared Pearson residuals divided by the residual degrees of freedom, which are given in parameter), p.value, alternative, method and data.name.
+#' @return an object of class htest with the dispersion ratio (statistic: observed / mean simulated statistic, for the default test see details; for type = "PearsonChisq", the sum of squared Pearson residuals divided by the residual degrees of freedom, which are given in parameter), p.value, alternative, method and data.name.
 #'
 #' @note With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see [simulateResiduals]). This changes the results of the dispersion tests for mixed models.
 #'
-#' With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the average of fittedPredictedResponse and the mean of the observed and simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
+#' With DHARMa 0.6.0, the default test (refit = FALSE) measures the scatter around the predictions including random effects and accounts for their standard errors (#663, see details), and type = "partialRefit" was added. This changes the results of the default test, mainly for mixed models, but also for models without random effects if they have many parameters compared to the number of observations.
 #'
 #' @author Florian Hartig
 #' @references Leite, MS, Rettelbach, D. & Hartig, F. 2025. Dispersion tests in generalized linear mixed-effects models: a methods comparison and practical guide for ecologists. EcoEvoRxiv Preprint: https://doi.org/10.32942/X23M14.
@@ -638,15 +671,13 @@ testDispersion <- function(simulationOutput, alternative = c("two.sided", "great
 
     if(type == "DHARMa" && simulationOutput$refit == FALSE){
 
-      # fixes #663 (centre between fitted values and the mean of the data, because the simulations are conditional on the shrunk REs of mixed models)
-      # the mean is taken over observed and simulated data, so that observed and simulated data are treated alike and ties are kept (otherwise false positives for rare events or many observations)
-      sim = simulationOutput$simulatedResponse
-      fitted = (simulationOutput$fittedPredictedResponse + rowMeans(cbind(simulationOutput$observedResponse, sim), na.rm = TRUE)) / 2
-      expectedVar = sd(sim)^2
-      spread <- function(x) var(x - fitted) / expectedVar
-      out = testGeneric(simulationOutput, summary = spread, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via variance of residuals fitted vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
+      spread = getSpread(simulationOutput) # one value for the observed data and for each simulation, tested like a summary statistic
+      simulationOutput$observedResponse = spread[1]
+      simulationOutput$simulatedResponse = matrix(spread[-1], nrow = 1)
+      out = testGeneric(simulationOutput, summary = identity, alternative = alternative, methodName = "DHARMa nonparametric dispersion test via scatter around the predictions, observed vs. simulated", interpretation = testTexts$dispersion, plot = plot, ...)
       out$data.name = data.name
       names(out$statistic) = "dispersion"
+      manyREsMessage(simulationOutput, out$p.value, "dispersion test", out$statistic)
     } else {
 
       if(type == "DHARMa"){
@@ -766,7 +797,7 @@ testOverdispersionParametric <- function(...){
 #' @param ... further arguments to [testGeneric].
 #' @details Zero-inflation means that the observed data contains more zeros than would be expected under the fitted model. Zero-inflation must always be assessed with respect to a particular model, so the mere fact that there are many zeros in the observed data is not an indication of zero-inflation, see Warton, D. I. (2005). Many zeros does not mean zero inflation: comparing the goodness-of-fit of parametric models to multivariate abundance data. Environmetrics 16(3), 275-289.
 #'
-#' The testZeroInflation function simulates new datasets from the fitted model and compares this null distribution (gray histogram in the plot) with the observed values (red line in the plot). Technically, it is a wrapper for [testGeneric], with the summary argument set to function(x) sum(x == 0). The test statistic is the ratio of observed to simulated zeros. A value < 1 means that the observed data have fewer zeros than expected, a value > 1 means that they have more zeros than expected (aka zero inflation). By default, the function tests both sides, so it would also test for fewer zeros than expected.
+#' The testZeroInflation function simulates new datasets from the fitted model and compares this null distribution (gray histogram in the plot) with the observed values (red line in the plot). Technically, it is a wrapper for [testGeneric], with the summary argument set to function(x) sum(x == 0). The test statistic is the ratio of observed to simulated zeros. A value < 1 means that the observed data have fewer zeros than expected, a value > 1 means that they have more zeros than expected (aka zero inflation). By default, the function tests both sides, so it would also test for fewer zeros than expected. For mixed models with rare events (e.g. Poisson means below 1), many groups and conditional simulations (the default), correctly specified models are often flagged for too few zeros, because the simulated means are too low with random effects that are shrunk towards zero. In this case, check the result with simulateREs = "unconditional" (see [simulateResiduals]).
 #'
 #' @note Zero-inflation can occur for a number of reasons other than an underlying data generating process corresponding to a ZIP model. Vice versa, it is very well possible that no zero-inflation will be observed when fitting models to data derived from a ZIP process. The latter is due to the fact that excess zeros can often be explained by other model parameters, such as the theta parameter in the negative binomial.
 #'
@@ -804,7 +835,7 @@ testZeroInflation <- function(simulationOutput, ...){
 #'
 #' The p-value is (b + 1) / (nSim + 1), with b the number of simulated summaries that are >= ("greater") or <= ("less") the observed summary; "two.sided" doubles the smaller of both (at most 1). The observed summary is thus counted as one of the nSim + 1 values, so that the p-value is never 0. If observed and simulated data are exchangeable (correct model with known parameters), the type I error rate is at most the nominal level; for fitted models, this holds only approximately. With few simulations, p < 0.05 cannot be reached: this needs at least 20 simulations for one-sided and 40 for two-sided tests.
 #'
-#' The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary(x - predictions), as done in [testDispersion].
+#' The summary is applied directly to the data and not to the residuals, but it can easily be remodeled to apply summaries to the residuals by simply defining something like f = function(x) summary(x - predictions).
 #'
 #' @note The summary function is applied to the response on the scale of [getObservedResponse], which may not always be what you want.
 #'
@@ -1129,6 +1160,81 @@ getP <- function(simulated, observed, alternative, plot = FALSE, ...){
   }
 
   return(p)
+}
+
+# Scatter of the observed data and of each simulation for the default test in testDispersion(), relative to the mean of the simulations (#663).
+# m: mean of the simulations (conditional on the REs), v: its variance given the data, V(mean) = a + b * mean + k * mean^2: variance function. The scatter is
+# sum((y - m)^2) - lambda * sum(V'(m) * (y - m)), and for the observed data + sum((1 - k + 2 * k * lambda) * v). This is the excess (y - mu)^2 - V(mu) - lambda * V'(mu) * (y - mu),
+# up to the constant V(m), averaged over the plausible true means mu (mean m, variance v): the three terms have the means (y - m)^2 + v, V(m) + k * v and lambda * (V'(m) * (y - m) - 2 * k * v).
+getSpread <- function(simulationOutput){
+  model = simulationOutput$fittedModel
+  # difference to the mean of the simulations, relative to their variance; constant for 0/1 data, up to rounding errors
+  getRatio = function(spread, variance) signif(1 + (spread - mean(spread[-1])) / max(variance, .Machine$double.xmin), 10)
+
+  grouped = !is.null(simulationOutput$original)
+  original = if(grouped) simulationOutput$original else simulationOutput
+  aggregated = if(grouped) tryCatch(simulationOutput$aggregateBy(c(1, 2, 6)), error = function(e) NA) else 9 # recognizes sum and mean also if a package masks them (Matrix: mean) or as function(x) sum(x)
+  aggregation = if(isTRUE(all.equal(aggregated, 9))) "sum" else if(isTRUE(all.equal(aggregated, 3))) "mean" else "other"
+  # simulateREs has no effect for models without REs and for gam, whose simulations are always conditional
+  noEffect = inherits(model, "lm") || (inherits(model, "HLfit") && length(spaMM::ranef(model)) == 0) ||
+    (inherits(model, "glmmTMB") && !any(c("b", "bzi") %in% names(model$obj$env$last.par.best))) # REs in dispformula are always re-simulated
+  simulateREs = if(noEffect) "conditional" else original$simulateREs
+  predictor = if(!is.null(model) && !identical(simulateREs, "unconditional") && aggregation != "other") getLinearPredictor(model, original, grouped)
+
+  # variance around the fitted values: unconditional simulations, Bayesian models and objects created with createDHARMa()
+  # conditional simulations, but uncertainty of the predictions not available: around the average of fitted values (without REs, too large variance) and predictions (too small)
+  if(is.null(predictor)){
+    # badly estimated models can have fitted values such as 1e160, whose squares are not finite
+    residuals = cbind(simulationOutput$observedResponse, simulationOutput$simulatedResponse) - pmax(pmin(as.vector(simulationOutput$fittedPredictedResponse), 1e50), -1e50)
+    if(identical(simulateREs, "conditional") && inherits(model, c("gam", "merMod", "glmmTMB", "HLfit", "MixMod"))) residuals = residuals - rowMeans(residuals) / 2
+    residuals = residuals - mean(residuals) # avoids rounding errors
+    spread = colSums(residuals^2) - colSums(residuals)^2 / nrow(residuals) # a constant difference is no dispersion
+    return(getRatio(spread, mean(spread[-1])))
+  }
+
+  # the variance function and v are needed for single observations, also if residuals are aggregated
+  rows = seq_len(original$nObs)
+  group = rows
+  if(grouped){
+    rows = rows[simulationOutput$sel]
+    rows = rows[!is.na(original$observedResponse[rows]) & !is.na(simulationOutput$group[rows])]
+    group = as.integer(droplevels(as.factor(simulationOutput$group[rows])))
+  }
+  weight = if(aggregation == "mean") 1 / tabulate(group)[group] else 1
+  single = cbind(original$observedResponse, original$simulatedResponse)[rows, , drop = FALSE]
+  trials = rep_len(getTrials(model), original$nObs)[rows]
+  m = rowMeans(single) # with the observed data, so that they are treated like the simulations and ties are kept
+
+  # variance function from the simulations only: outliers in the observed data would change it and hide themselves
+  simMean = rowMeans(single[, -1, drop = FALSE])
+  variance = rowMeans((single[, -1, drop = FALSE] - simMean)^2)
+  coefs = numeric(4)
+  # only if the means differ between observations by more than the simulation error (plus 5 standard errors), otherwise (e.g. for models with only an intercept) the estimate is noise
+  if(isTRUE(var(simMean) > (1 + 5 * sqrt(2 / length(simMean))) * mean(variance) / original$nSim)){
+    coefs = coef(lm(variance ~ simMean + I(simMean^2) + I(trials * simMean) + I(simMean^2 / trials)))[-1] # the last two are NA if all trials are equal
+    coefs[is.na(coefs)] = 0
+  }
+  k = coefs[2] + coefs[4] / trials
+  slope = coefs[1] + coefs[3] * trials + 2 * k * m
+
+  v = predictor$relativeVariance[rows] * m^2
+  if(predictor$link == "identity") v = predictor$variance[rows] * trials^2
+  v = pmin(v, variance, na.rm = TRUE) # largest value, if only the observation itself informs about its mean; the normal approximation can give extremely large or infinite values
+  vGroup = v
+  if(grouped){ # the means of a group are correlated
+    derivative = ifelse(predictor$variance[rows] > 0, sqrt(v / predictor$variance[rows]), 0)
+    vGroup = predictor$getVariance(Matrix::sparseMatrix(i = rows, j = group, x = derivative * weight, dims = c(original$nObs, max(group))))
+    vGroup = pmin(vGroup, rowsum(weight * sqrt(v), group)^2) # largest value, for perfect correlation
+  }
+
+  residuals = rowsum(weight * (single - m), group)
+  squares = colSums(residuals^2)
+  linear = colSums(weight^2 * slope * (single - m))
+  # lambda removes as much simulation noise as possible: 1 for Poisson, binomial, nbinom2 and Gamma models, but e.g. 0 for zero-inflated models
+  lambda = if(isTRUE(var(linear[-1]) > 0)) min(max(cov(squares[-1], linear[-1]) / var(linear[-1]), 0), 2) else 0
+  spread = squares - lambda * linear
+  spread[1] = spread[1] + sum(vGroup) + sum(weight^2 * (2 * lambda - 1) * k * v)
+  getRatio(spread, mean(squares[-1]))
 }
 
 # Pearson residuals of the observed data and of data simulated unconditionally and refitted with fixed parameters (#663)

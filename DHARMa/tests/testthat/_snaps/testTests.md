@@ -16,25 +16,25 @@
       testDispersion(simulationOutput, plot = FALSE)
     Output
       
-      	DHARMa nonparametric dispersion test via variance of residuals fitted
-      	vs. simulated
+      	DHARMa nonparametric dispersion test via scatter around the
+      	predictions, observed vs. simulated
       
       data:  simulationOutput
-      dispersion = 1.2432, p-value = 0.09562
+      dispersion = 1.2395, p-value = 0.05578
       alternative hypothesis: two.sided
       
 
 ---
 
-    list(statistic = 1.24319495767561, p.value = 0.956)
+    list(statistic = 1.23954818098562, p.value = 0.97609561752988)
 
 ---
 
-    list(statistic = 1.24319495767561, p.value = 0.047808764940239)
+    list(statistic = 1.23954818098562, p.value = 0.0278884462151394)
 
 ---
 
-    list(statistic = 1.24319495767561, p.value = 0.0956175298804781)
+    list(statistic = 1.23954818098562, p.value = 0.0557768924302789)
 
 ---
 
@@ -42,7 +42,7 @@
 
 ---
 
-    list(statistic = 1.24319495767561, p.value = 0.0956175298804781)
+    list(statistic = 1.23954818098562, p.value = 0.0557768924302789)
 
 ---
 
@@ -105,19 +105,19 @@
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.0557768924302789)
+    list(statistic = 2.08485293102168, p.value = 0.0398406374501992)
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.976)
+    list(statistic = 2.08485293102168, p.value = 0.98406374501992)
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.0278884462151394)
+    list(statistic = 2.08485293102168, p.value = 0.0199203187250996)
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.0557768924302789)
+    list(statistic = 2.08485293102168, p.value = 0.0398406374501992)
 
 ---
 
@@ -125,7 +125,7 @@
 
 ---
 
-    list(statistic = 2.1701148227098, p.value = 0.0557768924302789)
+    list(statistic = 2.08485293102168, p.value = 0.0398406374501992)
 
 ---
 

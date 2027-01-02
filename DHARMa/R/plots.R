@@ -43,8 +43,10 @@ plot.DHARMa <- function(x, title = "DHARMa residual", ...){
   on.exit(par(oldpar))
 
   x = omitNA(x) # one message for both plots
-  plotQQunif(x)
-  plotResiduals(x, ...)
+  onceManyREs({
+    plotQQunif(x)
+    plotResiduals(x, ...)
+  })
 
   mtext(title, outer = TRUE)
 }
@@ -153,22 +155,24 @@ plotQQunif <- function(simulationOutput, testUniformity = TRUE, testOutliers = T
            text.col = testResult$col, bty = "n")
   }
 
-  if(testUniformity == TRUE){
-    temp = testUniformity(simulationOutput, plot = FALSE)
-    testLegend("topleft", "KS test: ", temp$p.value, testTexts$uniformity)
-  }
+  onceManyREs({
+    if(testUniformity == TRUE){
+      temp = testUniformity(simulationOutput, plot = FALSE)
+      testLegend("topleft", "KS test: ", temp$p.value, testTexts$uniformity)
+    }
 
-  if(testOutliers == TRUE){
-    temp = testOutliers(simulationOutput, plot = FALSE)
-    testLegend("bottomright", "Outlier test: ", temp$p.value, testTexts$outliers, moreOutliers(temp))
-  }
+    if(testOutliers == TRUE){
+      temp = testOutliers(simulationOutput, plot = FALSE)
+      testLegend("bottomright", "Outlier test: ", temp$p.value, testTexts$outliers, moreOutliers(temp))
+    }
 
-  if(testDispersion == TRUE){
-    temp = testDispersion(simulationOutput, plot = FALSE)
-    testLegend("topleft", paste0("Dispersion ", round(temp$statistic, digits = 2), ", "), temp$p.value,
-               testTexts$dispersion, temp$statistic > 1,
-               pad = if(testUniformity == TRUE) rep("", 3)) # below the KS test legend
-  }
+    if(testDispersion == TRUE){
+      temp = testDispersion(simulationOutput, plot = FALSE)
+      testLegend("topleft", paste0("Dispersion ", round(temp$statistic, digits = 2), ", "), temp$p.value,
+                 testTexts$dispersion, temp$statistic > 1,
+                 pad = if(testUniformity == TRUE) rep("", 3)) # below the KS test legend
+    }
+  })
 
 }
 
@@ -456,6 +460,7 @@ plotResiduals <- function(simulationOutput, form = NULL, quantreg = NULL,
 
       out = testQuantiles(res, pred, quantiles = quantiles, plot = FALSE,
                           rank = rank)
+      manyREsMessage(simulationOutput, out$p.value, "quantile test")
 
       testResult = interpretTest(out$p.value, testTexts$quantiles)
       main = paste(main, paste("Combined quantile test:", testResult$text), sep = "\n")
@@ -563,7 +568,7 @@ plotResidualsPanels <- function(simulationOutput, predictorNames, predictorType 
 
   if(predictorType == "predictor"){
     # create residual plot for multiple predictors (additional arguments in ... are ignored here)
-    for(i in 1:length(predictorNames)){
+    onceManyREs(for(i in 1:length(predictorNames)){
       plotResiduals(simulationOutput,
                     form = formula(paste("~", predictorNames[i]), env = environment(form)),
                     quantreg = quantreg,
@@ -573,12 +578,12 @@ plotResidualsPanels <- function(simulationOutput, predictorNames, predictorType 
                     jitterPoints = jitterPoints,
                     quantiles = quantiles,
                     absoluteDeviation = absoluteDeviation)
-    }
+    })
   }
 
   if(predictorType == "groupLevel"){
     # create residual plot for each group level of a predictor
-    for(i in 1:length(predictorNames)){
+    onceManyREs(for(i in 1:length(predictorNames)){
       newForm = paste("~", form, "==", deparse(predictorNames[i]))[[2]]
 
       plotResiduals(simulationOutput,
@@ -591,7 +596,7 @@ plotResidualsPanels <- function(simulationOutput, predictorNames, predictorType 
                     quantiles = quantiles,
                     absoluteDeviation = absoluteDeviation,
                     xlab = newForm)
-    }
+    })
   }
 
 }

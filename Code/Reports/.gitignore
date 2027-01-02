@@ -1,0 +1,2 @@
+# rendered reports (*.html, *.pdf, *.rds and caches are ignored in the .gitignore files above)
+*_files/

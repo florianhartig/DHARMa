@@ -21,7 +21,7 @@ an object of class htest, as returned by \link[stats:ks.test]{stats::ks.test}, w
 This function tests the overall uniformity of the simulated residuals in a DHARMa object.
 }
 \details{
-The function applies a \link[stats:ks.test]{stats::ks.test} for uniformity on the simulated residuals.
+The function applies a \link[stats:ks.test]{stats::ks.test} for uniformity on the simulated residuals. For mixed models with many random effects and few observations per level, it can be significant for correct models, see section "Mixed models" in \link{testQuantiles}.
 }
 \examples{
 testData = createData(sampleSize = 100, overdispersion = 0.5, randomEffectVariance = 0)

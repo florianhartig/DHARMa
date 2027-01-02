@@ -81,7 +81,7 @@ Without further arguments, `simulateREs = "user-specified"` uses the default of 
 
 ## Few observations per random effect level
 
-Conditional residuals of correct models are too narrow, i.e. they look underdispersed, if each RE level has only few observations (e.g. 5 or fewer, see [issue #185](https://github.com/florianhartig/DHARMa/issues/185)). For ordinary REs, e.g. `(1 | group)` with small groups or an observation-level RE, use `simulateREs = "unconditional"`; where this is not available (mgcv, INLA and inlabru), do not over-interpret underdispersion. The problem is particularly strong for temporal or spatial REs with one observation per time step or location. For these models, see the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
+Conditional residuals of correct models are too narrow, i.e. they look underdispersed, if each RE level has only few observations (e.g. 5 or fewer, see [issue #185](https://github.com/florianhartig/DHARMa/issues/185)). For ordinary REs, e.g. `(1 | group)` with small groups or an observation-level RE, use `simulateREs = "unconditional"` (with a large RE variance, these residuals can also deviate for correct models, see section "Mixed models" in `?testQuantiles`); where this is not available (mgcv, INLA and inlabru), do not over-interpret underdispersion. `testUniformity()` and `testQuantiles()` can also be significant for correct models with few observations per level. The problem is particularly strong for temporal or spatial REs with one observation per time step or location. For these models, see the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
 
 ## Missing values
 
@@ -111,18 +111,20 @@ The following statements were checked with scripts that are available for most p
 
 **Supported models**: `lmer()`, `glmer()` and `glmer.nb()`, also `lmer()` models fitted with lmerTest.
 
+-   **Inverse Gaussian models**: the variance in the simulations of lme4 (2.1.0) is the fitted variance divided by `sigma(fittedModel)`. Correct models therefore look underdispersed if `sigma` is below 1, and overdispersed if it is above 1.
 -   **gamm4**: `gamm4()` returns a list with an lme4 model under the name `mer`. Use this element, e.g. `simulateResiduals(fittedModel$mer)`. The nonlinear part of a smooth term is a random effect in this model. With `simulateREs = "unconditional"`, it is re-simulated, so that tests reject correct models; use the default conditional simulations. The default predictor of `plotResiduals()` and `testQuantiles()` contains only the linear part of the smooth, so provide predictors as vectors, e.g. `plotResiduals(res, form = dat$x)`.
 
 ## glmmTMB
 
-**Supported models**: Gaussian, Poisson, binomial, negative binomial (`nbinom1`, `nbinom2`), beta-binomial, Conway-Maxwell-binomial (`combinomial`), generalized Poisson, beta, Gamma and Tweedie models, also with zero-inflation, hurdle (`truncated_poisson`) and dispersion formulas. DHARMa needs glmmTMB \>= 1.1.10.
+**Supported models**: Gaussian, Poisson, binomial, negative binomial (`nbinom1`, `nbinom2`), beta-binomial, Conway-Maxwell-binomial (`combinomial`), generalized Poisson, beta, Gamma and Tweedie models, also with zero-inflation, hurdle (`truncated_poisson`) and dispersion formulas. DHARMa needs glmmTMB \>= 1.1.11.
 
 -   **Temporal, spatial and phylogenetic covariance structures** (e.g. `ar1()`, `exp()`, `propto()`): neither conditional nor unconditional residuals are suitable as they are. Use rotated residuals, see the vignette "DHARMa for models with covariance structures" (`vignette("DHARMaForCovarianceStructures", package = "DHARMa")`).
 -   **Conditional simulations** are not available for `propto()`, `rr()` and some other covariance structures, e.g. `cs()`, `exp()` and `mat()`. If a random effect of the conditional or zero-inflation model has such a structure, DHARMa simulates all random effects unconditionally, with a message. `ar1()`, `ou()` and random effects in `ziformula` are simulated conditionally.
 -   **`equalto()` terms** are always re-simulated, which is appropriate for a known sampling error, as in meta-analyses.
 -   **Smooth terms** (e.g. `s(x)`) are always re-simulated, because glmmTMB cannot keep them fixed. For smooth terms in the conditional or zero-inflation model, all other random effects are re-simulated as well. Residuals and tests then usually indicate problems also for correct models, and DHARMa gives a warning. Alternatives are to refit the model with `mgcv::gam()`, if mgcv supports it; to simulate new responses from the fitted distribution, with the means from `predict()` (for zero-inflated models, `type = "conditional"` for the means and `type = "zprob"` for the zero-inflation; for hurdle models, `type = "conditional"` is the mean of the truncated distribution, not its parameter, which is `exp(predict(type = "link"))` with log link), and import them with `createDHARMa()` (see [Importing external simulations](#importing-external-simulations)); or, for Gaussian models without smooth terms in `dispformula`, to use `simulateREs = "unconditional"` with `rotation = "fitted"`.
 -   **Random effects in `dispformula`** are always re-simulated. Residuals of correct models can then have different variances between groups, and tests can be significant for this reason, in particular with large groups or if a predictor varies between groups.
--   **REML fits**: with `REML = TRUE`, glmmTMB calculates population-level predictions that differ from those based on the estimated fixed effects ([glmmTMB issue 983](https://github.com/glmmTMB/glmmTMB/issues/983)). DHARMa uses these predictions as default predictor in `plotResiduals()` and `testQuantiles()`, and in `testDispersion()`. The scaled residuals are not affected.
+-   **Ordered beta models** (`ordbeta()`): the simulations of glmmTMB (1.1.15.2) contain too few ones if ones are frequent (in an example 35 instead of 41 %), so that residuals and tests can indicate problems for correct models.
+-   **REML fits**: with `REML = TRUE`, glmmTMB calculates population-level predictions that differ from those based on the estimated fixed effects ([glmmTMB issue 983](https://github.com/glmmTMB/glmmTMB/issues/983)). DHARMa uses these predictions as default predictor in `plotResiduals()` and `testQuantiles()`, and in `testDispersion()` with unconditional simulations. The scaled residuals are not affected.
 
 ## spaMM
 
@@ -233,7 +235,7 @@ GEE models (e.g. `geepack::geeglm()`) are not supported. For some families (e.g.
 
 With `createDHARMa()`, you can use DHARMa for any model for which you can simulate new data, e.g. for models from unsupported packages or from Bayesian software such as JAGS or Stan. For Bayesian models, see the vignette "DHARMa for Bayesians" (`vignette("DHARMaForBayesians", package = "DHARMa")`), which explains how to create the simulations and how to interpret the residuals.
 
-You need the observed response, a matrix with the simulated responses (one row per observation, one column per simulation) and preferably the fitted values. For mixed models with conditional simulations, use fitted values without the random effects, see `?createDHARMa`. The following example shows this for a Poisson GLM. `glm()` is supported, so this would not be necessary here, but it works in the same way for other models:
+You need the observed response, a matrix with the simulated responses (one row per observation, one column per simulation) and preferably the fitted values. For mixed models, use fitted values without the random effects, and simulate new random effects or use posterior predictive simulations: with simulations conditional on estimated random effects, `testDispersion()` can flag correct models, see `?createDHARMa`. The following example shows this for a Poisson GLM. `glm()` is supported, so this would not be necessary here, but it works in the same way for other models:
 
 ```{r}
 testData <- createData(sampleSize = 200, overdispersion = 0.5, family = poisson())

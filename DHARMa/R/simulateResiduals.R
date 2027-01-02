@@ -25,7 +25,7 @@
 #' | "unconditional" | all levels, incl. REs | tests the whole model structure | less power for upper levels |
 #' | "user-specified" | set by package arguments | condition on some REs | syntax differs by package |
 #'
-#' Unconditional simulations test, e.g., whether REs are correlated with a predictor, but re-simulating the lower-level REs creates more variability and correlation in the residuals, which can reduce power and in some cases inflate type I error rates. In particular, dispersion tests can give different results for conditional and unconditional simulations. With conditional simulations and few observations per RE level, residuals of correct models concentrate around 0.5. The default was switched to conditional in DHARMa 0.5.0, which we consider safer, but it can make sense to overrule it for specific tests.
+#' Unconditional simulations test, e.g., whether REs are correlated with a predictor, but re-simulating the lower-level REs creates more variability and correlation in the residuals, which can reduce power and in some cases inflate type I error rates. In particular, dispersion tests can give different results for conditional and unconditional simulations. With conditional simulations and few observations per RE level, residuals of correct models concentrate around 0.5; [testUniformity] and [testQuantiles] can then be significant, see section "Mixed models" in [testQuantiles]. The default was switched to conditional in DHARMa 0.5.0, which we consider safer, but it can make sense to overrule it for specific tests.
 #'
 #' \strong{Refitting or not}: a third issue is how residuals are calculated. simulateResiduals has two options that are controlled by the refit parameter:
 #'
@@ -121,6 +121,11 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
                                             simulateREs = simulateREs,
                                            type = "normal", ...)
 
+    if(!is.null(attr(out$simulatedResponse, "simulateREs"))){ # fallback of glmmTMB models
+      out$simulateREs = attr(out$simulatedResponse, "simulateREs")
+      attr(out$simulatedResponse, "simulateREs") = NULL
+    }
+
     checkSimulations(out$simulatedResponse, out$nObs, out$nSim)
     if(is.null(integerResponse)) integerResponse = isIntegerValued(out$simulatedResponse)
     if(inherits(fittedModel, "brmsfit")) out$observedResponse = imputeCensored(fittedModel, out$observedResponse) # #687
@@ -154,6 +159,7 @@ simulateResiduals <- function(fittedModel, n = 250, simulateREs = c("conditional
     refitResponse <- getSimulations(fittedModel, nsim = n,
                                     simulateREs = simulateREs,
                                     type = "refit", ...)
+    if(!is.null(attr(refitResponse, "simulateREs"))) out$simulateREs = attr(refitResponse, "simulateREs")
     out$simulatedResponse <- do.call(cbind, lapply(refitResponse, getResponseScale, object = fittedModel))
 
     lastError = noRefitError
@@ -417,22 +423,71 @@ recalculateResiduals <- function(simulationOutput, group = NULL, aggregateBy = s
 #' @keywords internal
 groupsREs <- function(fittedModel, group){
   tryCatch({
-    f = if(inherits(fittedModel, "MixMod")) formula(fittedModel, type = "random") else formula(fittedModel)
-    if(inherits(f, "brmsformula")) f = f$formula
-    getREs = function(f) lapply(grep("|", attr(terms(f), "term.labels"), fixed = TRUE, value = TRUE), str2lang)
-    isBar = function(REs) vapply(REs, function(term) as.character(term[[1]])[1] %in% c("|", "||"), TRUE)
-    REs = getREs(f)
-    # with covariance structures or smooth terms (also in ziformula), DHARMa may have simulated all random effects unconditionally
-    if(inherits(fittedModel, "glmmTMB")){
-      REs = c(REs, getREs(fittedModel$modelInfo$allForm$ziformula))
-      blocks = unlist(lapply(fittedModel$modelInfo$reStruc[c("condReStruc", "ziReStruc")], names)) # without "|": smooth terms, e.g. s(x)
-      if(!all(isBar(REs)) || !all(grepl("|", blocks, fixed = TRUE))) return(FALSE)
-    }
-    any(vapply(REs[isBar(REs)], function(term){
+    any(vapply(getREterms(fittedModel), function(term){
       if(attr(terms(as.formula(paste("~", sub("\\|.*", "", paste(deparse(term), collapse = ""))))), "intercept") == 0) return(FALSE)
       vars = all.vars(term[[3]])
       RE = getModelData(fittedModel, vars)[vars][!is.na(group), , drop = FALSE]
       nrow(unique(data.frame(group = group[!is.na(group)], RE))) == nrow(unique(RE))
     }, TRUE))
   }, error = function(e) FALSE)
+}
+
+# random effect terms such as (1 | group) in the model formula (glmmTMB: also ziformula), as calls; none if DHARMa may have simulated all random effects unconditionally
+getREterms <- function(fittedModel){
+  f = if(inherits(fittedModel, "MixMod")) formula(fittedModel, type = "random") else formula(fittedModel)
+  if(inherits(f, "brmsformula")) f = f$formula
+  getREs = function(f) lapply(grep("|", attr(terms(f), "term.labels"), fixed = TRUE, value = TRUE), str2lang)
+  isBar = function(REs) vapply(REs, function(term) as.character(term[[1]])[1] %in% c("|", "||"), TRUE)
+  REs = getREs(f)
+  # with covariance structures or smooth terms (also in ziformula), DHARMa may have simulated all random effects unconditionally
+  if(inherits(fittedModel, "glmmTMB")){
+    REs = c(REs, getREs(fittedModel$modelInfo$allForm$ziformula))
+    blocks = unlist(lapply(fittedModel$modelInfo$reStruc[c("condReStruc", "ziReStruc")], names)) # without "|": smooth terms, e.g. s(x)
+    if(!all(isBar(REs)) || !all(grepl("|", blocks, fixed = TRUE))) return(list())
+  }
+  REs[isBar(REs)]
+}
+
+# number of random effects, e.g. two per level of g for (x | g), summed over the terms (0 if unknown)
+countREs <- function(fittedModel){
+  if(inherits(fittedModel, "gam")) return(sum(vapply(fittedModel$smooth, function(s) if(inherits(s, "random.effect")) s$bs.dim else 0, 0)))
+  groups = function(g) c(if(is.call(g) && identical(g[[1]], as.name("/"))) groups(g[[2]]), list(all.vars(g))) # a/b: a and a:b
+  tryCatch(sum(vapply(getREterms(fittedModel), function(term){
+    data = getModelData(fittedModel, all.vars(term))
+    effects = term[[2]]
+    if(is.call(effects) && identical(effects[[1]], as.name("|"))) effects = effects[[2]] # brms: (1 | ID | g)
+    ncol(model.matrix(as.formula(call("~", effects), environment(formula(fittedModel))), data)) * sum(vapply(groups(term[[3]]), function(g) nrow(unique(data[g])), 0L))
+  }, 0)), error = function(e) 0)
+}
+
+# #707: message if a significant test can come from conditional simulations with many random effects compared to the number of observations
+# (rules from simulations of correct models, see Code/DHARMaIssues/707_message.md); ratio: dispersion ratio, only for testDispersion()
+manyREsMessage <- function(simulationOutput, p.value, test, ratio = NULL){
+  model = simulationOutput$fittedModel
+  conditional = identical(simulationOutput$simulateREs, "conditional") || inherits(model, "gam") # always for gam
+  if(!isTRUE(p.value < 0.05) || !conditional || isTRUE(simulationOutput$refit) || !is.null(simulationOutput$group)) return(invisible())
+  nObs = sum(!is.na(simulationOutput$scaledResiduals))
+  nREs = countREs(model)
+  if(nREs <= (if(isTRUE(ratio <= 1)) 1.5 else 3) * sqrt(nObs)) return(invisible())
+  possible = if(is.null(ratio)) mean(abs(simulationOutput$scaledResiduals - 0.5), na.rm = TRUE) < 0.25 # residuals of correct models concentrate around 0.5
+  else if(grepl("lognormal", getFamily(model)$family, ignore.case = TRUE)) TRUE # predictions can be far off
+  else if(ratio > 1) FALSE
+  else if(grepl("nbinom1?2|negative binomial|negbin(2|omial)?$|gamma", getFamily(model)$family, ignore.case = TRUE)) TRUE # strong dispersion
+  else { # rare events
+    events = mean(getObservedResponse(model), na.rm = TRUE)
+    if(isBinomialFamily(model)) events = min(events, mean(getTrials(model)) - events)
+    simulationOutput$integerResponse && events < 0.2
+  }
+  if(possible) message(structure(class = c("manyREsMessage", "message", "condition"), list(call = NULL, message = paste0(
+    "DHARMa: the ", test, " is significant. This can have a real cause, but also occurs for correct models with many random effects compared to the number of observations (here ", nREs, " and ", nObs, "). ",
+    if(!is.null(ratio)) "See ?testDispersion.\n" else paste0(if(!inherits(model, "gam")) "Compare with simulateResiduals(..., simulateREs = \"unconditional\") and see " else "See ", "section \"Mixed models\" in ?testQuantiles.\n")))))
+}
+
+# displays the message above only once per help page (?testDispersion, ?testQuantiles) for several tests or plots
+onceManyREs <- function(expr){
+  shown = character()
+  withCallingHandlers(expr, manyREsMessage = function(m){
+    page = sub(".*[?]", "", conditionMessage(m))
+    if(page %in% shown) invokeRestart("muffleMessage") else shown <<- c(shown, page)
+  })
 }

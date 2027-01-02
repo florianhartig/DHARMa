@@ -432,6 +432,15 @@ test_that("glmmTMB: which random effects are kept in conditional simulations (#7
   # rr() terms were simulated without their loadings
   fit = suppressWarnings(glmmTMB::glmmTMB(y ~ rr(0 + t | g, 1), data = d))
   expect_message(getSimulations(fit), "rr()", fixed = TRUE)
+  # fallback to unconditional simulations: stored in the object, so that testDispersion() does not correct for conditional simulations (#663)
+  fitCs = suppressWarnings(glmmTMB::glmmTMB(y ~ cs(0 + t | g), data = d))
+  for(f in list(fit, fitCs)){
+    expect_message(res <- simulateResiduals(f, n = 20), "fall back")
+    resUnconditional = simulateResiduals(f, n = 20, simulateREs = "unconditional")
+    expect_equal(res$simulateREs, "unconditional")
+    expect_equal(res$simulatedResponse, resUnconditional$simulatedResponse)
+    expect_equal(testDispersion(res, plot = FALSE)$statistic, testDispersion(resUnconditional, plot = FALSE)$statistic)
+  }
   # smooth terms are always re-simulated, in all parts of the model
   d$x = rnorm(300)
   assign("d", d, envir = globalenv()) # predict() of glmmTMB does not find local data for models with smooth terms
@@ -643,6 +652,89 @@ test_that("binomial observations with 0 trials or prior weight 0 stop (#325)", {
   expect_no_error(checkZeroTrials(brm(testData[testData$N > 0, ])))
 })
 
+test_that("message if tests are significant for models with many random effects (#707)", {
+  set.seed(1)
+  testData = data.frame(g = factor(rep(1:300, 3)), x = runif(900, -1, 1))
+  testData$x2 = -testData$x; testData$sub = factor(rep(1:2, 450)); testData$few = factor(rep(1:10, 90))
+  testData$y = rpois(900, exp(testData$x + rnorm(300)[testData$g]))
+  m = lme4::glmer(y ~ x + (1 | g), testData, family = poisson)
+  res = simulateResiduals(m)
+  count = function(expr, text = "here 300 and 900"){ # number of messages
+    n = 0
+    pdf(NULL); on.exit(dev.off())
+    withCallingHandlers(expr, manyREsMessage = function(m){ n <<- n + grepl(text, conditionMessage(m), fixed = TRUE); invokeRestart("muffleMessage") })
+    n
+  }
+  # tests and plots, one message per call
+  expect_identical(count(p <- testQuantiles(res, plot = FALSE)$p.value), 1)
+  expect_lt(p, 0.05)
+  expect_identical(count(testUniformity(res, plot = FALSE)), 1)
+  expect_identical(count(plot(res)), 1)
+  expect_identical(count(testQuantiles(res)), 1)
+  expect_identical(count(testUniformity(res)), 1)
+  expect_identical(count(testCategorical(res, rep("a", 900))), 1)
+  expect_identical(count(plotResiduals(res, form = ~ x + x2)), 1)
+  weak = utils::modifyList(res, list(scaledResiduals = rep(0.5 + 0.866 * (ppoints(450) - 0.5), each = 2)))
+  expect_identical(count(p <- testCategorical(weak, testData$sub)$uniformity), 0) # not significant with correction for multiple testing
+  expect_true(min(p$p.value) < 0.05 && min(p$p.value.cor) > 0.05)
+
+  # testDispersion(): rare events with underdispersion, lognormal models with overdispersion
+  set.seed(8)
+  rareData = data.frame(g = factor(rep(1:1000, 2)))
+  rareData$y = rpois(2000, exp(-3 + rnorm(1000)[rareData$g]))
+  rare = simulateResiduals(lme4::glmer(y ~ 1 + (1 | g), rareData, family = poisson))
+  expect_identical(count(p <- testDispersion(rare, plot = FALSE)$p.value, "?testDispersion"), 1)
+  expect_lt(p, 0.05)
+  lognormal = simulateResiduals(glmmTMB::glmmTMB(y + 1 ~ x + (1 | g), testData, family = glmmTMB::lognormal()))
+  lognormal$observedResponse = lognormal$observedResponse^2
+  expect_identical(count(testDispersion(lognormal), "?testDispersion"), 1)
+  both = utils::modifyList(lognormal, res["scaledResiduals"])
+  expect_identical(count(testResiduals(both)), 2) # one per help page
+  expect_identical(count(testResiduals(both), "?testDispersion"), 1)
+
+  # conditions: p-value, limit of 3 * sqrt(n), concentration around 0.5, conditional simulations, no refit or groups, random effects
+  shown = function(..., p = 0.01, ratio = NULL) count(manyREsMessage(utils::modifyList(res, list(...)), p, "", ratio), "DHARMa: ")
+  expect_identical(shown(), 1)
+  expect_identical(shown(p = 0.05), 0)
+  expect_identical(shown(scaledResiduals = rep(res$scaledResiduals, 11)), 1) # 3 * sqrt(9900) = 298
+  expect_identical(shown(scaledResiduals = rep(res$scaledResiduals, 12)), 0) # 3 * sqrt(10800) = 312
+  expect_identical(shown(scaledResiduals = rep(c(0.1, 0.9), 450)), 0)
+  expect_identical(shown(simulateREs = "unconditional"), 0)
+  expect_identical(shown(refit = TRUE), 0)
+  expect_identical(shown(group = testData$g), 0)
+  expect_identical(shown(fittedModel = glm(y ~ x, data = testData, family = poisson)), 0)
+  expect_no_message(manyREsMessage(createDHARMa(res$simulatedResponse, res$observedResponse, res$fittedPredictedResponse), 0.01, ""))
+  # dispersion: families and limit of 0.2 events per observation
+  dispersion = function(ratio, family = "poisson", events = 1, trials = NULL, ...){
+    local_mocked_bindings(getFamily = function(...) list(family = family), getObservedResponse = function(...) events,
+                          isBinomialFamily = function(...) !is.null(trials), getTrials = function(...) trials)
+    shown(ratio = ratio, ...)
+  }
+  for(f in c("nbinom2", "truncated_nbinom2", "nbinom12", "Negative Binomial(2.1)", "zero-inflated negative binomial", "negbin2", "Gamma", "lognormal")) expect_identical(dispersion(0.9, f), 1, label = f)
+  for(f in c("poisson", "nbinom1", "negbin1", "binomial")) expect_identical(dispersion(0.9, f), 0, label = f)
+  expect_identical(dispersion(1.1, "nbinom2"), 0)
+  expect_identical(dispersion(1.1, "lognormal"), 1)
+  expect_identical(dispersion(0.9, events = 0.19), 1)
+  expect_identical(dispersion(1.1, events = 0.19), 0)
+  expect_identical(dispersion(0.9, events = 0.21), 0)
+  expect_identical(dispersion(0.9, events = 0.1, integerResponse = FALSE), 0)
+  expect_identical(dispersion(0.9, events = 0.1, scaledResiduals = rep(0.5, 39900)), 1) # 1.5 * sqrt(39900) = 299.6
+  expect_identical(dispersion(0.9, events = 0.1, scaledResiduals = rep(0.5, 40100)), 0) # 300.4
+  expect_identical(dispersion(0.9, events = 1.9, trials = 2), 1)
+  expect_identical(dispersion(0.9, events = 1, trials = 2), 0)
+
+  # number of random effects
+  k = 2 # not in the data
+  formulas = list(y ~ x + (1 | g), y ~ x + (0 + I(x / k) | few), y ~ x + (x || few), y ~ x + (x | few), y ~ x + (1 | g) + (1 | few), y ~ x + (1 | sub / few), y ~ x + (0 + sub | few))
+  nREs = vapply(formulas, function(f) countREs(suppressWarnings(suppressMessages(lme4::glmer(f, testData, family = poisson)))), 0)
+  expect_equal(nREs, c(300, 10, 20, 20, 310, 2 + 10, 20))
+  gam = mgcv::gam(y ~ x + s(few, by = sub, bs = "re") + s(x, few, bs = "re"), data = testData, family = poisson)
+  expect_equal(countREs(gam), 30)
+  gam = mgcv::gam(y ~ x + s(g, bs = "re"), data = testData, family = poisson)
+  expect_identical(shown(fittedModel = gam, simulateREs = "unconditional"), 1) # simulations of gam are always conditional
+  local_mocked_bindings(getREterms = function(...) stop("no formula"))
+  expect_identical(countREs(m), 0) # no error
+})
 
 test_that("rotation: ties of counts are broken at random (#664)", {
   # correct Poisson model with weak AR1 correlation and known parameters

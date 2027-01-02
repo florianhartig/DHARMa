@@ -1,0 +1,729 @@
+"model","design","data","test","fits","ratio","over","under","seconds"
+"linear","no REs, 100 obs.","correct","PearsonChisq",200,0.978,2,2,0
+"linear","no REs, 100 obs.","correct","PearsonGreater",200,0.978,5,0,0
+"linear","no REs, 100 obs.","correct","refitUncond",200,1.021,0,0,1.83
+"linear","no REs, 100 obs.","correct","refit",200,1.021,0,0,1.83
+"linear","no REs, 100 obs.","correct","partialRefit",0,NA,NA,NA,NA
+"linear","no REs, 100 obs.","correct","iqr",200,1.016,0,0.5,0.03
+"linear","no REs, 100 obs.","correct","v020",200,1.005,0,0,0
+"linear","no REs, 100 obs.","correct","v020tmb",200,1.005,0,0,0
+"linear","no REs, 100 obs.","correct","v050",200,1.005,0,0,0
+"linear","no REs, 100 obs.","correct","v051",200,1.005,0,0,0
+"linear","no REs, 100 obs.","correct","v051uncond",200,1.005,0,0,0
+"linear","no REs, 100 obs.","correct","midpoint",200,1.005,0,0,0
+"linear","no REs, 100 obs.","correct","default",200,1.016,0,0,0
+"Poisson","no REs, 100 obs.","correct","PearsonChisq",200,0.98,2,1.5,0
+"Poisson","no REs, 100 obs.","correct","PearsonGreater",200,0.98,4.5,0,0
+"Poisson","no REs, 100 obs.","correct","refitUncond",200,0.989,1.5,2.5,1.76
+"Poisson","no REs, 100 obs.","correct","refit",200,0.989,1.5,2.5,1.76
+"Poisson","no REs, 100 obs.","correct","partialRefit",0,NA,NA,NA,NA
+"Poisson","no REs, 100 obs.","correct","iqr",200,1.002,0.5,1.5,0.03
+"Poisson","no REs, 100 obs.","correct","v020",200,0.987,1.5,3,0
+"Poisson","no REs, 100 obs.","correct","v020tmb",200,0.987,1.5,3,0
+"Poisson","no REs, 100 obs.","correct","v050",200,0.987,1.5,3,0
+"Poisson","no REs, 100 obs.","correct","v051",200,0.987,1.5,3,0
+"Poisson","no REs, 100 obs.","correct","v051uncond",200,0.987,1.5,3,0
+"Poisson","no REs, 100 obs.","correct","midpoint",200,0.983,1.5,3,0
+"Poisson","no REs, 100 obs.","correct","default",200,0.997,3,3,0
+"Poisson, rare","no REs, 100 obs.","correct","PearsonChisq",200,0.949,9,7.5,0
+"Poisson, rare","no REs, 100 obs.","correct","PearsonGreater",200,0.949,11,0,0
+"Poisson, rare","no REs, 100 obs.","correct","refitUncond",200,0.986,2,0,1.74
+"Poisson, rare","no REs, 100 obs.","correct","refit",200,0.986,2,0,1.74
+"Poisson, rare","no REs, 100 obs.","correct","partialRefit",0,NA,NA,NA,NA
+"Poisson, rare","no REs, 100 obs.","correct","iqr",200,0.907,0,0.5,0.03
+"Poisson, rare","no REs, 100 obs.","correct","v020",200,0.978,1,0,0
+"Poisson, rare","no REs, 100 obs.","correct","v020tmb",200,0.978,1,0,0
+"Poisson, rare","no REs, 100 obs.","correct","v050",200,0.978,1,0,0
+"Poisson, rare","no REs, 100 obs.","correct","v051",200,0.978,1,0,0
+"Poisson, rare","no REs, 100 obs.","correct","v051uncond",200,0.978,1,0,0
+"Poisson, rare","no REs, 100 obs.","correct","midpoint",200,0.974,1,0,0
+"Poisson, rare","no REs, 100 obs.","correct","default",200,0.969,3,0,0
+"binomial, 10 trials","no REs, 100 obs.","correct","PearsonChisq",200,0.997,2.5,2,0
+"binomial, 10 trials","no REs, 100 obs.","correct","PearsonGreater",200,0.997,5,0,0
+"binomial, 10 trials","no REs, 100 obs.","correct","refitUncond",200,1.009,2,2.5,1.81
+"binomial, 10 trials","no REs, 100 obs.","correct","refit",200,1.009,2,2.5,1.81
+"binomial, 10 trials","no REs, 100 obs.","correct","partialRefit",0,NA,NA,NA,NA
+"binomial, 10 trials","no REs, 100 obs.","correct","iqr",200,0.989,3,3,0.03
+"binomial, 10 trials","no REs, 100 obs.","correct","v020",200,0.993,0,0.5,0
+"binomial, 10 trials","no REs, 100 obs.","correct","v020tmb",200,0.993,0,0.5,0
+"binomial, 10 trials","no REs, 100 obs.","correct","v050",200,0.993,0,0.5,0
+"binomial, 10 trials","no REs, 100 obs.","correct","v051",200,1,2.5,3,0
+"binomial, 10 trials","no REs, 100 obs.","correct","v051uncond",200,1,2.5,3,0
+"binomial, 10 trials","no REs, 100 obs.","correct","midpoint",200,0.994,2.5,3,0
+"binomial, 10 trials","no REs, 100 obs.","correct","default",200,0.999,3.5,2,0
+"binomial, 0/1","no REs, 100 obs.","correct","PearsonChisq",200,1.02,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","PearsonGreater",200,1.02,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","refitUncond",200,1,0.5,0,1.77
+"binomial, 0/1","no REs, 100 obs.","correct","refit",200,1,0.5,0,1.77
+"binomial, 0/1","no REs, 100 obs.","correct","partialRefit",0,NA,NA,NA,NA
+"binomial, 0/1","no REs, 100 obs.","correct","iqr",200,0.996,0.5,0.5,0.03
+"binomial, 0/1","no REs, 100 obs.","correct","v020",200,1.011,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","v020tmb",200,1.011,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","v050",200,1.011,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","v051",200,1.011,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","v051uncond",200,1.011,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","midpoint",200,1.011,0,0,0
+"binomial, 0/1","no REs, 100 obs.","correct","default",200,1,0,0,0
+"negative binomial","no REs, 100 obs.","correct","PearsonChisq",200,1.014,0.5,0,0
+"negative binomial","no REs, 100 obs.","correct","PearsonGreater",200,1.014,2.5,0,0
+"negative binomial","no REs, 100 obs.","correct","refitUncond",200,1.002,4,2,1.92
+"negative binomial","no REs, 100 obs.","correct","refit",200,1.002,4,2,1.92
+"negative binomial","no REs, 100 obs.","correct","partialRefit",0,NA,NA,NA,NA
+"negative binomial","no REs, 100 obs.","correct","iqr",200,1.021,0.5,1.5,0.03
+"negative binomial","no REs, 100 obs.","correct","v020",200,0.965,0,0,0
+"negative binomial","no REs, 100 obs.","correct","v020tmb",200,0.965,0,0,0
+"negative binomial","no REs, 100 obs.","correct","v050",200,0.965,0,0,0
+"negative binomial","no REs, 100 obs.","correct","v051",200,0.965,0,0,0
+"negative binomial","no REs, 100 obs.","correct","v051uncond",200,0.965,0,0,0
+"negative binomial","no REs, 100 obs.","correct","midpoint",200,0.967,0,0,0
+"negative binomial","no REs, 100 obs.","correct","default",200,0.981,0,0,0
+"Gamma","no REs, 100 obs.","correct","PearsonChisq",200,0.488,0,98.5,0
+"Gamma","no REs, 100 obs.","correct","PearsonGreater",200,0.488,0,0,0
+"Gamma","no REs, 100 obs.","correct","refitUncond",200,1.03,1.5,0,1.85
+"Gamma","no REs, 100 obs.","correct","refit",200,1.03,1.5,0,1.85
+"Gamma","no REs, 100 obs.","correct","partialRefit",0,NA,NA,NA,NA
+"Gamma","no REs, 100 obs.","correct","iqr",200,1.016,1.5,0.5,0.03
+"Gamma","no REs, 100 obs.","correct","v020",200,0.995,0.5,0,0
+"Gamma","no REs, 100 obs.","correct","v020tmb",200,0.995,0.5,0,0
+"Gamma","no REs, 100 obs.","correct","v050",200,0.995,0.5,0,0
+"Gamma","no REs, 100 obs.","correct","v051",200,0.995,0.5,0,0
+"Gamma","no REs, 100 obs.","correct","v051uncond",200,0.995,0.5,0,0
+"Gamma","no REs, 100 obs.","correct","midpoint",200,0.993,0.5,0,0
+"Gamma","no REs, 100 obs.","correct","default",200,1.016,1.5,0,0
+"linear","20 groups x 5","correct","PearsonChisq",200,0.888,0.5,14.5,0
+"linear","20 groups x 5","correct","PearsonGreater",200,0.888,2.5,0,0
+"linear","20 groups x 5","correct","refitUncond",200,1.008,0,0,3.5
+"linear","20 groups x 5","correct","refit",200,0.989,0,0,3.5
+"linear","20 groups x 5","correct","partialRefit",200,1.01,0,0,1.6
+"linear","20 groups x 5","correct","iqr",200,1.021,0.5,1,0.03
+"linear","20 groups x 5","correct","v020",200,1.021,0,0,0
+"linear","20 groups x 5","correct","v020tmb",200,0.527,0,92.5,0
+"linear","20 groups x 5","correct","v050",200,1.106,0,0,0
+"linear","20 groups x 5","correct","v051",200,1.106,0,0,0
+"linear","20 groups x 5","correct","v051uncond",200,1.021,0,0,0
+"linear","20 groups x 5","correct","midpoint",200,1.006,0,0,0
+"linear","20 groups x 5","correct","default",200,1.011,0,0,0.01
+"Poisson","20 groups x 5","correct","PearsonChisq",200,0.786,0,34,0
+"Poisson","20 groups x 5","correct","PearsonGreater",200,0.786,0,0,0
+"Poisson","20 groups x 5","correct","refitUncond",200,0.982,2,1,3.58
+"Poisson","20 groups x 5","correct","refit",200,0.988,2,2,3.58
+"Poisson","20 groups x 5","correct","partialRefit",200,0.985,2,0.5,1.6
+"Poisson","20 groups x 5","correct","iqr",200,1.027,4.5,0.5,0.03
+"Poisson","20 groups x 5","correct","v020",200,0.914,0,0,0
+"Poisson","20 groups x 5","correct","v020tmb",200,0.13,0,100,0
+"Poisson","20 groups x 5","correct","v050",200,1.061,0,0,0
+"Poisson","20 groups x 5","correct","v051",200,1.061,0,0,0
+"Poisson","20 groups x 5","correct","v051uncond",200,0.914,0,0,0
+"Poisson","20 groups x 5","correct","midpoint",200,0.992,0,0,0
+"Poisson","20 groups x 5","correct","default",200,0.997,1,0,0.01
+"Poisson, rare","20 groups x 5","correct","PearsonChisq",200,0.829,2.5,38,0
+"Poisson, rare","20 groups x 5","correct","PearsonGreater",200,0.829,3,0,0
+"Poisson, rare","20 groups x 5","correct","refitUncond",200,1.018,1.5,0,3.61
+"Poisson, rare","20 groups x 5","correct","refit",200,0.978,2,0,3.65
+"Poisson, rare","20 groups x 5","correct","partialRefit",200,0.994,0,0,1.52
+"Poisson, rare","20 groups x 5","correct","iqr",200,0.92,0,1,0.03
+"Poisson, rare","20 groups x 5","correct","v020",200,0.94,0,0,0
+"Poisson, rare","20 groups x 5","correct","v020tmb",200,0.845,0,2,0
+"Poisson, rare","20 groups x 5","correct","v050",200,1.114,1,0,0
+"Poisson, rare","20 groups x 5","correct","v051",200,1.114,1,0,0
+"Poisson, rare","20 groups x 5","correct","v051uncond",200,0.94,0,0,0
+"Poisson, rare","20 groups x 5","correct","midpoint",200,1.067,0.5,0,0
+"Poisson, rare","20 groups x 5","correct","default",200,0.994,3,0.5,0.01
+"binomial, 10 trials","20 groups x 5","correct","PearsonChisq",200,0.835,0.5,21.5,0
+"binomial, 10 trials","20 groups x 5","correct","PearsonGreater",200,0.835,0.5,0,0
+"binomial, 10 trials","20 groups x 5","correct","refitUncond",200,1.008,1,1,3.5
+"binomial, 10 trials","20 groups x 5","correct","refit",200,1.004,1,3,3.5
+"binomial, 10 trials","20 groups x 5","correct","partialRefit",200,1.003,1,0.5,1.57
+"binomial, 10 trials","20 groups x 5","correct","iqr",200,1.011,1,1,0.03
+"binomial, 10 trials","20 groups x 5","correct","v020",200,1.02,0,0,0
+"binomial, 10 trials","20 groups x 5","correct","v020tmb",200,0.944,0,0,0
+"binomial, 10 trials","20 groups x 5","correct","v050",200,1.051,0.5,0,0
+"binomial, 10 trials","20 groups x 5","correct","v051",200,1.084,3,0,0
+"binomial, 10 trials","20 groups x 5","correct","v051uncond",200,1.032,0,0,0
+"binomial, 10 trials","20 groups x 5","correct","midpoint",200,0.992,0.5,0.5,0
+"binomial, 10 trials","20 groups x 5","correct","default",200,1.006,3,0.5,0.01
+"binomial, 0/1","20 groups x 5","correct","PearsonChisq",200,0.908,0,3.5,0
+"binomial, 0/1","20 groups x 5","correct","PearsonGreater",200,0.908,0,0,0
+"binomial, 0/1","20 groups x 5","correct","refitUncond",200,0.984,0,0,3.45
+"binomial, 0/1","20 groups x 5","correct","refit",200,0.934,0,0,3.51
+"binomial, 0/1","20 groups x 5","correct","partialRefit",200,1.002,0,0,1.55
+"binomial, 0/1","20 groups x 5","correct","iqr",200,0.998,1.5,2,0.03
+"binomial, 0/1","20 groups x 5","correct","v020",200,1.016,0,0,0
+"binomial, 0/1","20 groups x 5","correct","v020tmb",200,0.866,0,47.5,0
+"binomial, 0/1","20 groups x 5","correct","v050",200,1.018,0,0,0
+"binomial, 0/1","20 groups x 5","correct","v051",200,1.018,0,0,0
+"binomial, 0/1","20 groups x 5","correct","v051uncond",200,1.016,0,0,0
+"binomial, 0/1","20 groups x 5","correct","midpoint",200,0.967,0,1.5,0
+"binomial, 0/1","20 groups x 5","correct","default",200,1,0,0,0.01
+"negative binomial","20 groups x 5","correct","PearsonChisq",200,0.803,0,17,0
+"negative binomial","20 groups x 5","correct","PearsonGreater",200,0.803,0,0,0
+"negative binomial","20 groups x 5","correct","refitUncond",200,0.968,0,1,4.82
+"negative binomial","20 groups x 5","correct","refit",200,0.942,0.5,4,4.84
+"negative binomial","20 groups x 5","correct","partialRefit",200,0.985,0,0,1.87
+"negative binomial","20 groups x 5","correct","iqr",200,1.024,3,1,0.03
+"negative binomial","20 groups x 5","correct","v020",200,0.825,0,0,0
+"negative binomial","20 groups x 5","correct","v020tmb",200,0.402,0,39.5,0
+"negative binomial","20 groups x 5","correct","v050",200,1.171,0.5,0,0
+"negative binomial","20 groups x 5","correct","v051",200,1.171,0.5,0,0
+"negative binomial","20 groups x 5","correct","v051uncond",200,0.825,0,0,0
+"negative binomial","20 groups x 5","correct","midpoint",200,1.069,0.5,0,0
+"negative binomial","20 groups x 5","correct","default",200,0.939,1,1.5,0.01
+"Gamma","20 groups x 5","correct","PearsonChisq",200,0.388,0,100,0
+"Gamma","20 groups x 5","correct","PearsonGreater",200,0.388,0,0,0
+"Gamma","20 groups x 5","correct","refitUncond",200,1.003,0,0,3.97
+"Gamma","20 groups x 5","correct","refit",200,0.993,0,0,3.97
+"Gamma","20 groups x 5","correct","partialRefit",200,1.004,0,0,1.67
+"Gamma","20 groups x 5","correct","iqr",200,1.024,1.5,0,0.03
+"Gamma","20 groups x 5","correct","v020",200,0.786,1.5,0,0
+"Gamma","20 groups x 5","correct","v020tmb",200,0.367,0,51.5,0
+"Gamma","20 groups x 5","correct","v050",200,1.144,3,0,0
+"Gamma","20 groups x 5","correct","v051",200,1.144,3,0,0
+"Gamma","20 groups x 5","correct","v051uncond",200,0.786,1.5,0,0
+"Gamma","20 groups x 5","correct","midpoint",200,1.077,3,0,0
+"Gamma","20 groups x 5","correct","default",200,0.982,2,0,0.01
+"linear","100 groups x 3","correct","PearsonChisq",200,0.816,0,60.5,0
+"linear","100 groups x 3","correct","PearsonGreater",200,0.816,0.5,0,0
+"linear","100 groups x 3","correct","refitUncond",200,0.98,0,0,4.45
+"linear","100 groups x 3","correct","refit",200,0.934,0,0,4.49
+"linear","100 groups x 3","correct","partialRefit",200,0.997,0,0,1.89
+"linear","100 groups x 3","correct","iqr",200,1.002,0.5,1,0.04
+"linear","100 groups x 3","correct","v020",200,1.007,0,0,0
+"linear","100 groups x 3","correct","v020tmb",200,0.463,0,100,0
+"linear","100 groups x 3","correct","v050",200,1.153,22.5,0,0
+"linear","100 groups x 3","correct","v051",200,1.153,22.5,0,0
+"linear","100 groups x 3","correct","v051uncond",200,1.007,0,0,0
+"linear","100 groups x 3","correct","midpoint",200,1.002,0,0,0
+"linear","100 groups x 3","correct","default",200,1.004,0,0,0.01
+"Poisson","100 groups x 3","correct","PearsonChisq",200,0.7,0,99,0
+"Poisson","100 groups x 3","correct","PearsonGreater",200,0.7,0,0,0
+"Poisson","100 groups x 3","correct","refitUncond",200,1.017,2,4,4.61
+"Poisson","100 groups x 3","correct","refit",200,1.003,1.5,3.5,4.61
+"Poisson","100 groups x 3","correct","partialRefit",200,1.012,1.5,2.5,1.89
+"Poisson","100 groups x 3","correct","iqr",200,1.015,4.5,1,0.04
+"Poisson","100 groups x 3","correct","v020",200,0.935,2,0,0
+"Poisson","100 groups x 3","correct","v020tmb",200,0.096,0,100,0
+"Poisson","100 groups x 3","correct","v050",200,1.093,0.5,0,0
+"Poisson","100 groups x 3","correct","v051",200,1.093,0.5,0,0
+"Poisson","100 groups x 3","correct","v051uncond",200,0.935,2,0,0
+"Poisson","100 groups x 3","correct","midpoint",200,1.005,0,0,0
+"Poisson","100 groups x 3","correct","default",200,1.011,1.5,0,0.01
+"Poisson, rare","100 groups x 3","correct","PearsonChisq",200,0.68,0,77,0
+"Poisson, rare","100 groups x 3","correct","PearsonGreater",200,0.68,0,0,0
+"Poisson, rare","100 groups x 3","correct","refitUncond",200,1.049,0,0,4.23
+"Poisson, rare","100 groups x 3","correct","refit",200,0.924,0,0,4.4
+"Poisson, rare","100 groups x 3","correct","partialRefit",200,0.999,0,0,1.73
+"Poisson, rare","100 groups x 3","correct","iqr",200,0.951,0,1,0.04
+"Poisson, rare","100 groups x 3","correct","v020",200,0.907,0,0,0
+"Poisson, rare","100 groups x 3","correct","v020tmb",200,0.723,0,11.5,0
+"Poisson, rare","100 groups x 3","correct","v050",200,1.242,3.5,0,0
+"Poisson, rare","100 groups x 3","correct","v051",200,1.242,3.5,0,0
+"Poisson, rare","100 groups x 3","correct","v051uncond",200,0.907,0,0,0
+"Poisson, rare","100 groups x 3","correct","midpoint",200,1.134,0,0,0
+"Poisson, rare","100 groups x 3","correct","default",200,0.991,0,4.5,0.01
+"binomial, 10 trials","100 groups x 3","correct","PearsonChisq",200,0.741,0,99.5,0
+"binomial, 10 trials","100 groups x 3","correct","PearsonGreater",200,0.741,0,0,0
+"binomial, 10 trials","100 groups x 3","correct","refitUncond",200,0.998,0,2,4.38
+"binomial, 10 trials","100 groups x 3","correct","refit",200,0.977,0,3.5,4.41
+"binomial, 10 trials","100 groups x 3","correct","partialRefit",200,1.002,0,2.5,1.84
+"binomial, 10 trials","100 groups x 3","correct","iqr",200,0.991,0.5,1.5,0.04
+"binomial, 10 trials","100 groups x 3","correct","v020",200,1.007,0,0,0
+"binomial, 10 trials","100 groups x 3","correct","v020tmb",200,0.931,0,3,0
+"binomial, 10 trials","100 groups x 3","correct","v050",200,1.078,9,0,0
+"binomial, 10 trials","100 groups x 3","correct","v051",200,1.127,32,0,0
+"binomial, 10 trials","100 groups x 3","correct","v051uncond",200,1.004,0,0,0
+"binomial, 10 trials","100 groups x 3","correct","midpoint",200,0.979,0,0,0
+"binomial, 10 trials","100 groups x 3","correct","default",200,0.996,0,0.5,0.01
+"binomial, 0/1","100 groups x 3","correct","PearsonChisq",200,0.875,0,36,0
+"binomial, 0/1","100 groups x 3","correct","PearsonGreater",200,0.875,0,0,0
+"binomial, 0/1","100 groups x 3","correct","refitUncond",200,0.969,0,0,4.28
+"binomial, 0/1","100 groups x 3","correct","refit",200,0.906,0,2.5,4.45
+"binomial, 0/1","100 groups x 3","correct","partialRefit",200,0.997,0,0,1.78
+"binomial, 0/1","100 groups x 3","correct","iqr",200,0.99,0.5,2,0.04
+"binomial, 0/1","100 groups x 3","correct","v020",200,1.004,0,0,0
+"binomial, 0/1","100 groups x 3","correct","v020tmb",200,0.858,0,80,0
+"binomial, 0/1","100 groups x 3","correct","v050",200,1.014,0,0,0
+"binomial, 0/1","100 groups x 3","correct","v051",200,1.014,0,0,0
+"binomial, 0/1","100 groups x 3","correct","v051uncond",200,1.004,0,0,0
+"binomial, 0/1","100 groups x 3","correct","midpoint",200,0.952,0,29.5,0
+"binomial, 0/1","100 groups x 3","correct","default",200,1,0,0,0.01
+"negative binomial","100 groups x 3","correct","PearsonChisq",200,0.701,0,100,0
+"negative binomial","100 groups x 3","correct","PearsonGreater",200,0.701,0,0,0
+"negative binomial","100 groups x 3","correct","refitUncond",200,0.986,0,0,8.54
+"negative binomial","100 groups x 3","correct","refit",200,0.923,0,20.5,8.55
+"negative binomial","100 groups x 3","correct","partialRefit",200,1.003,0,0,2.62
+"negative binomial","100 groups x 3","correct","iqr",200,1.013,1.5,0.5,0.04
+"negative binomial","100 groups x 3","correct","v020",200,0.951,1,0,0
+"negative binomial","100 groups x 3","correct","v020tmb",200,0.41,0,84,0
+"negative binomial","100 groups x 3","correct","v050",200,1.402,9,0,0
+"negative binomial","100 groups x 3","correct","v051",200,1.402,9,0,0
+"negative binomial","100 groups x 3","correct","v051uncond",200,0.951,1,0,0
+"negative binomial","100 groups x 3","correct","midpoint",200,1.267,4.5,0,0
+"negative binomial","100 groups x 3","correct","default",200,0.972,1,0,0.01
+"Gamma","100 groups x 3","correct","PearsonChisq",200,0.337,0,100,0
+"Gamma","100 groups x 3","correct","PearsonGreater",200,0.337,0,0,0
+"Gamma","100 groups x 3","correct","refitUncond",200,1.002,0,0,5.2
+"Gamma","100 groups x 3","correct","refit",200,0.968,0,0,5.24
+"Gamma","100 groups x 3","correct","partialRefit",200,1.006,0,0,2.05
+"Gamma","100 groups x 3","correct","iqr",200,1.013,0.5,1.5,0.04
+"Gamma","100 groups x 3","correct","v020",200,0.893,2,0,0
+"Gamma","100 groups x 3","correct","v020tmb",200,0.335,0,91,0
+"Gamma","100 groups x 3","correct","v050",200,1.362,8.5,0,0
+"Gamma","100 groups x 3","correct","v051",200,1.362,8.5,0,0
+"Gamma","100 groups x 3","correct","v051uncond",200,0.893,2,0,0
+"Gamma","100 groups x 3","correct","midpoint",200,1.248,5.5,0,0
+"Gamma","100 groups x 3","correct","default",200,0.974,2,3,0.01
+"linear","100 groups x 10","correct","PearsonChisq",200,0.92,0,41.5,0
+"linear","100 groups x 10","correct","PearsonGreater",200,0.92,0,0,0
+"linear","100 groups x 10","correct","refitUncond",200,0.996,0,0,6.61
+"linear","100 groups x 10","correct","refit",200,0.997,0,0,6.63
+"linear","100 groups x 10","correct","partialRefit",200,0.997,0,0,2.52
+"linear","100 groups x 10","correct","iqr",200,1.003,0.5,0,0.06
+"linear","100 groups x 10","correct","v020",200,1.003,0,0,0
+"linear","100 groups x 10","correct","v020tmb",200,0.486,0,100,0
+"linear","100 groups x 10","correct","v050",200,1.057,0,0,0.01
+"linear","100 groups x 10","correct","v051",200,1.057,0,0,0
+"linear","100 groups x 10","correct","v051uncond",200,1.003,0,0,0.01
+"linear","100 groups x 10","correct","midpoint",200,0.998,0,0,0.01
+"linear","100 groups x 10","correct","default",200,0.999,0,0,0.02
+"Poisson","100 groups x 10","correct","PearsonChisq",200,0.886,0,76,0
+"Poisson","100 groups x 10","correct","PearsonGreater",200,0.886,0,0,0
+"Poisson","100 groups x 10","correct","refitUncond",200,1.003,2,1,7.11
+"Poisson","100 groups x 10","correct","refit",200,1.003,2,2,7.14
+"Poisson","100 groups x 10","correct","partialRefit",200,1.004,3,1,2.53
+"Poisson","100 groups x 10","correct","iqr",200,1.004,2,0.5,0.06
+"Poisson","100 groups x 10","correct","v020",200,0.951,1,0,0
+"Poisson","100 groups x 10","correct","v020tmb",200,0.118,0,100,0
+"Poisson","100 groups x 10","correct","v050",200,1.031,0,0,0.01
+"Poisson","100 groups x 10","correct","v051",200,1.031,0,0,0
+"Poisson","100 groups x 10","correct","v051uncond",200,0.951,1,0,0.01
+"Poisson","100 groups x 10","correct","midpoint",200,1.002,0,0,0.01
+"Poisson","100 groups x 10","correct","default",200,0.999,2,1,0.01
+"Poisson, rare","100 groups x 10","correct","PearsonChisq",200,0.79,0,96,0
+"Poisson, rare","100 groups x 10","correct","PearsonGreater",200,0.79,0,0,0
+"Poisson, rare","100 groups x 10","correct","refitUncond",200,0.991,0,0,5.23
+"Poisson, rare","100 groups x 10","correct","refit",200,0.909,0,7.5,5.32
+"Poisson, rare","100 groups x 10","correct","partialRefit",200,0.993,0,0,2.04
+"Poisson, rare","100 groups x 10","correct","iqr",200,1.015,0,0,0.06
+"Poisson, rare","100 groups x 10","correct","v020",200,0.967,0,0,0
+"Poisson, rare","100 groups x 10","correct","v020tmb",200,0.819,0,17.5,0
+"Poisson, rare","100 groups x 10","correct","v050",200,1.132,5,0,0.01
+"Poisson, rare","100 groups x 10","correct","v051",200,1.132,5,0,0
+"Poisson, rare","100 groups x 10","correct","v051uncond",200,0.967,0,0,0.01
+"Poisson, rare","100 groups x 10","correct","midpoint",200,1.081,0.5,0,0
+"Poisson, rare","100 groups x 10","correct","default",200,1.002,3,1.5,0.01
+"binomial, 10 trials","100 groups x 10","correct","PearsonChisq",200,0.902,0,62.5,0
+"binomial, 10 trials","100 groups x 10","correct","PearsonGreater",200,0.902,0,0,0
+"binomial, 10 trials","100 groups x 10","correct","refitUncond",200,1.002,1.5,2,6.9
+"binomial, 10 trials","100 groups x 10","correct","refit",200,1.003,1.5,2,6.91
+"binomial, 10 trials","100 groups x 10","correct","partialRefit",200,1.001,1,2,2.38
+"binomial, 10 trials","100 groups x 10","correct","iqr",200,1.002,1.5,2,0.06
+"binomial, 10 trials","100 groups x 10","correct","v020",200,1.004,0,0,0.01
+"binomial, 10 trials","100 groups x 10","correct","v020tmb",200,0.924,0,19.5,0.01
+"binomial, 10 trials","100 groups x 10","correct","v050",200,1.031,6,0,0.01
+"binomial, 10 trials","100 groups x 10","correct","v051",200,1.046,13,0,0.01
+"binomial, 10 trials","100 groups x 10","correct","v051uncond",200,1.004,0,0,0.01
+"binomial, 10 trials","100 groups x 10","correct","midpoint",200,0.999,0.5,1.5,0.01
+"binomial, 10 trials","100 groups x 10","correct","default",200,1.006,2.5,1.5,0.02
+"binomial, 0/1","100 groups x 10","correct","PearsonChisq",200,0.889,0,85.5,0
+"binomial, 0/1","100 groups x 10","correct","PearsonGreater",200,0.889,0,0,0
+"binomial, 0/1","100 groups x 10","correct","refitUncond",200,0.992,0,0,6.14
+"binomial, 0/1","100 groups x 10","correct","refit",200,0.954,0,51.5,6.16
+"binomial, 0/1","100 groups x 10","correct","partialRefit",200,0.998,0,0,2.26
+"binomial, 0/1","100 groups x 10","correct","iqr",200,0.993,0.5,3,0.06
+"binomial, 0/1","100 groups x 10","correct","v020",200,1.002,0,0,0.01
+"binomial, 0/1","100 groups x 10","correct","v020tmb",200,0.818,0,99.5,0.01
+"binomial, 0/1","100 groups x 10","correct","v050",200,1.007,0,0,0.01
+"binomial, 0/1","100 groups x 10","correct","v051",200,1.007,0,0,0.01
+"binomial, 0/1","100 groups x 10","correct","v051uncond",200,1.002,0,0,0.01
+"binomial, 0/1","100 groups x 10","correct","midpoint",200,0.959,0,64.5,0.01
+"binomial, 0/1","100 groups x 10","correct","default",200,1,0,0,0.01
+"negative binomial","100 groups x 10","correct","PearsonChisq",200,0.855,0,96.5,0
+"negative binomial","100 groups x 10","correct","PearsonGreater",200,0.855,0,0,0
+"negative binomial","100 groups x 10","correct","refitUncond",200,0.997,5.5,1,19.9
+"negative binomial","100 groups x 10","correct","refit",200,0.993,2.5,3,19.81
+"negative binomial","100 groups x 10","correct","partialRefit",200,0.999,0,0,4.91
+"negative binomial","100 groups x 10","correct","iqr",200,1.003,1.5,1.5,0.06
+"negative binomial","100 groups x 10","correct","v020",200,0.948,0.5,0,0
+"negative binomial","100 groups x 10","correct","v020tmb",200,0.416,0,99.5,0.01
+"negative binomial","100 groups x 10","correct","v050",200,1.146,1.5,0,0.01
+"negative binomial","100 groups x 10","correct","v051",200,1.146,1.5,0,0.01
+"negative binomial","100 groups x 10","correct","v051uncond",200,0.948,0.5,0,0.01
+"negative binomial","100 groups x 10","correct","midpoint",200,1.098,0.5,0,0
+"negative binomial","100 groups x 10","correct","default",200,0.966,0.5,1.5,0.02
+"Gamma","100 groups x 10","correct","PearsonChisq",200,0.431,0,100,0
+"Gamma","100 groups x 10","correct","PearsonGreater",200,0.431,0,0,0
+"Gamma","100 groups x 10","correct","refitUncond",200,0.997,0,0,9.72
+"Gamma","100 groups x 10","correct","refit",200,0.999,0,0,9.71
+"Gamma","100 groups x 10","correct","partialRefit",200,0.993,0,0,2.99
+"Gamma","100 groups x 10","correct","iqr",200,0.999,1.5,0,0.06
+"Gamma","100 groups x 10","correct","v020",200,0.916,1,0,0.01
+"Gamma","100 groups x 10","correct","v020tmb",200,0.36,0,99,0
+"Gamma","100 groups x 10","correct","v050",200,1.109,3.5,0,0
+"Gamma","100 groups x 10","correct","v051",200,1.109,3.5,0,0.01
+"Gamma","100 groups x 10","correct","v051uncond",200,0.916,1,0,0.01
+"Gamma","100 groups x 10","correct","midpoint",200,1.067,2.5,0,0.01
+"Gamma","100 groups x 10","correct","default",200,0.953,2.5,3,0.02
+"Poisson","no REs, 100 obs.","overdispersed","PearsonChisq",200,1.57,83.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","PearsonGreater",200,1.57,87.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","refitUncond",200,1.589,80.5,0,1.75
+"Poisson","no REs, 100 obs.","overdispersed","refit",200,1.589,80.5,0,1.75
+"Poisson","no REs, 100 obs.","overdispersed","partialRefit",0,NA,NA,NA,NA
+"Poisson","no REs, 100 obs.","overdispersed","iqr",200,1.167,42,0,0.03
+"Poisson","no REs, 100 obs.","overdispersed","v020",200,1.709,86.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","v020tmb",200,1.709,86.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","v050",200,1.709,86.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","v051",200,1.709,86.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","v051uncond",200,1.709,86.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","midpoint",200,1.706,86.5,0,0
+"Poisson","no REs, 100 obs.","overdispersed","default",200,1.708,90,0,0.01
+"Poisson, rare","no REs, 100 obs.","overdispersed","PearsonChisq",200,1.329,53.5,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","PearsonGreater",200,1.329,58.5,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","refitUncond",200,1.334,36,0,1.74
+"Poisson, rare","no REs, 100 obs.","overdispersed","refit",200,1.334,36,0,1.74
+"Poisson, rare","no REs, 100 obs.","overdispersed","partialRefit",0,NA,NA,NA,NA
+"Poisson, rare","no REs, 100 obs.","overdispersed","iqr",200,0.905,0,5,0.03
+"Poisson, rare","no REs, 100 obs.","overdispersed","v020",200,1.488,36,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","v020tmb",200,1.488,36,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","v050",200,1.488,36,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","v051",200,1.488,36,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","v051uncond",200,1.488,36,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","midpoint",200,1.487,35,0,0
+"Poisson, rare","no REs, 100 obs.","overdispersed","default",200,1.475,52,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","PearsonChisq",200,1.624,98,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","PearsonGreater",200,1.624,98.5,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","refitUncond",200,1.641,96.5,0,1.81
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","refit",200,1.641,96.5,0,1.81
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","partialRefit",0,NA,NA,NA,NA
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","iqr",200,1.267,71,0,0.03
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","v020",200,1.392,90.5,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","v020tmb",200,1.392,90.5,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","v050",200,1.392,90.5,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","v051",200,1.63,97.5,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","v051uncond",200,1.63,97.5,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","midpoint",200,1.626,97,0,0
+"binomial, 10 trials","no REs, 100 obs.","overdispersed","default",200,1.627,97,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","PearsonChisq",200,1.214,33,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","PearsonGreater",200,1.214,39.5,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","refitUncond",200,1.2,24,0,1.91
+"negative binomial","no REs, 100 obs.","overdispersed","refit",200,1.2,24,0,1.91
+"negative binomial","no REs, 100 obs.","overdispersed","partialRefit",0,NA,NA,NA,NA
+"negative binomial","no REs, 100 obs.","overdispersed","iqr",200,0.946,0,4.5,0.03
+"negative binomial","no REs, 100 obs.","overdispersed","v020",200,1.181,5.5,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","v020tmb",200,1.181,5.5,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","v050",200,1.181,5.5,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","v051",200,1.181,5.5,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","v051uncond",200,1.181,5.5,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","midpoint",200,1.193,5.5,0,0
+"negative binomial","no REs, 100 obs.","overdispersed","default",200,1.217,12.5,0,0
+"Gamma","no REs, 100 obs.","overdispersed","PearsonChisq",200,1.487,68,0,0
+"Gamma","no REs, 100 obs.","overdispersed","PearsonGreater",200,1.487,73.5,0,0
+"Gamma","no REs, 100 obs.","overdispersed","refitUncond",200,1.533,43.5,0,1.85
+"Gamma","no REs, 100 obs.","overdispersed","refit",200,1.533,43.5,0,1.85
+"Gamma","no REs, 100 obs.","overdispersed","partialRefit",0,NA,NA,NA,NA
+"Gamma","no REs, 100 obs.","overdispersed","iqr",200,0.949,0,4,0.03
+"Gamma","no REs, 100 obs.","overdispersed","v020",200,1.389,11,0,0
+"Gamma","no REs, 100 obs.","overdispersed","v020tmb",200,1.389,11,0,0
+"Gamma","no REs, 100 obs.","overdispersed","v050",200,1.389,11,0,0
+"Gamma","no REs, 100 obs.","overdispersed","v051",200,1.389,11,0,0
+"Gamma","no REs, 100 obs.","overdispersed","v051uncond",200,1.389,11,0,0
+"Gamma","no REs, 100 obs.","overdispersed","midpoint",200,1.384,11,0,0
+"Gamma","no REs, 100 obs.","overdispersed","default",200,1.439,25.5,0,0
+"Poisson","20 groups x 5","overdispersed","PearsonChisq",200,1.28,46,0,0
+"Poisson","20 groups x 5","overdispersed","PearsonGreater",200,1.28,57.5,0,0
+"Poisson","20 groups x 5","overdispersed","refitUncond",200,1.607,79.5,0,3.58
+"Poisson","20 groups x 5","overdispersed","refit",200,1.605,76,0,3.57
+"Poisson","20 groups x 5","overdispersed","partialRefit",200,1.599,77,0,1.6
+"Poisson","20 groups x 5","overdispersed","iqr",200,1.071,5.5,0,0.03
+"Poisson","20 groups x 5","overdispersed","v020",200,1.135,0.5,0,0
+"Poisson","20 groups x 5","overdispersed","v020tmb",200,0.246,0,95,0
+"Poisson","20 groups x 5","overdispersed","v050",200,1.302,32,0,0
+"Poisson","20 groups x 5","overdispersed","v051",200,1.302,32,0,0
+"Poisson","20 groups x 5","overdispersed","v051uncond",200,1.135,0.5,0,0
+"Poisson","20 groups x 5","overdispersed","midpoint",200,1.491,46.5,0,0
+"Poisson","20 groups x 5","overdispersed","default",200,1.769,79.5,0,0.01
+"Poisson, rare","20 groups x 5","overdispersed","PearsonChisq",200,0.961,6,13,0
+"Poisson, rare","20 groups x 5","overdispersed","PearsonGreater",200,0.961,9,0,0
+"Poisson, rare","20 groups x 5","overdispersed","refitUncond",200,1.211,13,0,3.46
+"Poisson, rare","20 groups x 5","overdispersed","refit",200,1.16,12.5,0,3.5
+"Poisson, rare","20 groups x 5","overdispersed","partialRefit",200,1.273,9.5,0,1.54
+"Poisson, rare","20 groups x 5","overdispersed","iqr",200,0.914,0,5,0.03
+"Poisson, rare","20 groups x 5","overdispersed","v020",200,1.25,4.5,0,0
+"Poisson, rare","20 groups x 5","overdispersed","v020tmb",200,1.004,1.5,1.5,0
+"Poisson, rare","20 groups x 5","overdispersed","v050",200,1.572,31,0,0
+"Poisson, rare","20 groups x 5","overdispersed","v051",200,1.572,31,0,0
+"Poisson, rare","20 groups x 5","overdispersed","v051uncond",200,1.25,4.5,0,0
+"Poisson, rare","20 groups x 5","overdispersed","midpoint",200,1.527,30,0,0
+"Poisson, rare","20 groups x 5","overdispersed","default",200,1.459,48.5,0,0.01
+"binomial, 10 trials","20 groups x 5","overdispersed","PearsonChisq",200,1.344,60,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","PearsonGreater",200,1.344,67.5,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","refitUncond",200,1.619,86,0,3.5
+"binomial, 10 trials","20 groups x 5","overdispersed","refit",200,1.606,89.5,0,3.5
+"binomial, 10 trials","20 groups x 5","overdispersed","partialRefit",200,1.618,88.5,0,1.58
+"binomial, 10 trials","20 groups x 5","overdispersed","iqr",200,1.163,35.5,0,0.03
+"binomial, 10 trials","20 groups x 5","overdispersed","v020",200,1.236,24,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","v020tmb",200,1.161,11,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","v050",200,1.274,82,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","v051",200,1.375,87.5,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","v051uncond",200,1.307,23.5,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","midpoint",200,1.426,82.5,0,0
+"binomial, 10 trials","20 groups x 5","overdispersed","default",200,1.517,90.5,0,0.01
+"negative binomial","20 groups x 5","overdispersed","PearsonChisq",200,0.839,0,12.5,0
+"negative binomial","20 groups x 5","overdispersed","PearsonGreater",200,0.839,0,0,0
+"negative binomial","20 groups x 5","overdispersed","refitUncond",200,1.036,1,0,4.92
+"negative binomial","20 groups x 5","overdispersed","refit",200,0.997,0,1.5,4.97
+"negative binomial","20 groups x 5","overdispersed","partialRefit",200,1.075,0.5,0,1.86
+"negative binomial","20 groups x 5","overdispersed","iqr",200,0.988,0,3,0.03
+"negative binomial","20 groups x 5","overdispersed","v020",200,0.959,1,0,0
+"negative binomial","20 groups x 5","overdispersed","v020tmb",200,0.634,0,1.5,0
+"negative binomial","20 groups x 5","overdispersed","v050",200,1.379,7,0,0
+"negative binomial","20 groups x 5","overdispersed","v051",200,1.379,7,0,0
+"negative binomial","20 groups x 5","overdispersed","v051uncond",200,0.959,1,0,0
+"negative binomial","20 groups x 5","overdispersed","midpoint",200,1.303,7,0,0
+"negative binomial","20 groups x 5","overdispersed","default",200,1.11,8.5,0,0.01
+"Gamma","20 groups x 5","overdispersed","PearsonChisq",200,0.858,2,23,0
+"Gamma","20 groups x 5","overdispersed","PearsonGreater",200,0.858,2.5,0,0
+"Gamma","20 groups x 5","overdispersed","refitUncond",200,1.184,3.5,0,4
+"Gamma","20 groups x 5","overdispersed","refit",200,1.156,4,0,4
+"Gamma","20 groups x 5","overdispersed","partialRefit",200,1.216,4.5,0,1.67
+"Gamma","20 groups x 5","overdispersed","iqr",200,0.998,1,1.5,0.03
+"Gamma","20 groups x 5","overdispersed","v020",200,0.999,1.5,0,0
+"Gamma","20 groups x 5","overdispersed","v020tmb",200,0.629,1,1,0
+"Gamma","20 groups x 5","overdispersed","v050",200,1.478,8,0,0
+"Gamma","20 groups x 5","overdispersed","v051",200,1.478,8,0,0
+"Gamma","20 groups x 5","overdispersed","v051uncond",200,0.999,1.5,0,0
+"Gamma","20 groups x 5","overdispersed","midpoint",200,1.452,8,0,0
+"Gamma","20 groups x 5","overdispersed","default",200,1.216,12.5,0,0.01
+"Poisson","100 groups x 3","overdispersed","PearsonChisq",200,1.09,21,1,0
+"Poisson","100 groups x 3","overdispersed","PearsonGreater",200,1.09,27.5,0,0
+"Poisson","100 groups x 3","overdispersed","refitUncond",200,1.59,99.5,0,4.65
+"Poisson","100 groups x 3","overdispersed","refit",200,1.584,100,0,4.63
+"Poisson","100 groups x 3","overdispersed","partialRefit",200,1.586,100,0,1.91
+"Poisson","100 groups x 3","overdispersed","iqr",200,1.048,8,0,0.04
+"Poisson","100 groups x 3","overdispersed","v020",200,1.097,4.5,0,0
+"Poisson","100 groups x 3","overdispersed","v020tmb",200,0.162,0,100,0
+"Poisson","100 groups x 3","overdispersed","v050",200,1.264,69,0,0
+"Poisson","100 groups x 3","overdispersed","v051",200,1.264,69,0,0
+"Poisson","100 groups x 3","overdispersed","v051uncond",200,1.097,4.5,0,0
+"Poisson","100 groups x 3","overdispersed","midpoint",200,1.428,76,0,0
+"Poisson","100 groups x 3","overdispersed","default",200,1.764,98.5,0,0.01
+"Poisson, rare","100 groups x 3","overdispersed","PearsonChisq",200,0.707,0,93.5,0
+"Poisson, rare","100 groups x 3","overdispersed","PearsonGreater",200,0.707,0,0,0
+"Poisson, rare","100 groups x 3","overdispersed","refitUncond",200,1.266,17,0,4.05
+"Poisson, rare","100 groups x 3","overdispersed","refit",200,1.166,21.5,0,4.05
+"Poisson, rare","100 groups x 3","overdispersed","partialRefit",200,1.283,35,0,1.77
+"Poisson, rare","100 groups x 3","overdispersed","iqr",200,0.944,0,6,0.04
+"Poisson, rare","100 groups x 3","overdispersed","v020",200,1.119,2.5,0,0
+"Poisson, rare","100 groups x 3","overdispersed","v020tmb",200,0.583,0,30,0
+"Poisson, rare","100 groups x 3","overdispersed","v050",200,1.702,71.5,0,0
+"Poisson, rare","100 groups x 3","overdispersed","v051",200,1.702,71.5,0,0
+"Poisson, rare","100 groups x 3","overdispersed","v051uncond",200,1.119,2.5,0,0
+"Poisson, rare","100 groups x 3","overdispersed","midpoint",200,1.696,62.5,0,0
+"Poisson, rare","100 groups x 3","overdispersed","default",200,1.658,78.5,0,0.01
+"binomial, 10 trials","100 groups x 3","overdispersed","PearsonChisq",200,1.145,44.5,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","PearsonGreater",200,1.145,53,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","refitUncond",200,1.573,99.5,0,4.38
+"binomial, 10 trials","100 groups x 3","overdispersed","refit",200,1.542,100,0,4.38
+"binomial, 10 trials","100 groups x 3","overdispersed","partialRefit",200,1.576,99,0,1.83
+"binomial, 10 trials","100 groups x 3","overdispersed","iqr",200,1.112,50,0,0.04
+"binomial, 10 trials","100 groups x 3","overdispersed","v020",200,1.173,71.5,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","v020tmb",200,1.086,12.5,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","v050",200,1.259,100,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","v051",200,1.353,100,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","v051uncond",200,1.215,72,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","midpoint",200,1.33,98,0,0
+"binomial, 10 trials","100 groups x 3","overdispersed","default",200,1.434,100,0,0.01
+"negative binomial","100 groups x 3","overdispersed","PearsonChisq",200,0.718,0,98,0
+"negative binomial","100 groups x 3","overdispersed","PearsonGreater",200,0.718,0,0,0
+"negative binomial","100 groups x 3","overdispersed","refitUncond",200,1.048,0.5,0,8.54
+"negative binomial","100 groups x 3","overdispersed","refit",200,0.949,0,2,8.66
+"negative binomial","100 groups x 3","overdispersed","partialRefit",200,1.077,0,0,2.61
+"negative binomial","100 groups x 3","overdispersed","iqr",200,0.974,0,5.5,0.04
+"negative binomial","100 groups x 3","overdispersed","v020",200,1.076,3,0,0
+"negative binomial","100 groups x 3","overdispersed","v020tmb",200,0.666,1.5,10.5,0
+"negative binomial","100 groups x 3","overdispersed","v050",200,1.909,38,0,0
+"negative binomial","100 groups x 3","overdispersed","v051",200,1.909,38,0,0
+"negative binomial","100 groups x 3","overdispersed","v051uncond",200,1.076,3,0,0
+"negative binomial","100 groups x 3","overdispersed","midpoint",200,1.819,34.5,0,0
+"negative binomial","100 groups x 3","overdispersed","default",200,1.277,21.5,0.5,0.01
+"Gamma","100 groups x 3","overdispersed","PearsonChisq",200,0.688,0,96.5,0
+"Gamma","100 groups x 3","overdispersed","PearsonGreater",200,0.688,0,0,0
+"Gamma","100 groups x 3","overdispersed","refitUncond",200,1.16,7.5,0,5.36
+"Gamma","100 groups x 3","overdispersed","refit",200,1.101,3,0,5.38
+"Gamma","100 groups x 3","overdispersed","partialRefit",200,1.173,23.5,0,2.05
+"Gamma","100 groups x 3","overdispersed","iqr",200,0.989,0.5,3,0.04
+"Gamma","100 groups x 3","overdispersed","v020",200,1.085,4,0,0
+"Gamma","100 groups x 3","overdispersed","v020tmb",200,0.604,1.5,15,0
+"Gamma","100 groups x 3","overdispersed","v050",200,1.937,33,0,0
+"Gamma","100 groups x 3","overdispersed","v051",200,1.937,33,0,0
+"Gamma","100 groups x 3","overdispersed","v051uncond",200,1.085,4,0,0
+"Gamma","100 groups x 3","overdispersed","midpoint",200,1.937,29,0,0
+"Gamma","100 groups x 3","overdispersed","default",200,1.369,26.5,0,0.01
+"Poisson","100 groups x 10","overdispersed","PearsonChisq",200,1.52,100,0,0
+"Poisson","100 groups x 10","overdispersed","PearsonGreater",200,1.52,100,0,0
+"Poisson","100 groups x 10","overdispersed","refitUncond",200,1.723,100,0,7.11
+"Poisson","100 groups x 10","overdispersed","refit",200,1.724,100,0,7.12
+"Poisson","100 groups x 10","overdispersed","partialRefit",200,1.724,100,0,2.53
+"Poisson","100 groups x 10","overdispersed","iqr",200,1.048,33,0,0.06
+"Poisson","100 groups x 10","overdispersed","v020",200,1.197,4,0,0.01
+"Poisson","100 groups x 10","overdispersed","v020tmb",200,0.267,0,100,0
+"Poisson","100 groups x 10","overdispersed","v050",200,1.326,100,0,0.01
+"Poisson","100 groups x 10","overdispersed","v051",200,1.326,100,0,0.01
+"Poisson","100 groups x 10","overdispersed","v051uncond",200,1.197,4,0,0.01
+"Poisson","100 groups x 10","overdispersed","midpoint",200,1.695,100,0,0.01
+"Poisson","100 groups x 10","overdispersed","default",200,2.285,100,0,0.02
+"Poisson, rare","100 groups x 10","overdispersed","PearsonChisq",200,1.135,65.5,1,0
+"Poisson, rare","100 groups x 10","overdispersed","PearsonGreater",200,1.135,73.5,0,0
+"Poisson, rare","100 groups x 10","overdispersed","refitUncond",200,1.482,99.5,0,5.41
+"Poisson, rare","100 groups x 10","overdispersed","refit",200,1.425,98.5,0,5.39
+"Poisson, rare","100 groups x 10","overdispersed","partialRefit",200,1.484,99,0,2.13
+"Poisson, rare","100 groups x 10","overdispersed","iqr",200,0.979,0,2.5,0.06
+"Poisson, rare","100 groups x 10","overdispersed","v020",200,1.819,66.5,0,0.01
+"Poisson, rare","100 groups x 10","overdispersed","v020tmb",200,1.261,22.5,0,0.01
+"Poisson, rare","100 groups x 10","overdispersed","v050",200,2.058,100,0,0.01
+"Poisson, rare","100 groups x 10","overdispersed","v051",200,2.058,100,0,0.01
+"Poisson, rare","100 groups x 10","overdispersed","v051uncond",200,1.819,66.5,0,0.01
+"Poisson, rare","100 groups x 10","overdispersed","midpoint",200,2.172,100,0,0.01
+"Poisson, rare","100 groups x 10","overdispersed","default",200,2.201,100,0,0.02
+"binomial, 10 trials","100 groups x 10","overdispersed","PearsonChisq",200,1.453,100,0,0
+"binomial, 10 trials","100 groups x 10","overdispersed","PearsonGreater",200,1.453,100,0,0
+"binomial, 10 trials","100 groups x 10","overdispersed","refitUncond",200,1.611,100,0,6.88
+"binomial, 10 trials","100 groups x 10","overdispersed","refit",200,1.617,100,0,6.89
+"binomial, 10 trials","100 groups x 10","overdispersed","partialRefit",200,1.608,100,0,2.37
+"binomial, 10 trials","100 groups x 10","overdispersed","iqr",200,1.152,99,0,0.06
+"binomial, 10 trials","100 groups x 10","overdispersed","v020",200,1.231,100,0,0.01
+"binomial, 10 trials","100 groups x 10","overdispersed","v020tmb",200,1.151,84,0,0.01
+"binomial, 10 trials","100 groups x 10","overdispersed","v050",200,1.266,100,0,0.01
+"binomial, 10 trials","100 groups x 10","overdispersed","v051",200,1.345,100,0,0.01
+"binomial, 10 trials","100 groups x 10","overdispersed","v051uncond",200,1.287,100,0,0.01
+"binomial, 10 trials","100 groups x 10","overdispersed","midpoint",200,1.461,100,0,0
+"binomial, 10 trials","100 groups x 10","overdispersed","default",200,1.574,100,0,0.02
+"negative binomial","100 groups x 10","overdispersed","PearsonChisq",200,0.962,0.5,10.5,0
+"negative binomial","100 groups x 10","overdispersed","PearsonGreater",200,0.962,0.5,0,0
+"negative binomial","100 groups x 10","overdispersed","refitUncond",200,1.162,94.5,0,18.91
+"negative binomial","100 groups x 10","overdispersed","refit",200,1.151,90.5,0,19.07
+"negative binomial","100 groups x 10","overdispersed","partialRefit",200,1.167,64.5,0,4.88
+"negative binomial","100 groups x 10","overdispersed","iqr",200,0.949,0,36,0.06
+"negative binomial","100 groups x 10","overdispersed","v020",200,1.174,5,0,0
+"negative binomial","100 groups x 10","overdispersed","v020tmb",200,0.782,3,7,0
+"negative binomial","100 groups x 10","overdispersed","v050",200,1.562,38,0,0.01
+"negative binomial","100 groups x 10","overdispersed","v051",200,1.562,38,0,0.01
+"negative binomial","100 groups x 10","overdispersed","v051uncond",200,1.174,5,0,0.01
+"negative binomial","100 groups x 10","overdispersed","midpoint",200,1.567,38,0,0
+"negative binomial","100 groups x 10","overdispersed","default",200,1.324,43,0,0.02
+"Gamma","100 groups x 10","overdispersed","PearsonChisq",200,1.111,57,1,0
+"Gamma","100 groups x 10","overdispersed","PearsonGreater",200,1.111,64,0,0
+"Gamma","100 groups x 10","overdispersed","refitUncond",200,1.364,100,0,9.68
+"Gamma","100 groups x 10","overdispersed","refit",200,1.362,100,0,9.67
+"Gamma","100 groups x 10","overdispersed","partialRefit",200,1.362,100,0,2.97
+"Gamma","100 groups x 10","overdispersed","iqr",200,0.959,0,22.5,0.06
+"Gamma","100 groups x 10","overdispersed","v020",200,1.288,10,0,0
+"Gamma","100 groups x 10","overdispersed","v020tmb",200,0.81,3.5,6.5,0
+"Gamma","100 groups x 10","overdispersed","v050",200,1.722,58.5,0,0.01
+"Gamma","100 groups x 10","overdispersed","v051",200,1.722,58.5,0,0.01
+"Gamma","100 groups x 10","overdispersed","v051uncond",200,1.288,10,0,0.01
+"Gamma","100 groups x 10","overdispersed","midpoint",200,1.814,60,0,0
+"Gamma","100 groups x 10","overdispersed","default",200,1.65,77,0,0.01
+"Poisson","no REs, 100 obs.","underdispersed","PearsonChisq",200,0.49,0,100,0
+"Poisson","no REs, 100 obs.","underdispersed","PearsonGreater",200,0.49,0,0,0
+"Poisson","no REs, 100 obs.","underdispersed","refitUncond",200,0.496,0,100,1.75
+"Poisson","no REs, 100 obs.","underdispersed","refit",200,0.496,0,100,1.75
+"Poisson","no REs, 100 obs.","underdispersed","partialRefit",0,NA,NA,NA,NA
+"Poisson","no REs, 100 obs.","underdispersed","iqr",200,0.794,0,54.5,0.03
+"Poisson","no REs, 100 obs.","underdispersed","v020",200,0.473,0,100,0
+"Poisson","no REs, 100 obs.","underdispersed","v020tmb",200,0.473,0,100,0
+"Poisson","no REs, 100 obs.","underdispersed","v050",200,0.473,0,100,0
+"Poisson","no REs, 100 obs.","underdispersed","v051",200,0.473,0,100,0
+"Poisson","no REs, 100 obs.","underdispersed","v051uncond",200,0.473,0,100,0
+"Poisson","no REs, 100 obs.","underdispersed","midpoint",200,0.472,0,100,0
+"Poisson","no REs, 100 obs.","underdispersed","default",200,0.486,0,100,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","PearsonChisq",200,0.477,0,100,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","PearsonGreater",200,0.477,0,0,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","refitUncond",200,0.482,0,100,1.8
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","refit",200,0.482,0,100,1.8
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","partialRefit",0,NA,NA,NA,NA
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","iqr",200,0.807,0,48,0.03
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","v020",200,0.697,0,99.5,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","v020tmb",200,0.697,0,99.5,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","v050",200,0.697,0,99.5,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","v051",200,0.479,0,100,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","v051uncond",200,0.479,0,100,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","midpoint",200,0.482,0,100,0
+"binomial, 10 trials","no REs, 100 obs.","underdispersed","default",200,0.497,0,100,0
+"Poisson","20 groups x 5","underdispersed","PearsonChisq",200,0.428,0,100,0
+"Poisson","20 groups x 5","underdispersed","PearsonGreater",200,0.428,0,0,0
+"Poisson","20 groups x 5","underdispersed","refitUncond",200,0.53,0,99,3.57
+"Poisson","20 groups x 5","underdispersed","refit",200,0.534,0,97.5,3.58
+"Poisson","20 groups x 5","underdispersed","partialRefit",200,0.531,0,99,1.6
+"Poisson","20 groups x 5","underdispersed","iqr",200,0.931,0.5,13,0.03
+"Poisson","20 groups x 5","underdispersed","v020",200,0.792,0,0,0
+"Poisson","20 groups x 5","underdispersed","v020tmb",200,0.062,0,100,0
+"Poisson","20 groups x 5","underdispersed","v050",200,0.927,0,0,0
+"Poisson","20 groups x 5","underdispersed","v051",200,0.927,0,0,0
+"Poisson","20 groups x 5","underdispersed","v051uncond",200,0.792,0,0,0
+"Poisson","20 groups x 5","underdispersed","midpoint",200,0.724,0,17.5,0
+"Poisson","20 groups x 5","underdispersed","default",200,0.62,0,72,0.01
+"binomial, 10 trials","20 groups x 5","underdispersed","PearsonChisq",200,0.431,0,100,0
+"binomial, 10 trials","20 groups x 5","underdispersed","PearsonGreater",200,0.431,0,0,0
+"binomial, 10 trials","20 groups x 5","underdispersed","refitUncond",200,0.516,0,99.5,3.49
+"binomial, 10 trials","20 groups x 5","underdispersed","refit",200,0.51,0,100,3.49
+"binomial, 10 trials","20 groups x 5","underdispersed","partialRefit",200,0.518,0,100,1.57
+"binomial, 10 trials","20 groups x 5","underdispersed","iqr",200,0.909,0,12,0.03
+"binomial, 10 trials","20 groups x 5","underdispersed","v020",200,0.849,0,4.5,0
+"binomial, 10 trials","20 groups x 5","underdispersed","v020tmb",200,0.781,0,28.5,0
+"binomial, 10 trials","20 groups x 5","underdispersed","v050",200,0.882,0,2,0
+"binomial, 10 trials","20 groups x 5","underdispersed","v051",200,0.854,0,3.5,0
+"binomial, 10 trials","20 groups x 5","underdispersed","v051uncond",200,0.802,0,6,0
+"binomial, 10 trials","20 groups x 5","underdispersed","midpoint",200,0.652,0,98,0
+"binomial, 10 trials","20 groups x 5","underdispersed","default",200,0.604,0,99.5,0.01
+"Poisson","100 groups x 3","underdispersed","PearsonChisq",200,0.39,0,100,0
+"Poisson","100 groups x 3","underdispersed","PearsonGreater",200,0.39,0,0,0
+"Poisson","100 groups x 3","underdispersed","refitUncond",200,0.559,0,100,4.61
+"Poisson","100 groups x 3","underdispersed","refit",200,0.557,0,100,4.61
+"Poisson","100 groups x 3","underdispersed","partialRefit",200,0.562,0,100,1.89
+"Poisson","100 groups x 3","underdispersed","iqr",200,0.927,0,25.5,0.04
+"Poisson","100 groups x 3","underdispersed","v020",200,0.884,1.5,0,0
+"Poisson","100 groups x 3","underdispersed","v020tmb",200,0.054,0,100,0
+"Poisson","100 groups x 3","underdispersed","v050",200,0.998,0,0,0
+"Poisson","100 groups x 3","underdispersed","v051",200,0.998,0,0,0
+"Poisson","100 groups x 3","underdispersed","v051uncond",200,0.884,1.5,0,0
+"Poisson","100 groups x 3","underdispersed","midpoint",200,0.796,0,24.5,0
+"Poisson","100 groups x 3","underdispersed","default",200,0.69,0,99.5,0.01
+"binomial, 10 trials","100 groups x 3","underdispersed","PearsonChisq",200,0.411,0,100,0
+"binomial, 10 trials","100 groups x 3","underdispersed","PearsonGreater",200,0.411,0,0,0
+"binomial, 10 trials","100 groups x 3","underdispersed","refitUncond",200,0.547,0,100,4.4
+"binomial, 10 trials","100 groups x 3","underdispersed","refit",200,0.532,0,100,4.45
+"binomial, 10 trials","100 groups x 3","underdispersed","partialRefit",200,0.547,0,100,1.84
+"binomial, 10 trials","100 groups x 3","underdispersed","iqr",200,0.905,0,30,0.04
+"binomial, 10 trials","100 groups x 3","underdispersed","v020",200,0.867,0,46.5,0
+"binomial, 10 trials","100 groups x 3","underdispersed","v020tmb",200,0.798,0,99,0
+"binomial, 10 trials","100 groups x 3","underdispersed","v050",200,0.93,0,0,0
+"binomial, 10 trials","100 groups x 3","underdispersed","v051",200,0.921,0,0,0
+"binomial, 10 trials","100 groups x 3","underdispersed","v051uncond",200,0.821,0,76.5,0
+"binomial, 10 trials","100 groups x 3","underdispersed","midpoint",200,0.686,0,100,0
+"binomial, 10 trials","100 groups x 3","underdispersed","default",200,0.657,0,100,0.01
+"Poisson","100 groups x 10","underdispersed","PearsonChisq",200,0.451,0,100,0
+"Poisson","100 groups x 10","underdispersed","PearsonGreater",200,0.451,0,0,0
+"Poisson","100 groups x 10","underdispersed","refitUncond",200,0.512,0,100,7.05
+"Poisson","100 groups x 10","underdispersed","refit",200,0.512,0,100,7.08
+"Poisson","100 groups x 10","underdispersed","partialRefit",200,0.511,0,100,2.52
+"Poisson","100 groups x 10","underdispersed","iqr",200,0.9,0,86,0.06
+"Poisson","100 groups x 10","underdispersed","v020",200,0.807,1,1,0.01
+"Poisson","100 groups x 10","underdispersed","v020tmb",200,0.054,0,100,0.01
+"Poisson","100 groups x 10","underdispersed","v050",200,0.902,0,30,0.01
+"Poisson","100 groups x 10","underdispersed","v051",200,0.902,0,30,0.01
+"Poisson","100 groups x 10","underdispersed","v051uncond",200,0.807,1,1,0.01
+"Poisson","100 groups x 10","underdispersed","midpoint",200,0.724,0,97,0.01
+"Poisson","100 groups x 10","underdispersed","default",200,0.539,0,100,0.02
+"binomial, 10 trials","100 groups x 10","underdispersed","PearsonChisq",200,0.441,0,100,0
+"binomial, 10 trials","100 groups x 10","underdispersed","PearsonGreater",200,0.441,0,0,0
+"binomial, 10 trials","100 groups x 10","underdispersed","refitUncond",200,0.49,0,100,6.91
+"binomial, 10 trials","100 groups x 10","underdispersed","refit",200,0.491,0,100,6.92
+"binomial, 10 trials","100 groups x 10","underdispersed","partialRefit",200,0.489,0,100,2.37
+"binomial, 10 trials","100 groups x 10","underdispersed","iqr",200,0.89,0,94.5,0.06
+"binomial, 10 trials","100 groups x 10","underdispersed","v020",200,0.827,0,100,0.01
+"binomial, 10 trials","100 groups x 10","underdispersed","v020tmb",200,0.749,0,100,0.01
+"binomial, 10 trials","100 groups x 10","underdispersed","v050",200,0.849,0,100,0.01
+"binomial, 10 trials","100 groups x 10","underdispersed","v051",200,0.807,0,100,0.01
+"binomial, 10 trials","100 groups x 10","underdispersed","v051uncond",200,0.774,0,100,0.01
+"binomial, 10 trials","100 groups x 10","underdispersed","midpoint",200,0.621,0,100,0.01
+"binomial, 10 trials","100 groups x 10","underdispersed","default",200,0.54,0,100,0.02

@@ -41,8 +41,20 @@ Under H0, the residuals are uniformly distributed, so that each quantile curve s
 \subsection{Results}{
 
 The p-value of each quantile (\code{pvals}) applies this procedure to this quantile alone; the overall p-value (\code{p.value}) tests all quantiles jointly. The simulations use 1000 replicates with a fixed random seed, so that the results are reproducible (the random state of the session is restored afterwards); the smallest possible overall p-value is therefore 2/1001 (1/1001 if only the level part is used).
+}
 
-Because the level part assumes uniform residuals, the test can be significant for correctly specified mixed models if residuals are calculated with conditional simulations and there are few observations per group, in particular for large data sets (see the vignette); the same holds for \link{testUniformity}.
+\subsection{Mixed models}{
+
+With conditional simulations (the default), the test can be significant for correct mixed models with many random effects and few observations per level: the fitted random effects absorb part of the variation, so that the residuals concentrate around 0.5. This is a property of the fit, not an error of the model: around the predictions including the random effects, the data of a correct model vary less than the simulations (underdispersion). The same holds for \link{testUniformity} and \link{testCategorical}. \link{testOutliers} can then be significant because there are too few outliers (no message is displayed).
+
+In simulations of correct models with a random intercept (standard deviation 1), the test was significant in 1 to 5 \% of the data sets with 20 levels and 10 observations per level, but in 55 to 94 \% with 300 levels and 3 observations per level. As a rule of thumb, the problem can occur if the number of random effects is larger than 3 times the square root of the number of observations (e.g. more than 90 for 900 observations). A random intercept has one random effect per level, a random intercept and slope two; several terms are added up. If a test is significant in this case and the residuals are concentrated around 0.5, a message is displayed (not with refit = TRUE, for residuals from \link{recalculateResiduals} or \link{createDHARMa}, INLA models, \code{mgcv} smooths other than \code{bs = "re"}, and models with covariance structures or, in \code{glmmTMB}, smooth terms). The p-values are not changed. \link{testDispersion} displays a similar message, see there.
+
+A real problem, e.g. residuals with heavy tails, can cause the same pattern. To distinguish the two, compare with \code{simulateResiduals(..., simulateREs = "unconditional")} (not available for mgcv, not suitable for gamm4):
+\itemize{
+\item With up to about 5 observations per level and a random effect standard deviation up to 3 (on the link scale; for linear models, relative to the residual standard deviation), the tests are then rarely significant for correct models (at most 11 \% of the data sets in simulations), so that a significant result more likely points to a real problem.
+\item With a larger random effect variance or more observations per level, they can also be significant for correct models, because all residuals of a level share the same simulated random effect (\code{testQuantiles}: 24 to 62 \% of the data sets for linear models with 10 to 30 observations per level and a random effect standard deviation of 3). A significant result is then not conclusive.
+\item The tests can have less power, so that a non-significant result does not show that the model is correct.
+}
 }
 
 \subsection{Predictor and missing values}{

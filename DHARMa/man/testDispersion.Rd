@@ -20,7 +20,7 @@ testDispersion(simulationOutput, alternative = c("two.sided", "greater",
 \item{...}{arguments to pass on to \link{testGeneric}; only used for type = "DHARMa" with refit = FALSE.}
 }
 \value{
-an object of class htest with the dispersion ratio (statistic: observed / mean simulated statistic; for type = "PearsonChisq", the sum of squared Pearson residuals divided by the residual degrees of freedom, which are given in parameter), p.value, alternative, method and data.name.
+an object of class htest with the dispersion ratio (statistic: observed / mean simulated statistic, for the default test see details; for type = "PearsonChisq", the sum of squared Pearson residuals divided by the residual degrees of freedom, which are given in parameter), p.value, alternative, method and data.name.
 }
 \description{
 Tests for over / underdispersion: simulation-based tests without refits (default), with refits of the whole model or with partial refits (type = "partialRefit", for mixed models), and a chi2 test on Pearson residuals (type = "PearsonChisq"). The table in the details compares the four tests.
@@ -30,8 +30,8 @@ Over / underdispersion means that the observed data is more / less dispersed tha
 
 The testDispersion function implements four dispersion tests:\tabular{llllll}{
    Test \tab Statistic \tab How to run \tab Run time \tab Known problems \tab Use \cr
-   default \tab variance of raw residuals vs. simulations \tab testDispersion(simulationOutput) \tab fast \tab often conservative (less power) for binomial and mixed models, but can flag correct negative binomial (quadratic variance), Gamma and Tweedie mixed models as overdispersed; with many random-effect (RE) groups, other correct mixed models can be flagged, too \tab all models \cr
-   partial refits \tab Pearson residuals vs. partial refits \tab testDispersion(simulationOutput, type = "partialRefit") \tab slow \tab binary data with very few observations per group; only for lme4, glmmTMB and spaMM (fitme) \tab mixed models: for more power (not for negative binomial and Gamma models with few observations per group), to check a significant default test of these models, or with many RE groups \cr
+   default \tab scatter of the data around the predictions vs. simulations \tab testDispersion(simulationOutput) \tab fast \tab no information for 0/1 data; rare events with many small groups can be flagged as underdispersed, lognormal mixed models as overdispersed \tab all models \cr
+   partial refits \tab Pearson residuals vs. partial refits \tab testDispersion(simulationOutput, type = "partialRefit") \tab slow \tab binary data with very few observations per group, very rare counts; only for lme4, glmmTMB and spaMM (fitme) \tab mixed models: to check a significant default test; negative binomial and Gamma models with about 10 or more observations per group, for more power \cr
    refits \tab Pearson residuals vs. full refits \tab simulateResiduals(..., refit = TRUE), then testDispersion() \tab usually slowest \tab needs Pearson residuals; refits not available for all models \tab if run time allows \cr
    PearsonChisq \tab Pearson residuals vs. chi2 distribution \tab testDispersion(simulationOutput, type = "PearsonChisq") \tab very fast \tab unreliable for small samples or low counts; biased towards underdispersion for mixed models \tab GLMs with enough data; mixed models only with alternative = "greater" \cr
 }
@@ -39,14 +39,34 @@ The testDispersion function implements four dispersion tests:\tabular{llllll}{
 
 \strong{Default test (type = "DHARMa", refit = FALSE)}
 
-This test uses \link{testGeneric} to compare the variance of the observed raw residuals (i.e. var(observed - predicted), displayed as a red line) against the variance of the simulated residuals (i.e. var(simulated - predicted), histogram). Predictions are the average of two values: fittedPredictedResponse, which is on the scale of the observed response (see \link{getFittedResponse}), i.e. for binomial models with more than one trial, the expected number of successes; and the mean of the observed and all simulated values of each observation. The variances are scaled by the variance of all simulated values; this affects only the plotted values, not the reported ratio or p-value. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
+This test uses \link{testGeneric} to compare how strongly the observed data (red line) and the simulated data (histogram) scatter around the predictions of the model. Both are shown relative to the mean of the simulations, which is 1. A significant ratio > 1 indicates overdispersion, a significant ratio < 1 underdispersion.
 
-For mixed models, the mean of both values is needed because fittedPredictedResponse excludes the random effects, while conditional simulations (the default) contain the fitted random effects, which are shrunk towards zero. With fittedPredictedResponse alone, correctly specified mixed models would be flagged as overdispersed, in particular for small groups and observation-level random effects (#663). Taking the mean of both removes most of this bias. In simulations of linear, Poisson and binomial mixed models with up to 1000 RE groups and 2-10 observations per group, false positive rates of the test were close to or below the nominal level, except for rare events with many RE groups. The test has the following limitations:
+For responses y and predictions m, including random effects (REs), the scatter is
 \itemize{
-\item The test is often conservative, i.e. it has less power, for binomial models (Leite et al. 2025) and for mixed models. For mixed models (except negative binomial models with quadratic variance, Gamma models, and binomial GLMMs with many RE groups, see below), p-values of correctly specified models tend to be too large (e.g. a mean p-value of 0.6 instead of 0.5 for Poisson GLMMs, and around 0.9 for linear mixed models with small groups), because the conditional simulations do not account for the fact that the random effects were fitted to the observed data. For more power, use type = "partialRefit".
-\item Correctly specified negative binomial models with quadratic variance (e.g. \code{nbinom2} in glmmTMB, \code{glmer.nb}) and Gamma models with random effects have a ratio above 1, because their variance is smaller in simulations with shrunk random effects. In simulations with 3 observations per group, the mean ratio was 1.2-1.5 with 100 or more RE groups, and 2-9 \% of the models were flagged as overdispersed with 100 RE groups, 7-22 \% with 300 and 23-87 \% with 1000. With 10 and 50 observations per group, the mean ratio was 1.1 and 1.03. Tweedie models with a power parameter near 2 are affected in the same way, models with linear variance (\code{nbinom1}) are not. Check a significant result with \code{type = "partialRefit"}, for which correct models have a ratio close to 1. For these families, however, that test is very conservative with few observations per group, so a non-significant result does not show that the model is correct.
-\item With many RE groups (e.g. 1000 or more), other correctly specified mixed models can still be flagged: as overdispersed for rare events (e.g. Poisson means below 1, binomial probabilities near 0 or 1), and as underdispersed for beta models and for binomial models without rare events (in simulations with 2000 RE groups and 3 observations per group, the mean ratio was 0.98, and 6-16 \% of the binomial models with 10 trials and 44 \% of the beta models were flagged). With many RE groups, therefore also look at the size of the ratio, and use type = "partialRefit", except for binary data with very few observations per group (see below).
-\item glmmTMB models with random effects in \code{ziformula} and many groups, in particular small ones, are often flagged as underdispersed even if they are correct. Use \code{alternative = "greater"} to test them for overdispersion.
+\item simulated data: sum((y - m)^2)
+\item observed data: sum((y - m)^2) + sum((1 - k) * SE^2)
+}
+
+SE is the standard error of m. It is added because the model was fitted to the observed data: the predictions are closer to these data than to the true means, so that sum((y - m)^2) alone is too small. In a linear regression with n observations and p parameters, this is the same as dividing the residual sum of squares by n - p instead of n. In mixed models, the SE also contains the uncertainty of the REs, which is large for groups with few observations. If the predictions were the true means, the SE would be 0, and observed and simulated data would be treated alike.
+
+Two details:
+\itemize{
+\item k is the quadratic term of the variance function V(mean) = a + b * mean + k * mean^2 (e.g. k = 0 for Poisson, k = -1 / trials for binomial models). It is needed because an error of m also changes the variance that we expect. It is estimated from the simulations, so that no information about the distribution is needed.
+\item To increase the power, the test subtracts a multiple of sum(V'(m) * (y - m)) from the scatter of observed and simulated data (V' = slope of V). For the simulations, this term is 0 on average, but it varies together with the sum of squares. The multiple (lambda) that removes most of this noise is estimated from the simulations. It is about 1 for e.g. Poisson and binomial models. The factor of SE^2 is then 1 - k + 2 * k * lambda.
+}
+
+The SE is calculated for lm, glm, mgcv, lme4, glmmTMB, spaMM and GLMMadaptive models, with the variance parameters held at their fitted values. It is not available for mgcv models with several linear predictors or zero-inflated families, GLMMadaptive models with a zero part, the glmmTMB families \code{ordbeta}, \code{truncated_genpois} and \code{truncated_compois}, and grouped residuals of spaMM models with more than 5000 observations. For these and other models, unconditional simulations (simulateREs = "unconditional", except for mgcv models and models without REs or, in glmmTMB, with REs only in \code{dispformula}, where it has no effect, or glmmTMB models for which conditional simulations are not available), Bayesian models, objects created with \link{createDHARMa}, and after \link{recalculateResiduals} with other functions than sum or mean, the test compares the variance of response - fitted value (fittedPredictedResponse, without REs, see \link{getFittedResponse}) between observed and simulated data. If the simulations are conditional on the REs, the average of the fitted value and m is used instead of the fitted value, which removes most of the bias by the shrinkage of the REs; correct models with REs can still be flagged (e.g. \code{gaulss} models in mgcv).
+
+The test has the following limitations (percentages: correct models with p < 0.05 in our simulations):
+\itemize{
+\item Binary (0/1) data contain no information about dispersion. The ratio is then 1 or close to 1, also for wrong models. To test such models, group the observations with \link{recalculateResiduals}.
+\item In models with an estimated residual variance or dispersion parameter (e.g. linear, beta or beta-binomial models), this parameter adapts to the data, so that the ratio is usually close to 1, also for wrong models.
+\item Mixed models with few observations per group: the test is conservative, i.e. correct models are flagged in less than 5 \% of the cases (e.g. Poisson models and binomial models with 10 trials: mostly 0-1 \% with up to 3 observations per group, 2-5 \% with 10 or more). The power to detect weak over- or underdispersion is therefore limited.
+\item Rare events with many small groups: correct models can be flagged, mostly as underdispersed (e.g. Poisson models with a mean of about 0.07 and 2 observations per group: 4 \% with 300 and 21 \% with 1000 groups; binomial models with 2 trials and a success probability of about 0.07: 16 \% and 39 \%, and up to 78 \% with fewer events). The main reason is that the Laplace approximation used by glmmTMB and lme4 overestimates the RE variance for such data. Check a significant result with a more accurate fit, e.g. \code{lme4::glmer(..., nAGQ = 25)} for models with a single RE term.
+\item Negative binomial (quadratic variance, e.g. \code{nbinom2}) and Gamma mixed models with very strong dispersion and small groups can be flagged as underdispersed, and less often as overdispersed (14 and 8 \% for \code{nbinom2} with a size parameter of 0.3 and 300 groups of 3 observations, 22 and 5 \% for Gamma with a shape of 0.5 and 500 groups of 3).
+\item Lognormal mixed models in glmmTMB with strong dispersion and small groups are often flagged as overdispersed (41 \% with 200 groups of 3 and 59 \% with 100 groups of 5 observations), because the predictions can be far from the true means in such data.
+\item Gamma models in lme4 can be flagged as underdispersed, because lme4 overestimates their dispersion parameter: 13 \% with log link (200 groups of 5 observations), and most models with inverse or identity link (100 groups of 4). In this case, compare with glmmTMB.
+\item Models with REs in \code{ziformula} and many small groups can be flagged as underdispersed (10 \% with 200 groups of 5 observations, 19 \% with 500 groups of 4).
 }
 
 \strong{Partial refits (type = "partialRefit"), for mixed models}
@@ -58,30 +78,30 @@ This test is not biased by the shrinkage of the random effects, because observed
 \item It compares the sum of squared Pearson residuals of the fitted model with the same quantity from the refitted models.
 }
 
-In simulations of linear, Poisson and binomial mixed models, p-values were close to uniform for correctly specified models, also for rare events and many RE groups, and in most settings, the test had more power than the default test (#663). The exception is binary data with very few (e.g. 2) observations per group: there, the random-effect variance can be badly estimated, and correctly specified models can be flagged as overdispersed. For negative binomial, Gamma and beta models, it is conservative with few observations per group, and for negative binomial and Gamma models, it can have less power than the default test.
+In simulations of linear, Poisson and binomial mixed models, p-values were close to uniform for correctly specified models, also with many RE groups, and the power was similar to that of the default test (#663). The exceptions are data with little information per group, for which the random-effect variance can be badly estimated: correctly specified models can be flagged as overdispersed for binary data with very few (e.g. 2) observations per group, and as underdispersed for very rare counts and lognormal models. For negative binomial, Gamma and beta models, it is conservative with few observations per group. For negative binomial and Gamma models, it had less power than the default test with 3 observations per group, but more with 10.
 
 The test is available for lme4, glmmTMB and spaMM models fitted with fitme. It needs the fitted model (i.e. it does not work with \link{createDHARMa}) and one refit per simulation, so it is much slower than the default test, but usually faster than refit = TRUE. Its results do not depend on the simulations stored in simulationOutput, because it makes new simulations with a fixed seed. Failed refits are removed from the comparison, with a warning. After \link{recalculateResiduals}, Pearson residuals are aggregated as for refit = TRUE (see below).
 
 \strong{Refits of the whole model (type = "DHARMa", refit = TRUE)}
 
-If the simulations were created with refit = TRUE, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. This is much slower than the default test, but was the most reliable general test in Leite et al. (2025, partial refits were not included): it was well calibrated, also with small data, and had more power than the default test for mixed models. Failed refits (NA Pearson residuals) are removed from the comparison.
+If the simulations were created with refit = TRUE, the function compares the approximate deviance (via squared Pearson residuals) with the same quantity from the models refitted with simulated data. This is much slower than the default test, but was the most reliable general test in Leite et al. (2025, partial refits were not included): it was well calibrated, also with small data, and had more power for mixed models than the default test, which has been changed since then. In our simulations, it flagged correct mixed models as underdispersed for binary data with more observations per group (about 50 \% with 100 groups of 10) and for \code{nbinom2} with few (about 20 \% with 100 groups of 3). Failed refits (NA Pearson residuals) are removed from the comparison.
 
 After \link{recalculateResiduals}, observed and refitted Pearson residuals are aggregated in the same way before squaring; if the aggregated observed residuals are all (close to) zero (e.g. grouping variable as fixed effect in a linear model, or as the only predictor in a GLM), the function warns and returns NA as statistic and p-value.
 
 \strong{Chi2 test on Pearson residuals (type = "PearsonChisq")}
 
-This is the test described in https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#overdispersion. It works only if the fitted model provides df.residual and Pearson residuals, which is not the case for all models / packages, and it is unreliable for small samples or low counts (Leite et al. 2025).
+This is the test described in https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#overdispersion. It works only if the fitted model provides df.residual and Pearson residuals, which is not the case for all models / packages, and it is unreliable for small samples or low counts (Leite et al. 2025). Do not use it for models with an estimated dispersion parameter that is not included in the Pearson residuals (e.g. Gaussian and Gamma models in glmmTMB, \code{lm} and \code{glm}): the ratio then estimates this parameter.
 
 For mixed models, the test statistic is biased to lower values because of the naive calculation of the degrees of freedom of the random effects (Leite et al. 2025), and the test will therefore tend to be significant for underdispersion. For these models, use it only to test for overdispersion, i.e. with alternative = "greater".
 
 \strong{Conditional or unconditional simulations}
 
-For type = "DHARMa", with refit = TRUE or FALSE, results depend on whether simulations are conditional on the fitted random effects (the default) or unconditional (random effects are re-simulated). Conditional simulations substantially increase the power of the test (for details see \link{simulateResiduals} and the DHARMa vignette).
+For type = "DHARMa", with refit = TRUE or FALSE, results depend on whether simulations are conditional on the fitted random effects (the default) or unconditional (random effects are re-simulated). Conditional simulations substantially increase the power of the test (for details see \link{simulateResiduals} and the DHARMa vignette). With many random effects compared to the number of observations (more than 3 times the square root of the number of observations, for underdispersion 1.5 times), a significant default test can also occur for correct models in some cases: overdispersion for lognormal models, and underdispersion for negative binomial (quadratic variance), Gamma and lognormal models and for rare events (less than 0.2 events per observation). A message points this out; see the limitations of the default test above.
 }
 \note{
 With DHARMa 0.5.0, simulations were switched to conditional on the fitted random effects by default (see \link{simulateResiduals}). This changes the results of the dispersion tests for mixed models.
 
-With DHARMa 0.6.0, the predictions of the default test (refit = FALSE) were changed from fittedPredictedResponse to the average of fittedPredictedResponse and the mean of the observed and simulated values (#663, see details), and type = "partialRefit" was added. This changes the results of the default test for mixed models.
+With DHARMa 0.6.0, the default test (refit = FALSE) measures the scatter around the predictions including random effects and accounts for their standard errors (#663, see details), and type = "partialRefit" was added. This changes the results of the default test, mainly for mixed models, but also for models without random effects if they have many parameters compared to the number of observations.
 }
 \examples{
 library(lme4)
@@ -93,7 +113,6 @@ fittedModel <- glmer(observedResponse ~ Environment1 + (1|group),
 simulationOutput <- simulateResiduals(fittedModel = fittedModel)
 
 # default DHARMa dispersion test using simulations conditional on fitted REs
-# (often conservative for mixed models, see type = "partialRefit" below)
 testDispersion(simulationOutput)
 testDispersion(simulationOutput, alternative = "less", plot = FALSE) # only underdispersion
 testDispersion(simulationOutput, alternative = "greater", plot = FALSE) # only overdispersion
@@ -110,7 +129,7 @@ simulationOutput2 <- simulateResiduals(fittedModel = fittedModel, refit = TRUE, 
 testDispersion(simulationOutput2)
 
 # for mixed models (lme4, glmmTMB, spaMM): refits with all parameters except the
-# random effects fixed, slower but more powerful, and more accurate for rare events and many groups
+# random effects fixed, slower, e.g. to check a significant default test
 testDispersion(simulateResiduals(fittedModel, n = 20), type = "partialRefit")
 
 # dispersion per group (needed e.g. for binomial 0/1 data, see vignette); do not group by a
