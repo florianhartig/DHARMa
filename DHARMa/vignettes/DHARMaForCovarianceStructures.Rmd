@@ -219,7 +219,7 @@ par(op)
 
 `rotation = "fitted"` is currently available for glmmTMB models with Gaussian (identity or log link), Poisson and negative binomial (log link) families, without zero-inflation and prior weights, for Gaussian `bam(rho = )` models of mgcv with identity link, and for mmrm models; see `?getResponseCovariance`. For other models, you can pass a covariance matrix to `rotation` (see [Supplying a covariance matrix](#supplying-a-covariance-matrix)) or use `rotation = "estimated"` (below).
 
-The rotated residuals can be used for the other DHARMa tests and plots as well, e.g. `plot(resRot)`. If several tests are run on the same residuals (e.g. those in `plot()` and an autocorrelation test), the chance that at least one rejects a correct model grows with the number of tests, so **a single weakly significant result is weak evidence against the model**. For phylogenetic Poisson models with small counts, the uniformity test can reject correct models much more often (see [Non-Gaussian models: approximate results](#non-gaussian-models-approximate-results)).
+The rotated residuals can be used for the other DHARMa tests and plots as well, e.g. `plot(resRot)`. If several tests are run on the same residuals (e.g. those in `plot()` and an autocorrelation test), the chance that at least one rejects a correct model grows with the number of tests, so **a single weakly significant result is weak evidence against the model**. For non-Gaussian models, tests can reject correct models more often than the nominal level (see [Non-Gaussian models: approximate results](#non-gaussian-models-approximate-results)).
 
 A rotated residual is a combination of the observation and all observations before it in the data, i.e. it is the part of the observation that is not predictable from the previous ones. For an AR1 model, the rotation corresponds to the standardized one-step-ahead prediction error. Patterns against predictors are therefore slightly smeared compared to unrotated residuals.
 
@@ -279,18 +279,20 @@ resPois = simulateResiduals(fitPois, simulateREs = "unconditional",
 testTemporalAutocorrelation(resPois, time = ~time, plot = FALSE)
 ```
 
-In this example, the test is not significant. Even with the covariance of the response, however, the calibration is only approximate: for non-Gaussian data, removing the correlation does not make the rotated values independent, so the quantile residuals calculated from the rotated counts can remain weakly negatively autocorrelated. In simulations, correct Poisson models were rejected in the following percentages of the data sets (instead of 5 %):
+In this example, the test is not significant. (For counts and other integer responses, DHARMa adds uniform noise to observations and simulations before the rotation, to break ties at random, see `?getQuantile`.) Even with the covariance of the response, however, the calibration is only approximate: for non-Gaussian data, removing the correlation does not make the rotated values independent, so the quantile residuals calculated from the rotated counts can remain negatively autocorrelated. In simulations, correct Poisson models were rejected in the following percentages of the data sets (instead of 5 %):
 
 | Correct model | Test on rotated residuals | Mean count 1 | Larger mean counts |
 |:--------|:------------------|:-----|:----------|
-| AR1 | `testTemporalAutocorrelation()`, `rotation = "fitted"` | 13-26 % | 2-9 % (2.5 and 5) |
-| AR1 | `testTemporalAutocorrelation()`, `rotation = "estimated"` | 3-6 % | 3-9 % (2.5 and 5) |
-| Phylogenetic (100 species) | `testUniformity()`, `rotation = "fitted"` | 32-42 % | 8-13 % (5 and 50) |
-| Phylogenetic (100 species) | `testPhylogeneticAutocorrelation()`, `rotation = "fitted"` | 12 % | 8-11 % (5 and 50) |
+| AR1 | `testTemporalAutocorrelation()`, `rotation = "fitted"` | 2-5 % | 3-8 % (2.5 and 5) |
+| AR1 | `testTemporalAutocorrelation()`, `rotation = "estimated"` | 3-6 % | 3-5 % (2.5 and 5) |
+| Phylogenetic (100 species) | `testUniformity()`, `rotation = "fitted"` | 5-6 % | 7-14 % (5 and 50) |
+| Phylogenetic (100 species) | `testPhylogeneticAutocorrelation()`, `rotation = "fitted"` | 6-12 % | 8-13 % (5 and 50) |
 
-With known instead of fitted parameters, the rate for the AR1 models was 12-21 %; for mean counts of 2.5 and 5, it is lower with fitted parameters, because estimating them makes the tests more conservative, as for Gaussian models (see [Gaussian models: conservative tests](#gaussian-models-conservative-tests)). Scripts: [664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R) (AR1) and [664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R) (phylogenetic, ML and REML fits).
+With known instead of fitted parameters, the rate for the AR1 models was 8-14 %; it is lower with fitted parameters, because estimating them makes the tests more conservative, as for Gaussian models (see [Gaussian models: conservative tests](#gaussian-models-conservative-tests)). Scripts: [664.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664.R) (AR1) and [664_rotationPoisson.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationPoisson.R) (phylogenetic, ML and REML fits).
 
-Treat the results for non-Gaussian models as approximate, and a **weakly significant test as weak evidence against the model**. For phylogenetic Poisson models with small counts, even a clearly significant uniformity test on rotated residuals can occur for a correct model; in simulations of Poisson AR1 models, the uniformity test did not reject too often.
+These AR1 models had a random effect with an SD of 0.7 on the log scale and a correlation of 0.7 between time steps. The rates are higher if the variance is larger, and more so with stronger correlation: with an SD of 1 and a correlation of 0.9, the autocorrelation test with `rotation = "fitted"` rejected 14-17 % of the data sets with 150 observations and 31-39 % with 300 (`"estimated"`: 5-8 % with 250 and 8-17 % with 1000 simulations; mean counts of 1 and 5). With known parameters and mean counts of 0.2 to 50, it rejected 10-28 % with 100 and 16-55 % with 300 observations ([664_rotationTies.R](https://github.com/florianhartig/DHARMa/blob/master/Code/DHARMaIssues/664_rotationTies.R)).
+
+Treat the results for non-Gaussian models as approximate, and a **weakly significant test as weak evidence against the model**. If the fitted random effect has a large variance, and more so with strong correlation, even a clearly significant test can occur for a correct model.
 
 ## What to do if the rotated test is significant
 

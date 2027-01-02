@@ -1,0 +1,9 @@
+# Statistical principles of DHARMa
+
+These principles guide decisions about the residuals, tests and plots of DHARMa.
+
+1. **DHARMa checks whether the fitted model, with all its parameters, fits the data.** If we simulate new data from the fitted model, do they look like the observed data? Latent variables in hierarchical models (e.g. random effects) are treated as parameters, too. By default, they are kept at their fitted values; in unconditional simulations, they are drawn anew from their fitted distribution. Some packages support only one of the two.
+2. **With the true parameters, tests and plots must be correct.** If the model is correctly specified and all parameters, including the latent variables, have their true values, false positive rates are close to the nominal level and plots show no systematic pattern. Otherwise, DHARMa has to be corrected, unless another package is the cause (see 5). Exception: with unconditional simulations, residuals that share a latent variable are correlated, so that tests that assume independent residuals can reject correct models; the documentation explains what to do (e.g. grouping or rotation).
+3. **Deviations of the fit are shown, not hidden.** Estimates can deviate from the true values even if the model is correctly specified, e.g. because of shrinkage, bias or overfitting. If DHARMa shows this, it is not a false positive in the sense of principle 2, and a test that detects it more often is not worse. Whether the deviation matters depends on the model and its purpose.
+4. **Users get help with the interpretation.** If such deviations are common, or if a test is unreliable or has low power in a situation, DHARMa says so in messages and in the documentation.
+5. **Errors of other packages are not a reason to redesign tests.** DHARMa can compensate for them in individual cases, or warn about or document them.
